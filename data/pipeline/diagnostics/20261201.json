@@ -1,0 +1,57 @@
+{
+ "agents": {
+  "bundleSkipped": 0,
+  "candidates": 2,
+  "duplicates": 0,
+  "model": "gemini-3.5-flash-lite",
+  "promptVersion": "v1",
+  "quotaSkipped": 0,
+  "rebuttal": {
+   "failed": 0,
+   "flags": {
+    "caution": 0,
+    "none": 2,
+    "thesis-weak": 0
+   },
+   "invalidations": 7,
+   "manual": 1,
+   "written": 2
+  },
+  "skippedExisting": 0,
+  "thesis": {
+   "claimsKept": 6,
+   "claimsTotal": 6,
+   "failed": 0,
+   "written": 2
+  },
+  "written": 4
+ },
+ "candidates": {
+  "asOf": "20261130",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 340,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 11
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-01T09:21:47+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 75,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [],
+  "unknown": 0,
+  "written": 0
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 2,
+  "written": 2
+ }
+}
