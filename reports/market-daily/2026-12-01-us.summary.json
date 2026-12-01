@@ -1,0 +1,89 @@
+{
+ "headline": "10년물이 5%를 넘었는데도 AI·반도체가 되살아나 필라델피아 반도체가 +4.71%, 나스닥이 +1.31% 올랐다.",
+ "causes": [
+  {
+   "title": "AI·반도체 반등",
+   "confidence": "중간",
+   "evidence": [
+    {
+     "timeKST": "2026-12-02T05:23",
+     "source": "Yahoo Finance",
+     "text": "엔비디아·브로드컴 주도 반등, 반도체 12월 초 역대급 출발",
+     "url": ""
+    }
+   ],
+   "reaction": "SOX +4.71%, AVGO +5.41%, 기술 ETF +2.28%, VIX −12.3%",
+   "counter": "RSP−SPY −0.43%p 대형주 쏠림, MSFT·AAPL 역행"
+  },
+  {
+   "title": "엔비디아 정부 지분 보도",
+   "confidence": "낮음",
+   "evidence": [
+    {
+     "timeKST": "2026-12-02T06:28",
+     "source": "Benzinga",
+     "text": "트럼프 행정부 엔비디아 지분 검토 보도",
+     "url": ""
+    }
+   ],
+   "reaction": "NVDA +2.70%",
+   "counter": "마감 후 기사라 해석, 직접 확인 못 함"
+  },
+  {
+   "title": "10년물 5% 돌파에도 주식 상승",
+   "confidence": "중간",
+   "evidence": [
+    {
+     "timeKST": "2026-12-02T03:46",
+     "source": "뉴스 헤드라인",
+     "text": "구인건수 증가·해고 감소 후 10년물 5.06%",
+     "url": ""
+    }
+   ],
+   "reaction": "10년물 +13.1bp, 달러인덱스 +0.33%, 금 −0.94%",
+   "counter": "금리가 올랐는데 기술주가 강했다"
+  },
+  {
+   "title": "유가 상승(이란 공습 우려)",
+   "confidence": "낮음",
+   "evidence": [
+    {
+     "timeKST": "2026-12-02T02:09",
+     "source": "TradingView",
+     "text": "이란 공습 우려로 유가 2주 고점",
+     "url": ""
+    }
+   ],
+   "reaction": "WTI +4.77%, 에너지 ETF +1.40%",
+   "counter": "1차 출처 확인 못 함"
+  }
+ ],
+ "afterClose": [
+  {
+   "timeKST": "2026-12-02T06:25",
+   "text": "마벨 실적 후 시간외 −4.58%"
+  },
+  {
+   "timeKST": "2026-12-02T01:27",
+   "text": "Rubrik 시간외 급락 보도"
+  }
+ ],
+ "events": [
+  {
+   "timeKST": "2026-12-02T00:00",
+   "text": "세일즈포스·메이시스 실적(시각 미확인)"
+  }
+ ],
+ "watch": [
+  "밤사이 반도체 강세가 한국 반도체 시가 이후에도 이어지는지",
+  "10년물 5% 위 유지 여부",
+  "마벨 시간외 약세가 반도체에 번지는지"
+ ],
+ "researchNotes": [
+  {
+   "condition": "밤사이 SOX z≥1 (z=1.43)",
+   "note": "한국 반도체는 시가 갭 상승 후 시가→종가 평균 음(−0.2%대). 평균이지 예측이 아니다",
+   "source": "research/strategy-lab/findings/sox-overnight-kr-semis-open-results-2026-10.md"
+  }
+ ]
+}
