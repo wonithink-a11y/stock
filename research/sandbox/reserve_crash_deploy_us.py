@@ -12,7 +12,10 @@ import numpy as np
 import pandas as pd
 
 D = Path(__file__).resolve().parents[1] / "strategy-lab" / "data" / "us-daily"
+import sys
 irx = pd.read_parquet(D / "^IRX.parquet")["close"] / 100 / 252
+if "--no-interest" in sys.argv:   # 예비금을 계좌에 그냥 둔 경우(이자 0)
+    irx = irx * 0
 CELLS = [(f, d) for f in (0.2, 0.5) for d in (0.10, 0.20, 0.30)]
 
 
