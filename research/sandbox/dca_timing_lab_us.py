@@ -385,6 +385,62 @@ def exp_valueavg():
                             "이긴비율": (t > 0).mean()}).to_string(float_format=lambda x: f"{x:+.1%}"))
 
 
+def exp_levtrend():
+    """2배 합성(차입 IRX + 보수 0.95%) × 200일선(기초지수 기준) 매도/재매수 적립 vs 1배 매일 적립 보유.
+    갈래: 1배 보유(기준) · 2배 보유 · 1배+200일선 · 2배+200일선. 편도 5bp, 현금 이자 0."""
+    for s in ["^GSPC", "SPY", "QQQ"]:
+        df = load(s)
+        c = df["close"]
+        r = c.pct_change().fillna(0)
+        irx = IRX.reindex(df.index).ffill().fillna(0)
+        p2 = (1 + 2 * r - (irx + 0.0095 / 252)).cumprod().to_numpy()
+        p1 = c.to_numpy()
+        above = (c.shift(1) >= c.rolling(200).mean().shift(1)).to_numpy()
+        n = 2520
+        rows = []
+        for st in range(200, len(p1) - n, 252):
+            def run(p, trend):
+                sh = cash = 0.0
+                dd = 0.0
+                for k, i in enumerate(range(st, st + n)):
+                    cash += 1.0
+                    if not trend or above[i]:
+                        if cash > 0:
+                            sh += cash * (1 - 5e-4) / p[i]
+                            cash = 0.0
+                    elif sh > 0:
+                        cash += sh * p[i] * (1 - 5e-4)
+                        sh = 0.0
+                    dd = min(dd, (sh * p[i] + cash) / (k + 1) - 1)
+                return sh * p[st + n - 1] + cash, dd
+            b, bdd = run(p1, False)
+            row = {"1배 보유 최악 원금대비": bdd}
+            for name, p, tr in (("2배 보유", p2, False), ("1배+200일선", p1, True), ("2배+200일선", p2, True)):
+                v, d = run(p, tr)
+                row[name + " /기준−1"] = v / b - 1
+                row[name + " 최악 원금대비"] = d
+            rows.append(row)
+        t = pd.DataFrame(rows)
+        print(f"\n== {s} · 10년창 {len(t)}개")
+        print(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max(),
+                            "양수비율": (t > 0).mean()}).to_string(float_format=lambda x: f"{x:+.1%}"))
+
+
+def exp_schd():
+    """SCHD(2011-10~) 매일 적립 vs SPY 매일 적립(배당 재투자, adjclose)."""
+    a, b = load("SCHD")["close"], load("SPY")["close"]
+    df = pd.concat({"schd": a, "spy": b}, axis=1).dropna()
+    for yrs in (5, 10):
+        n = 252 * yrs
+        out = []
+        for st in range(0, len(df) - n, 63):
+            w = df.iloc[st:st + n]
+            v = {k: np.sum(1.0 / w[k].to_numpy()) * w[k].iloc[-1] for k in ("schd", "spy")}
+            out.append(v["schd"] / v["spy"] - 1)
+        t = pd.Series(out)
+        print(f"SCHD/SPY−1 · {yrs}년 창 {len(t)}개(분기 간격): 중앙 {t.median():+.1%} · 최악 {t.min():+.1%} · 최고 {t.max():+.1%} · SCHD 이긴 비율 {(t > 0).mean():.0%}")
+
+
 if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(f"(현금 이자: {'^IRX' if INTEREST else '0'})")
@@ -392,4 +448,4 @@ if __name__ == "__main__":
      "lumpsum": exp_lumpsum, "trend": exp_trend, "vix": exp_vix, "lev": exp_lev,
      "trendhold": exp_trendhold, "fx": exp_fx,
      "takeprofit": exp_takeprofit, "rebal": exp_rebal,
-     "valueavg": exp_valueavg}[sys.argv[1]]()
+     "valueavg": exp_valueavg, "levtrend": exp_levtrend, "schd": exp_schd}[sys.argv[1]]()
