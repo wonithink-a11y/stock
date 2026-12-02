@@ -1,0 +1,84 @@
+{
+ "agents": {
+  "bundleSkipped": 0,
+  "candidates": 1,
+  "duplicates": 0,
+  "model": "gemini-3.5-flash-lite",
+  "promptVersion": "v1",
+  "quotaSkipped": 0,
+  "rebuttal": {
+   "failed": 0,
+   "flags": {
+    "caution": 0,
+    "none": 0,
+    "thesis-weak": 0
+   },
+   "invalidations": 0,
+   "manual": 0,
+   "written": 0
+  },
+  "skippedExisting": 0,
+  "thesis": {
+   "claimsKept": 0,
+   "claimsTotal": 0,
+   "failed": 1,
+   "written": 0
+  },
+  "written": 0
+ },
+ "candidates": {
+  "asOf": "20261202",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 340,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 10,
+   "trade-not-allowed": 1
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-02T18:25:58+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 75,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [
+   {
+    "name": "HK이노엔",
+    "text": "최종 점수가 80.0 아래로 내려간다",
+    "ticker": "195940"
+   },
+   {
+    "name": "DB하이텍",
+    "text": "최종 점수가 80.0점 아래로 내려간다.",
+    "ticker": "000990"
+   },
+   {
+    "name": "덕산네오룩스",
+    "text": "최종 점수가 80 아래로 내려간다",
+    "ticker": "213420"
+   },
+   {
+    "name": "현대글로비스",
+    "text": "최종 점수가 80.0 아래로 내려간다.",
+    "ticker": "086280"
+   },
+   {
+    "name": "DL이앤씨",
+    "text": "최종 점수가 80.0 아래로 내려간다.",
+    "ticker": "375500"
+   }
+  ],
+  "unknown": 0,
+  "written": 5
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 1,
+  "written": 1
+ }
+}
