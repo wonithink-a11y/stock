@@ -192,8 +192,77 @@ def exp_lev():
                             "양수 비율": (t > 0).mean()}).to_string(float_format=lambda x: f"{x:+.1%}"))
 
 
+def exp_trendhold():
+    """매일 1달러 적립. 전일 종가 < 200일선이면 보유분 전부 그날 종가에 팔고 현금 보유(새 돈도 현금),
+    전일 종가 ≥ 200일선이면 현금 전부 매수. 거래 비용 편도 5bp. 기준 = 매일 적립·보유.
+    원금대비 최악(평가액/누적 납입 − 1)도 같이."""
+    for s in SYMS:
+        df = load(s)
+        c = df["close"].to_numpy()
+        above = (df["close"].shift(1) >= df["close"].rolling(200).mean().shift(1)).to_numpy()
+        rr = rate_of(df.index)
+        n = 2520
+        rows = []
+        for st in range(200, len(c) - n, 252):
+            sh = cash = sh0 = 0.0
+            dd = dd0 = 0.0
+            trades = 0
+            for k, i in enumerate(range(st, st + n)):
+                cash = cash * (1 + rr[i]) + 1.0
+                sh0 += 1.0 / c[i]
+                if above[i]:
+                    if cash > 0:
+                        sh += cash * (1 - 5e-4) / c[i]
+                        cash = 0.0
+                elif sh > 0:
+                    cash += sh * c[i] * (1 - 5e-4)
+                    sh = 0.0
+                    trades += 1
+                paid = k + 1
+                dd = min(dd, (sh * c[i] + cash) / paid - 1)
+                dd0 = min(dd0, sh0 * c[i] / paid - 1)
+            v = sh * c[st + n - 1] + cash
+            v0 = sh0 * c[st + n - 1]
+            rows.append({"추세/보유−1": v / v0 - 1, "보유 최악 원금대비": dd0, "추세 최악 원금대비": dd,
+                         "매도 횟수/년": trades / 10})
+        t = pd.DataFrame(rows)
+        print(f"\n== {s} · 10년창 {len(t)}개")
+        print(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max()}).to_string(
+            float_format=lambda x: f"{x:+.1%}" if abs(x) < 3 else f"{x:.1f}"))
+
+
+def exp_fx():
+    """원화 투자자: 매일 1만원 적립(원화 현금 대기, 이자 0). 기준 = 매일 그날 환율로 SPY 매수.
+    변형 = 전일 USDKRW < 그 200일선(원화 강세)일 때만 쌓인 원화 전부 매수 / 반대(원화 약세)만.
+    평가는 원화(마지막 날 환율). KRW=X 2003~."""
+    fx = pd.read_parquet(D / "KRW=X.parquet")["close"]
+    for s in ["SPY", "QQQ", "IWM"]:
+        df = load(s)
+        df["fx"] = fx.reindex(df.index).ffill()
+        df["fx1"] = df["fx"].shift(1)
+        df["fxma"] = df["fx"].rolling(200).mean().shift(1)
+        df = df.dropna()
+        df = df[(df["fx"] > 500) & (df["fx"] < 3000)]   # 야후 환율 이상치 방어
+        df["krw_px"] = df["close"] * df["fx"]
+        def mk(strong):
+            def fn(w):
+                m = (w["fx1"] < w["fxma"]) if strong else (w["fx1"] >= w["fxma"])
+                return w["krw_px"].to_numpy(), m.to_numpy()
+            return fn
+        n = 2520
+        out = []
+        for st in range(0, len(df) - n, 252):
+            w = df.iloc[st:st + n]
+            px = w["krw_px"].to_numpy()
+            z = np.zeros(len(w))
+            base = invest(px, np.ones(len(w), bool), z)
+            out.append({k: invest(*mk(v)(w), z) / base - 1 for k, v in (("원화강세만", True), ("원화약세만", False))})
+        summarize(f"{s} (원화, {df.index[0]:%Y}~)", pd.DataFrame(out))
+
+
 if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(f"(현금 이자: {'^IRX' if INTEREST else '0'})")
     {"weekday": exp_weekday, "monthday": exp_monthday, "openclose": exp_openclose,
-     "lumpsum": exp_lumpsum, "trend": exp_trend, "vix": exp_vix, "lev": exp_lev}[sys.argv[1]]()
+     "lumpsum": exp_lumpsum, "trend": exp_trend, "vix": exp_vix, "lev": exp_lev,
+     "trendhold": exp_trendhold, "fx": exp_fx}[sys.argv[1]]()
