@@ -1,0 +1,22 @@
+{
+  "headline": "엔비디아(−3.0%)·알파벳 약세에 나스닥·반도체가 밀렸지만 다우·헬스케어·유틸 등 방어·가치주가 받쳐 S&P는 보합권, 10년물은 5%를 넘었다.",
+  "causes": [
+    {"title": "엔비디아 청문회 부담 → 반도체·기술주 약세", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-03T00:28", "source": "kalkine", "text": "엔비디아 중국 반도체 우회 관련 비공개 증언 뒤 약세", "url": ""},
+                  {"timeKST": "2026-12-03T02:47", "source": "Benzinga", "text": "엔비디아 3% 하락", "url": ""}],
+     "reaction": "NVDA −3.00%, SOX −2.59%, 기술 ETF −0.89%",
+     "counter": "SOX 5일 +8.99% 직전 급등 뒤 조정 가능, 다우·러셀은 상승"},
+    {"title": "방어·가치주 순환", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-03T03:56", "source": "marketscreener", "text": "방어 섹터로 순환", "url": ""}],
+     "reaction": "헬스케어 +1.69%, 유틸 +1.39%, 필수소비재 +1.27%, RSP−SPY +0.50%p",
+     "counter": "VIX −4.57%로 공포 확산은 아님"},
+    {"title": "10년물 5% 상회", "confidence": "낮음",
+     "evidence": [{"timeKST": "2026-12-03T06:54", "source": "Startup Fortune", "text": "구인 건수 2년 고점에 10년물 5% 상회(마감 뒤 기사)", "url": ""}],
+     "reaction": "10년물 5.076% +2.2bp, 달러인덱스 +0.13%",
+     "counter": "금리 상승에도 다우·러셀 상승, 금 +1.62%"}
+  ],
+  "afterClose": [],
+  "events": [{"timeKST": "2026-12-03T21:15", "text": "미국 ADP 민간고용"}, {"timeKST": "2026-12-04T23:00", "text": "미국 ISM 비제조업 PMI"}],
+  "watch": ["엔비디아 공개 증언(목요일)과 반도체 반응", "10년물 5% 유지 여부", "방어주 순환이 이어지는지"],
+  "researchNotes": []
+}
