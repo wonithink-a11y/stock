@@ -54,8 +54,9 @@ jobs:
         env:
           CAL_FROM: ${{ github.event.inputs.cal_from }}
           CAL_TO: ${{ github.event.inputs.cal_to }}
-          KRX_ID: ${{ secrets.KRX_ID }}
-          KRX_PW: ${{ secrets.KRX_PW }}
+          # KRX_ID/KRX_PW 는 넘기지 않는다(2026-12-03). 비번 만료로 로그인이 실패하고, pykrx 는
+          # import 때 로그인하다 빈 응답이면 import 자체가 죽는다. 로그인 없이도 대형주 경로 +
+          # 기준 파일(config/backfill/calendar-kr-seed.json)로 2014-01-02 부터 만든다.
         run: |
           # schedule 트리거는 github.event.inputs 자체가 없어 CAL_FROM/CAL_TO가
           # 빈 문자열로 온다 - os.environ.get()의 기본값은 키가 아예 없을 때만
