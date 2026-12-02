@@ -28,6 +28,8 @@ ANALYSIS_FROM = os.environ.get("CAL_ANALYSIS_FROM", "2016-01-01")
 KOSPI_INDEX = "1001"
 PROXY_TICKERS = ["005930", "000660"]   # 폴백용. 2014년 이전 상장 + 정지 이력 사실상 없음
 OUT = "data/backfill/calendar.json"
+# KRX 지수 경로로 만든 마지막 캘린더의 거래일(고정). 폴백이 못 주는 앞 구간을 채운다.
+SEED = "config/backfill/calendar-kr-seed.json"
 
 # 지표 lookback의 최댓값. criteria의 technical 파라미터가 늘어나면 여기도 올린다.
 # (A5는 criteria에서 런타임 산출한 값과 이 수치를 대조한다 — 문서만 고치고 잊는 것을 막는다)
@@ -176,8 +178,31 @@ def validate(days, snapshots, month_first, warmup):
         f"캘린더 시작일 {days[0]} 이 FROM {FROM} + 14일 이내")
 
 
+def merge_seed(days, source):
+    """수집 시작일보다 앞 구간을 고정 기준(SEED)으로 채운다. 지난 거래일은 바뀌지 않는다.
+    겹치는 구간은 수집값과 기준이 정확히 같아야 한다 — 다르면 둘 중 하나가 틀렸다."""
+    if not os.path.exists(SEED):
+        return days, source
+    with open(SEED, encoding="utf-8") as f:
+        seed = json.load(f)["tradingDays"]
+    lo = f"{FROM[:4]}-{FROM[4:6]}-{FROM[6:]}"
+    a, b = max(seed[0], days[0]), min(seed[-1], days[-1])
+    s_ov = [d for d in seed if a <= d <= b]
+    d_ov = [d for d in days if a <= d <= b]
+    chk(s_ov == d_ov, f"기준 파일과 겹치는 구간 {a}~{b} 거래일 일치 "
+                      f"(기준 {len(s_ov)} / 수집 {len(d_ov)}, "
+                      f"차이 {sorted(set(s_ov) ^ set(d_ov))[:5]})")
+    head = [d for d in seed if lo <= d < days[0]]
+    if not head:
+        return days, source
+    print(f"    앞 구간 {head[0]}~{head[-1]} {len(head)}일을 기준 파일에서 채움")
+    return head + days, source + "+seed"
+
+
 def main():
     days, source = fetch_trading_days()
+    print("[기준 파일 대조]")
+    days, source = merge_seed(days, source)
     snapshots, month_first, warmup = build(days)
 
     validate(days, snapshots, month_first, warmup)
