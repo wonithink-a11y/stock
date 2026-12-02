@@ -168,6 +168,13 @@ def validate(days, snapshots, month_first, warmup):
     chk(warmup >= REQUIRED_WARMUP,
         f"첫 스냅샷 이전 warm-up 거래일 {warmup} >= {REQUIRED_WARMUP}")
 
+    # 폴백 경로(대형주)는 KRX 롤링 3,000거래일만 줘서 시작일이 매일 밀린다. 거래일 수
+    # 기준만으로는 통과해 2.5주간 조용히 짧은 캘린더가 나갔다(2026-11-16~12-02, KRX 비번 만료).
+    # 시작일이 FROM 근처(연초 휴장 감안 14일)가 아니면 A2a 가 '캘린더 밖 날짜'로 깨진다.
+    limit = date(int(FROM[:4]), int(FROM[4:6]), int(FROM[6:])).toordinal() + 14
+    chk(date(*map(int, days[0].split("-"))).toordinal() <= limit,
+        f"캘린더 시작일 {days[0]} 이 FROM {FROM} + 14일 이내")
+
 
 def main():
     days, source = fetch_trading_days()
