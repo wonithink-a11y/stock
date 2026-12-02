@@ -138,8 +138,62 @@ def exp_lumpsum():
         print(summ.to_string(float_format=lambda x: f"{x:+.2%}"))
 
 
+def exp_trend():
+    """전일 종가가 200일 이동평균 아래일 때만 / 위일 때만 매수(쌓인 돈 전부)."""
+    def mk(below):
+        def fn(w):
+            m = (w["c1"] < w["ma200"]) if below else (w["c1"] >= w["ma200"])
+            return w["close"].to_numpy(), m.to_numpy()
+        return fn
+    for s in SYMS:
+        df = load(s)
+        df["c1"] = df["close"].shift(1)
+        df["ma200"] = df["close"].rolling(200).mean().shift(1)
+        df = df.dropna()
+        summarize(s, windows(df, {"200일선 아래만": mk(True), "200일선 위만": mk(False)}))
+
+
+def exp_vix():
+    """전일 VIX ≥ 20·25·30 인 날만 매수. VIX 1990~."""
+    vix = pd.read_parquet(D / "^VIX.parquet")["close"]
+    for s in SYMS:
+        df = load(s)
+        df["v1"] = vix.reindex(df.index).ffill().shift(1)
+        df = df.dropna()
+        v = {f"VIX≥{t}": (lambda w, t=t: (w["close"].to_numpy(), (w["v1"] >= t).to_numpy())) for t in (20, 25, 30)}
+        print(f"  {s} VIX 날 비율: " + ", ".join(f"≥{t} {(df['v1'] >= t).mean():.0%}" for t in (20, 25, 30)))
+        summarize(s, windows(df, v))
+
+
+def exp_lev():
+    """일간 2배 합성(2r − (차입 ^IRX + 보수 0.95%)/252) 매일 적립 vs 1배 매일 적립.
+    값 = 2배 평가액 / 1배 평가액 − 1. 적립 계좌의 최대 낙폭(평가액 / 누적 납입)도 같이 본다."""
+    for s in SYMS:
+        df = load(s)
+        r = df["close"].pct_change().fillna(0)
+        irx = IRX.reindex(df.index).ffill().fillna(0)
+        lev = (1 + 2 * r - (irx + 0.0095 / 252)).cumprod()
+        n = 2520
+        rows = []
+        for st in range(0, len(df) - n, 252):
+            sl = slice(st, st + n)
+            p1, p2 = df["close"].to_numpy()[sl], lev.to_numpy()[sl]
+            def path(p):
+                sh = np.cumsum(1.0 / p)
+                val = sh * p
+                paid = np.arange(1, len(p) + 1)
+                return val[-1], (val / paid).min() - 1
+            v1, dd1 = path(p1)
+            v2, dd2 = path(p2)
+            rows.append({"2배/1배−1": v2 / v1 - 1, "1배 최악 원금대비": dd1, "2배 최악 원금대비": dd2})
+        t = pd.DataFrame(rows)
+        print(f"\n== {s} · 10년창 {len(t)}개")
+        print(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max(),
+                            "양수 비율": (t > 0).mean()}).to_string(float_format=lambda x: f"{x:+.1%}"))
+
+
 if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(f"(현금 이자: {'^IRX' if INTEREST else '0'})")
     {"weekday": exp_weekday, "monthday": exp_monthday, "openclose": exp_openclose,
-     "lumpsum": exp_lumpsum}[sys.argv[1]]()
+     "lumpsum": exp_lumpsum, "trend": exp_trend, "vix": exp_vix, "lev": exp_lev}[sys.argv[1]]()
