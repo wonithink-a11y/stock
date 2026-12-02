@@ -65,3 +65,7 @@
 {"at": "2026-12-03 00:40 KST", "sample": "us", "lane": "S", "cells": 8, "what": "떨어진 날 종가 매수 −2%·−3% 기준 추가(SPY·QQQ·IWM·GSPC + 생존 471종목)", "file": "research/sandbox/down_day_close_buy_us.py"}
 {"at": "2026-12-03 00:43 KST", "sample": "us", "lane": "S", "cells": 24, "what": "예비금 모았다 고점 대비 −D% 이하 시 투입(f 20·50% × D 10·20·30%) vs 매일 매수, GSPC·SPY·QQQ·IWM", "file": "research/sandbox/reserve_crash_deploy_us.py"}
 {"at": "2026-12-03 00:44 KST", "sample": "us", "lane": "S", "cells": 24, "what": "예비금 폭락 투입 — 이자 0% 재실행", "file": "research/sandbox/reserve_crash_deploy_us.py"}
+{"at": "2026-12-03 00:48 KST", "sample": "us", "lane": "S", "cells": 20, "what": "요일별 적립(월~금 한 요일만) vs 매일, 이자 0", "file": "research/sandbox/dca_timing_lab_us.py"}
+{"at": "2026-12-03 00:48 KST", "sample": "us", "lane": "S", "cells": 12, "what": "월 1회 적립(첫날·15일·마지막날) vs 매일, 이자 0", "file": "research/sandbox/dca_timing_lab_us.py"}
+{"at": "2026-12-03 00:48 KST", "sample": "us", "lane": "S", "cells": 4, "what": "매일 시가 매수 vs 종가 매수", "file": "research/sandbox/dca_timing_lab_us.py"}
+{"at": "2026-12-03 00:48 KST", "sample": "us", "lane": "S", "cells": 24, "what": "일시금 vs 6·12·24개월 분할, 3년 뒤, 이자 0·IRX", "file": "research/sandbox/dca_timing_lab_us.py"}

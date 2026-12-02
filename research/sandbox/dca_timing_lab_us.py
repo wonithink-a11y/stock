@@ -1,0 +1,145 @@
+"""놀이터(S, 판정 아님): 미국 적립식 매수 시점 실험 묶음 (밤샘 2026-12-03).
+
+공통: 매 거래일 1달러가 쌓인다. 기준 = 매일 종가에 전부 매수. 매수일이 아닌 날은 현금 대기
+(이자 0 — 개인이 계좌에 그냥 두는 경우; --interest 면 ^IRX). 값 = 기간 끝 평가액 / 기준 − 1.
+10년 창(1년 간격)의 중앙·최악·최고·이긴 비율. 대상 SPY·QQQ·IWM·^GSPC(1970~).
+
+  weekday   요일 하나만(그 주 쌓인 돈 전부)
+  monthday  한 달에 한 번: 첫 거래일·15일 이후 첫 거래일·마지막 거래일
+  openclose 매일 시가 매수 vs 매일 종가 매수
+  lumpsum   목돈(1년치)을 첫날 전부 vs 6·12·24개월 분할 — 36개월 뒤 평가액, 시작월 굴리기
+실행: python research/sandbox/dca_timing_lab_us.py <실험> [--interest]
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+D = Path(__file__).resolve().parents[1] / "strategy-lab" / "data" / "us-daily"
+SYMS = ["SPY", "QQQ", "IWM", "^GSPC"]
+IRX = pd.read_parquet(D / "^IRX.parquet")["close"] / 100 / 252
+INTEREST = "--interest" in sys.argv
+
+
+def load(sym):
+    d = pd.read_parquet(D / f"{sym}.parquet").dropna(subset=["close"])
+    if sym == "^GSPC":
+        d = d[d.index >= "1970-01-01"]
+    adj = d["adjclose"] / d["close"] if d["adjclose"].notna().all() else 1.0
+    return pd.DataFrame({"open": d["open"] * adj, "close": d["close"] * adj}).dropna()
+
+
+def invest(px, mask, rate):
+    """px·mask·rate 는 같은 길이 배열. 매일 1달러, mask 날 쌓인 현금 전부 매수."""
+    sh = cash = 0.0
+    for i in range(len(px)):
+        cash = cash * (1 + rate[i]) + 1.0
+        if mask[i]:
+            sh += cash / px[i]
+            cash = 0.0
+    return sh * px[-1] + cash
+
+
+def rate_of(idx):
+    if not INTEREST:
+        return np.zeros(len(idx))
+    return IRX.reindex(idx).ffill().fillna(0).to_numpy()
+
+
+def windows(df, variants, years=10):
+    """variants: {이름: fn(df창) -> (가격배열, mask)}. 기준 = 종가·매일."""
+    n = 252 * years
+    out = []
+    for s in range(0, len(df) - n, 252):
+        w = df.iloc[s:s + n]
+        r = rate_of(w.index)
+        c = w["close"].to_numpy()
+        base = invest(c, np.ones(len(w), bool), r)
+        row = {}
+        for k, fn in variants.items():
+            px, m = fn(w)
+            # 기간 끝 평가는 종가로 통일(시가 매수도 마지막 날 종가로 평가)
+            v = invest(px, m, r)
+            row[k] = (v / px[-1] * c[-1] if px is not c else v) / base - 1
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def summarize(name, w):
+    t = pd.DataFrame({"10년창 중앙": w.median(), "최악": w.min(), "최고": w.max(), "이긴비율": (w > 0).mean()})
+    print(f"\n== {name} · 10년창 {len(w)}개")
+    print(t.to_string(float_format=lambda x: f"{x:+.2%}"))
+
+
+def exp_weekday():
+    names = ["월", "화", "수", "목", "금"]
+    v = {names[k]: (lambda w, k=k: (w["close"].to_numpy(), (w.index.dayofweek == k))) for k in range(5)}
+    for s in SYMS:
+        summarize(s, windows(load(s), v))
+
+
+def exp_monthday():
+    def mk(kind):
+        def fn(w):
+            ym = w.index.to_period("M")
+            s = pd.Series(range(len(w)), index=w.index)
+            if kind == "첫날":
+                pick = s.groupby(ym).min()
+            elif kind == "마지막날":
+                pick = s.groupby(ym).max()
+            else:
+                pick = s[w.index.day >= 15].groupby(ym[w.index.day >= 15]).min()
+            m = np.zeros(len(w), bool)
+            m[pick.to_numpy()] = True
+            return w["close"].to_numpy(), m
+        return fn
+    v = {k: mk(k) for k in ("첫날", "15일", "마지막날")}
+    for s in SYMS:
+        summarize(s, windows(load(s), v))
+
+
+def exp_openclose():
+    v = {"시가매수": lambda w: (w["open"].to_numpy(), np.ones(len(w), bool))}
+    for s in SYMS:
+        df = load(s)
+        if s == "^GSPC":
+            df = df[df.index >= "1985-01-01"]   # 옛 지수 시가는 전일 종가 복사본이 섞인다
+        summarize(s, windows(df, v))
+
+
+def exp_lumpsum():
+    """목돈 L = 252달러(1년치)를 시작일에 가짐. 일시금 vs k개월 균등 분할(남은 돈은 현금 대기).
+    36개월(756거래일) 뒤 평가액 비교. 시작일은 21거래일 간격."""
+    H = 756
+    for s in SYMS:
+        df = load(s)
+        c = df["close"].to_numpy()
+        rr = rate_of(df.index)
+        res = {k: [] for k in (6, 12, 24)}
+        for st in range(0, len(c) - H, 21):
+            lump = 252 / c[st] * c[st + H - 1]
+            for k in res:
+                n = 21 * k
+                sh = cash = 0.0
+                cash = 252.0
+                per = 252.0 / n
+                for i in range(n):
+                    cash *= 1 + rr[st + i]
+                    buy = min(per, cash) if i < n - 1 else cash
+                    sh += buy / c[st + i]
+                    cash -= buy
+                val = sh * c[st + H - 1] + cash
+                res[k].append(val / lump - 1)
+        t = pd.DataFrame({f"{k}개월 분할": pd.Series(v) for k, v in res.items()})
+        summ = pd.DataFrame({"중앙(분할/일시금−1)": t.median(), "최악": t.min(), "최고": t.max(),
+                             "분할이 이긴 비율": (t > 0).mean()})
+        print(f"\n== {s} · 시작 {len(t)}회(월 간격) · 3년 뒤 평가")
+        print(summ.to_string(float_format=lambda x: f"{x:+.2%}"))
+
+
+if __name__ == "__main__":
+    pd.set_option("display.width", 200)
+    print(f"(현금 이자: {'^IRX' if INTEREST else '0'})")
+    {"weekday": exp_weekday, "monthday": exp_monthday, "openclose": exp_openclose,
+     "lumpsum": exp_lumpsum}[sys.argv[1]]()
