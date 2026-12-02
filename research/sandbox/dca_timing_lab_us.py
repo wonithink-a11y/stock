@@ -66,6 +66,11 @@ def windows(df, variants, years=10):
     return pd.DataFrame(out)
 
 
+def fmt_table(t):
+    """'횟수' 가 든 행은 숫자, 나머지는 %."""
+    return t.apply(lambda r: r.map(lambda v: f"{v:.1f}" if "횟수" in r.name else f"{v:+.1%}"), axis=1).to_string()
+
+
 def summarize(name, w):
     t = pd.DataFrame({"10년창 중앙": w.median(), "최악": w.min(), "최고": w.max(), "이긴비율": (w > 0).mean()})
     print(f"\n== {name} · 10년창 {len(w)}개")
@@ -227,8 +232,7 @@ def exp_trendhold():
                          "매도 횟수/년": trades / 10})
         t = pd.DataFrame(rows)
         print(f"\n== {s} · 10년창 {len(t)}개")
-        print(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max()}).to_string(
-            float_format=lambda x: f"{x:+.1%}" if abs(x) < 3 else f"{x:.1f}"))
+        print(fmt_table(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max()})))
 
 
 def exp_fx():
@@ -260,9 +264,96 @@ def exp_fx():
         summarize(f"{s} (원화, {df.index[0]:%Y}~)", pd.DataFrame(out))
 
 
+def exp_takeprofit():
+    """매일 1달러 적립. 계좌 수익률(평가액/이번 회차 투입원금 − 1) ≥ T 이면 전량 매도(편도 5bp),
+    현금은 다음 날부터 다시 매일 적립하듯 '현금 → 매일 1/20씩 재투입'(20거래일에 나눠 다시 산다).
+    T = 10·20·50%. 기준 = 매일 적립 보유. 세금 없음(국내 해외주식 양도세 22% 를 넣으면 더 불리)."""
+    for s in SYMS:
+        df = load(s)
+        c = df["close"].to_numpy()
+        n = 2520
+        rows = []
+        for st in range(0, len(c) - n, 252):
+            row = {}
+            base = np.sum(1.0 / c[st:st + n]) * c[st + n - 1]
+            for T in (0.10, 0.20, 0.50):
+                sh = cash = 0.0
+                cost = 0.0      # 이번 회차 투입 원금
+                pend = 0.0      # 재투입 대기 현금
+                step = 0.0
+                sells = 0
+                for i in range(st, st + n):
+                    cash += 1.0
+                    if pend > 0:
+                        x = min(step, pend)
+                        pend -= x
+                        cash += x
+                    sh += cash * (1 - 5e-4) / c[i]
+                    cost += cash
+                    cash = 0.0
+                    if cost > 0 and sh * c[i] / cost - 1 >= T:
+                        pend += sh * c[i] * (1 - 5e-4)
+                        step = pend / 20
+                        sh = cost = 0.0
+                        sells += 1
+                v = sh * c[st + n - 1] + pend
+                row[f"+{int(T*100)}% 익절"] = v / base - 1
+                row[f"+{int(T*100)}% 매도횟수"] = sells
+            rows.append(row)
+        t = pd.DataFrame(rows)
+        print(f"\n== {s} · 10년창 {len(t)}개")
+        print(fmt_table(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max()})))
+
+
+def exp_rebal():
+    """60/40(SPY/IEF, 2002~) 매일 1달러 적립. A = 새 돈으로만 비중 맞추기(모자란 쪽 매수, 매도 없음).
+    B = 새 돈 60/40 고정 + 연 1회(첫 거래일) 매도 포함 리밸런싱(매매분 편도 5bp).
+    C = 새 돈 60/40 고정, 리밸런싱 없음. 값 = 기준 C 대비, 원금대비 최악도."""
+    a = load("SPY")["close"]
+    b = load("IEF")["close"]
+    df = pd.concat({"a": a, "b": b}, axis=1).dropna()
+    n = 2520
+    rows = []
+    for st in range(0, len(df) - n, 252):
+        w = df.iloc[st:st + n]
+        pa, pb = w["a"].to_numpy(), w["b"].to_numpy()
+        first = ~w.index.year.duplicated()
+        out = {}
+        for mode in ("C", "A", "B"):
+            sa = sb = 0.0
+            dd = 0.0
+            for i in range(n):
+                va, vb = sa * pa[i], sb * pb[i]
+                if mode == "A":
+                    tot = va + vb + 1.0
+                    need_a = max(0.0, 0.6 * tot - va)
+                    xa = min(1.0, need_a)
+                    sa += xa / pa[i]
+                    sb += (1.0 - xa) / pb[i]
+                else:
+                    sa += 0.6 / pa[i]
+                    sb += 0.4 / pb[i]
+                    if mode == "B" and first[i] and i > 0:
+                        va, vb = sa * pa[i], sb * pb[i]
+                        tgt = 0.6 * (va + vb)
+                        tr = abs(va - tgt)
+                        tot = va + vb - 2 * tr * 5e-4
+                        sa, sb = 0.6 * tot / pa[i], 0.4 * tot / pb[i]
+                dd = min(dd, (sa * pa[i] + sb * pb[i]) / (i + 1) - 1)
+            out[mode] = (sa * pa[-1] + sb * pb[-1], dd)
+        rows.append({"새돈비중맞춤/고정−1": out["A"][0] / out["C"][0] - 1,
+                     "연1회리밸/고정−1": out["B"][0] / out["C"][0] - 1,
+                     "고정 최악 원금대비": out["C"][1], "새돈맞춤 최악": out["A"][1], "연1회 최악": out["B"][1]})
+    t = pd.DataFrame(rows)
+    print(f"\n== SPY/IEF 60/40 · {df.index[0]:%Y}~ · 10년창 {len(t)}개")
+    print(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max()}).to_string(
+        float_format=lambda x: f"{x:+.2%}"))
+
+
 if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(f"(현금 이자: {'^IRX' if INTEREST else '0'})")
     {"weekday": exp_weekday, "monthday": exp_monthday, "openclose": exp_openclose,
      "lumpsum": exp_lumpsum, "trend": exp_trend, "vix": exp_vix, "lev": exp_lev,
-     "trendhold": exp_trendhold, "fx": exp_fx}[sys.argv[1]]()
+     "trendhold": exp_trendhold, "fx": exp_fx,
+     "takeprofit": exp_takeprofit, "rebal": exp_rebal}[sys.argv[1]]()
