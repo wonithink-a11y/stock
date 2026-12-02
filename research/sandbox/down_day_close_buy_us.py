@@ -29,9 +29,12 @@ def sim(close, thr, rate):
     return sh * c[-1] + cash
 
 
+TH = (("하락일", 0), ("-1%이하", -0.01), ("-2%이하", -0.02), ("-3%이하", -0.03))
+
+
 def compare(close, rate=None):
     a = sim(close, None, rate)
-    return {k: sim(close, t, rate) / a - 1 for k, t in (("하락일", 0), ("-1%이하", -0.01))}
+    return {k: sim(close, t, rate) / a - 1 for k, t in TH}
 
 
 def windows(close, years=10, step=252):
@@ -47,14 +50,14 @@ def main():
     for sym in ["SPY", "QQQ", "IWM", "^GSPC"]:
         c = pd.read_parquet(D / "us-daily" / f"{sym}.parquet")
         c = (c["adjclose"] if "adjclose" in c and c["adjclose"].notna().all() else c["close"]).dropna()
-        full0, full_i = compare(c), compare(c, irx)
+        full_i = compare(c, irx)
         w = windows(c)
-        rows.append({"대상": sym, "기간": f"{c.index[0]:%Y}~{c.index[-1]:%Y}",
-                     "전체 하락일": full0["하락일"], "전체 하락일(이자)": full_i["하락일"],
-                     "전체 -1%": full0["-1%이하"], "전체 -1%(이자)": full_i["-1%이하"],
-                     "10년창 하락일 중앙": w["하락일"].median(), "10년창 하락일 이긴비율": (w["하락일"] > 0).mean(),
-                     "10년창 -1% 중앙": w["-1%이하"].median(), "10년창 -1% 이긴비율": (w["-1%이하"] > 0).mean(),
-                     "창 수": len(w)})
+        for k, _ in TH:
+            n_buy = int(((c.pct_change() < 0) if k == "하락일" else (c.pct_change() <= dict(TH)[k])).sum())
+            rows.append({"대상": sym, "기간": f"{c.index[0]:%Y}~{c.index[-1]:%Y}", "조건": k,
+                         "매수일/년": n_buy / (len(c) / 252), "전체(이자)": full_i[k],
+                         "10년창 중앙": w[k].median(), "10년창 최악": w[k].min(),
+                         "10년창 이긴비율": (w[k] > 0).mean(), "창 수": len(w)})
     pd.set_option("display.width", 250, "display.max_columns", 20)
     print("== 지수·ETF (값 = B/A − 1, 같은 날 같은 돈)")
     print(pd.DataFrame(rows).to_string(index=False, float_format=lambda x: f"{x:+.2%}" if abs(x) < 5 else f"{x:.0f}"))
@@ -69,7 +72,7 @@ def main():
         st.append({"t": f.stem, **r})
     s = pd.DataFrame(st)
     print(f"\n== S&P500 생존 {len(s)}종목, 2016-09~2026-09 (이자 포함)")
-    for k in ("하락일", "-1%이하"):
+    for k, _ in TH:
         q = s[k].quantile([.1, .25, .5, .75, .9])
         print(f"  {k}: 이긴 비율 {(s[k] > 0).mean():.0%} · 중앙 {q[.5]:+.2%} · 10~90% {q[.1]:+.2%} ~ {q[.9]:+.2%}")
 
