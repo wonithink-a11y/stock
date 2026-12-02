@@ -350,10 +350,46 @@ def exp_rebal():
         float_format=lambda x: f"{x:+.2%}"))
 
 
+def exp_valueavg():
+    """가치 평균법(월 단위, 예산 같게). 매달 21달러가 예비 계좌로 들어온다(이자 0).
+    목표 평가액 V_m = 21 × Σ_{k<m} (1+g)^k, g = 월 0.6%. 매달 말 (V_m − 현재 평가액)만큼 예비금에서 매수
+    (예비금 한도, 음수면 매도 없음 / 매도 허용 두 갈래). 기준 = 매달 말 21달러 정액 매수.
+    값 = 10년 끝(평가액+예비금) / 기준 − 1."""
+    g = 0.006
+    for s in SYMS:
+        m = load(s)["close"].resample("ME").last().dropna().to_numpy()
+        n = 120
+        rows = []
+        for st in range(0, len(m) - n, 12):
+            p = m[st:st + n]
+            base = np.sum(21.0 / p) * p[-1]
+            row = {}
+            for sell in (False, True):
+                sh = res = 0.0
+                for k in range(n):
+                    res += 21.0
+                    tgt = 21.0 * ((1 + g) ** (k + 1) - 1) / g
+                    x = tgt - sh * p[k]
+                    if x > 0:
+                        x = min(x, res)
+                    elif not sell:
+                        x = 0.0
+                    sh += x / p[k]
+                    res -= x
+                row["매도허용" if sell else "매수만"] = (sh * p[-1] + res) / base - 1
+                row[("매도허용" if sell else "매수만") + " 끝 예비금비율"] = res / (sh * p[-1] + res)
+            rows.append(row)
+        t = pd.DataFrame(rows)
+        print(f"\n== {s} · 10년창 {len(t)}개")
+        print(pd.DataFrame({"중앙": t.median(), "최악": t.min(), "최고": t.max(),
+                            "이긴비율": (t > 0).mean()}).to_string(float_format=lambda x: f"{x:+.1%}"))
+
+
 if __name__ == "__main__":
     pd.set_option("display.width", 200)
     print(f"(현금 이자: {'^IRX' if INTEREST else '0'})")
     {"weekday": exp_weekday, "monthday": exp_monthday, "openclose": exp_openclose,
      "lumpsum": exp_lumpsum, "trend": exp_trend, "vix": exp_vix, "lev": exp_lev,
      "trendhold": exp_trendhold, "fx": exp_fx,
-     "takeprofit": exp_takeprofit, "rebal": exp_rebal}[sys.argv[1]]()
+     "takeprofit": exp_takeprofit, "rebal": exp_rebal,
+     "valueavg": exp_valueavg}[sys.argv[1]]()
