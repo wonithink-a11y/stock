@@ -1,0 +1,24 @@
+{
+  "headline": "반도체(SOX +3.90%)·사이버보안이 올랐지만 메타·마이크로소프트 등 대형주와 금융·에너지가 눌려 S&P는 보합(+0.06%), 비트코인은 −9.12%로 급락했다.",
+  "causes": [
+    {"title": "반도체·사이버보안 강세, 대형 소프트웨어·플랫폼 약세", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-04T01:53", "source": "매체", "text": "마벨 6%·Arm·어플라이드 5% 상승", "url": ""},
+                  {"timeKST": "2026-12-04T06:22", "source": "24/7 Wall St", "text": "사이버보안 종목 급등, 즈스케일러 +14.2%", "url": ""}],
+     "reaction": "SOX +3.90%, 기술 ETF +1.84%, 메타 −2.91%, MSFT −1.98%, 커뮤니케이션 −1.75%",
+     "counter": "엔비디아 −0.76%, 소프트웨어 종목 약세, 나스닥은 +0.34%에 그침"},
+    {"title": "비트코인 급락", "confidence": "낮음",
+     "evidence": [{"timeKST": "2026-12-04T06:12", "source": "Yahoo Finance", "text": "비트코인 폭락, 암호화 경보 보도", "url": ""}],
+     "reaction": "BTC −9.12%, 5일 −9.81%",
+     "counter": "VIX +0.44%로 주식 쪽 파급은 뚜렷하지 않고 금 +2.15%"},
+    {"title": "금리 5% 안팎 유지", "confidence": "낮음",
+     "evidence": [{"timeKST": "2026-12-04T05:58", "source": "MarketScreener", "text": "국채 금리 보합, 11월 고용보고서 대기", "url": ""}],
+     "reaction": "10년물 5.076%(±0bp), 달러인덱스 +0.20%",
+     "counter": "금리 정체에도 금융 −1.07%"}
+  ],
+  "afterClose": [{"timeKST": "2026-12-04T06:24", "text": "SentinelOne 3분기 호실적·가이던스 상향"},
+                 {"timeKST": "2026-12-04T06:28", "text": "UiPath 실적 후 약세"},
+                 {"timeKST": "2026-12-04T06:52", "text": "Veeva 실적 상회, 4분기 이익 전망 미달"}],
+  "events": [{"timeKST": "2026-12-04T23:00", "text": "미국 ISM 비제조업 PMI (예상 54.6, 직전 54.5)"}],
+  "watch": ["반도체 강세가 한국 시가 이후에도 이어지는지", "비트코인 낙폭이 주식 위험 지표로 번지는지", "금요일 고용보고서 뒤 10년물 5% 유지 여부"],
+  "researchNotes": [{"condition": "밤사이 SOX z≥1 (z=1.18)", "note": "한국 반도체는 시가 갭 상승 뒤 시가→종가 평균 음(−0.2%대), 세 시기 모두 음", "source": "research/strategy-lab/findings/sox-overnight-kr-semis-open-results-2026-10.md"}]
+}
