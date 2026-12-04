@@ -86,6 +86,16 @@ def load_json(path):
         return json.load(f)
 
 
+def load_calendar():
+    """캘린더에서 마지막 거래일을 뺀다 — A2a 는 그 날을 받지 않는다(2026-12-04 사용자 GO).
+    KIS 일봉의 '당일' 행은 시간외 단일가가 섞인 종가를 준다: 마지막 날만 KRX 공식 종가와
+    17%(11-03)·18%(12-02) 일치, 전날은 100%. A2a 는 새벽에 돌아 KRX 확정치(다음 날 아침)로
+    대조할 수 없으므로 하루 늦게 받는다. 다음 실행에서 그 날은 정상 값으로 들어온다.
+    샤드·KIS 정규장·finalize 가 모두 이 함수를 써야 날짜 범위가 어긋나지 않는다."""
+    cal = load_json(CALENDAR)
+    return {**cal, "tradingDays": cal["tradingDays"][:-1], "excludedLastDay": cal["tradingDays"][-1]}
+
+
 def load_jsonl(path):
     rows = []
     with open(path, encoding="utf-8") as f:
@@ -157,7 +167,7 @@ def run_shard(shard, shards, pol, limit):
         diag["smokeTest"] = True
 
     uni = load_jsonl(UNIVERSE)
-    cal = load_json(CALENDAR)
+    cal = load_calendar()
     days = cal["tradingDays"]
     frm = pol["collectFrom"].replace("-", "")
     to = days[-1].replace("-", "")
@@ -245,7 +255,7 @@ def run_kis_recent(pol, limit):
     if limit:
         diag["smokeTest"] = True
 
-    cal = load_json(CALENDAR)
+    cal = load_calendar()
     frm = ovr["from"].replace("-", "")
     to = cal["tradingDays"][-1].replace("-", "")
     tickers = sorted(x["ticker"] for x in load_jsonl(UNIVERSE))
@@ -653,9 +663,10 @@ def run_finalize(pol):
               f"(종가 다름 {ro['closeDiffersFromNaver']}/{ro['comparedRows']})")
 
     uni = load_jsonl(UNIVERSE)
-    cal = load_json(CALENDAR)
+    cal = load_calendar()
     diag["calendarStart"] = cal["tradingDays"][0]
     diag["calendarEnd"] = cal["tradingDays"][-1]
+    diag["calendarLastDayExcluded"] = cal["excludedLastDay"]   # load_calendar() 참고
     diag["actualDataFrom"] = min(x["date"] for x in rows)
     diag["actualDataTo"] = max(x["date"] for x in rows)
     # 전체 최소 날짜는 롤링 손실 지표로 쓰지 않는다 — 장기 거래정지 이력 종목 2개가
