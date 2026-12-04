@@ -62,9 +62,16 @@ jobs:
           python -m pytest tests/test_paper_sleeve_policy.py -q
           python tests/test_selection_builder_defaults.py
 
+      # rc 2 = 일부 슬리브만 이번 리밸런싱일이 없다(스크립트가 그 파일은 되돌렸다).
+      # 나머지는 커밋하고, 맨 끝 스텝이 실패로 알린다.
       - name: selection 재생성
+        id: refresh
         working-directory: research/strategy-lab
-        run: python refresh_selections.py
+        run: |
+          set +e
+          python refresh_selections.py; rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]
 
       # refresh_selections.py 가 이미 산출물을 읽어 "이번 리밸런싱일이 있는가"를
       # 확인하고 없으면 exit 1 한다(교훈43 - 돌았다와 통과했다는 다른 말이다).
@@ -89,6 +96,12 @@ jobs:
           else
             echo "변경 없음 - 이미 최신이다"
           fi
+
+      - name: 낡은 슬리브 알림
+        if: steps.refresh.outputs.rc == '2'
+        run: |
+          echo "::error::일부 슬리브에 이번 리밸런싱일이 없다 - 위 'selection 재생성' 로그의 ★ 줄 참고. 나머지는 커밋했다."
+          exit 1
 
       - name: 진단 아티팩트
         if: always()
