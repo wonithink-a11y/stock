@@ -9,8 +9,9 @@ name: Refresh strategy selections
 # 걸려 있고 게이트로 실제 수집은 월 1회로 수렴한다(scripts/check-a2a-refresh-needed.py).
 #
 # ★ A4(수급)는 별 워크플로(supply-demand-a4.yml, 매월 2일)라 A2a 가 1일에 돌면
-# 그 달 A4 는 아직 없다. foreign_flow5d_v1 만 그만큼 늦게 반영된다 - 관측 슬리브라
-# 허용한다(월별 4슬리브는 A4 를 안 쓴다).
+# 그 달 A4 는 아직 없다. foreign_flow5d_v1 과 factor_earnings_yield_v1(build_factor_selection.py 가
+# A4 원자료로 기본 표를 만든다)이 그만큼 늦게 반영된다. 나머지 3슬리브는 A4 를 안 쓴다.
+# A4 가 멈추면(2026-11~ KRX 로그인 만료) 두 슬리브만 되돌리고 나머지는 커밋한다(rc 2).
 on:
   workflow_run:
     workflows: ["backfill-price-a2a"]

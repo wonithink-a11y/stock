@@ -44,7 +44,7 @@ forward  갱신 커밋 abc1234 (push 완료)
 ## 함정 (12-04 첫 실행에서 확인)
 - **이 PC 는 IPv6 가 막혀 있다** — 파이썬이 IPv6 주소마다 30초씩 기다려 `market-close-facts.py us`(재무부 2년물)가 5분 넘게 멈춘다.
   `getaddrinfo` 를 AF_INET 으로 고정하는 래퍼(스크래치패드 `v4run.py`)로 돌리면 30초에 끝난다. Actions 에선 문제없다.
-- `build_ui_feed.py` 는 PC 에서 400초 안에 안 끝났다(12-04, 원인 미확인) — 걸리면 백그라운드로 돌리고 공백으로 보고한다.
+- `build_ui_feed.py` 는 느리다 — KIS 모의서버가 체결내역 한 페이지(15건)에 4~9초, 90일치 수십 페이지(12-04 실측). 백그라운드로 25분 제한을 두고 돌린다.
 - 장중 실행이면 `kr` 숫자는 잠정치(`regularSessionEnded: false`)다. forward 갱신(4번)은 반드시 마감 뒤.
 - 공백은 `gh run list` 실패 목록까지 본다 — 12-04 엔 `Refresh strategy selections` 가 리밸런싱일 누락으로 실패해 있었다.
 
