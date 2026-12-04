@@ -1,0 +1,22 @@
+{
+ "headline": "오픈AI 매출 부진 보도로 반도체가 무너져 SOX −6.40%·나스닥 −2.37%, S&P −1.47%였고 중소형(RSP −0.07%)은 버텼다. 11월 고용은 감소로 나오며 금리가 내렸다.",
+ "causes": [
+  {"title": "오픈AI 매출 부진 보도 → AI 반도체 급락", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-05T00:19", "source": "CNBC", "text": "오픈AI 매출 목표 우려에 나스닥 선물 하락", "url": ""},
+                {"timeKST": "2026-12-05T00:02", "source": "MLQ.ai", "text": "개장 직후 엔비디아 8% 급락", "url": ""}],
+   "reaction": "SOX −6.40%, 기술 ETF −3.76%, 엔비디아 −7.81%, 브로드컴 −7.82%, VIX +17.39%",
+   "counter": "러셀 −0.21%·RSP −0.07%, 헬스케어·필수소비재 상승. 1차 본문은 미확인"},
+  {"title": "11월 고용 감소·금리 하락", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-04T23:08", "source": "Investing.com", "text": "충격적 고용 감소 뒤 국채금리 하락", "url": ""}],
+   "reaction": "10년물 −5.4bp, 금 +1.30%",
+   "counter": "MarketWatch는 금리 하락을 고용보고서 탓으로 돌리지 말라고 보도"},
+  {"title": "비트코인 급락", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-05T03:28", "source": "Forbes Middle East", "text": "비트코인 5만 아래, 스테이블코인 시장 감소", "url": ""}],
+   "reaction": "BTC −8.59%, 5일 −19.57%",
+   "counter": "주식과 같이 움직였는지 불분명"}
+ ],
+ "afterClose": [{"timeKST": "2026-12-05T07:07", "text": "엔비디아 시간외 −1.02%, 나머지 대형 기술주 ±0.25% 이내"}],
+ "events": [{"timeKST": "2026-12-08T00:00", "text": "AZO·CASY·LULU·SNPS 실적 발표"}],
+ "watch": ["AI 반도체 약세가 다음 거래일에도 이어지는지", "RSP−SPY 격차(중소형 방어) 유지 여부", "10년물 5%대 유지 여부"],
+ "researchNotes": []
+}
