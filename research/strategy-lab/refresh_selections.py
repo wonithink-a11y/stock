@@ -185,12 +185,25 @@ def main():
     print(f"\n=== 확인 ({time.time()-t0:.0f}s) ===")
     bad = verify(month_date)
     if bad:
-        print(f"\n★ 실패: {bad} 에 이번 리밸런싱일({month_date})이 없다. "
-              f"커밋하면 페이퍼 엔진이 그 슬리브에서 멈춘다.")
-        return 1
+        # 낡은 슬리브만 커밋 전 파일로 되돌리고 나머지는 살린다(12-04: A4 수집 정체로
+        # 두 슬리브가 막히자 멀쩡한 세 슬리브까지 전체 커밋이 막혔다). 되돌린 슬리브는
+        # 어차피 옛 파일 그대로라 엔진이 멈추는 것은 같다 - 워크플로가 rc 2 를 실패로 알린다.
+        subprocess.run(["git", "checkout", "--", *[LIVE_SELECTIONS[s] for s in bad]],
+                       cwd=REPO_ROOT, check=True)
+        print(f"\n★ {bad} 에 이번 리밸런싱일({month_date})이 없다 - 커밋 전 파일로 되돌렸다. "
+              f"그 슬리브는 엔진이 멈춘 채다.")
+        return exit_code(bad)
     print("\n전부 이번 리밸런싱일을 갖고 있다.")
     return 0
 
 
+def exit_code(bad):
+    """0 전부 OK · 2 일부만 낡음(나머지 커밋) · 1 전부 낡음(커밋할 것 없음)."""
+    if not bad:
+        return 0
+    return 1 if len(bad) == len(LIVE_SELECTIONS) else 2
+
+
 if __name__ == "__main__":
+    assert exit_code([]) == 0 and exit_code(["lowmom60_v1"]) == 2 and exit_code(list(LIVE_SELECTIONS)) == 1
     sys.exit(main())
