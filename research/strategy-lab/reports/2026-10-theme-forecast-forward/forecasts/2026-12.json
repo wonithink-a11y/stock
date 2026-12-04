@@ -1,0 +1,89 @@
+{
+ "month": "2026-12",
+ "created": "2026-12-04",
+ "model": "claude-sonnet-5-5",
+ "horizon": "진입 = 2026-12-07 종가, 126거래일 뒤 종가",
+ "context": "11월 말~12-03 KOSPI 6거래일 연속 상승(5일 +17%, 12-03 5,518) — 외국인 4일 6조 순매수, 원전·AI전력·중공업·방산 ETF 쏠림(5일 AI전력 +49%). 등록일 12-04 장중엔 +2.5%(5,682) 뒤 −2.6% 반전: WSJ 'OpenAI 연환산 매출 $500억 정체'(익명 소식통) 보도 뒤 반도체·AI전력 급락, 비트코인 −14%(양자내성암호 경고). 증권사 3분기 순이익 −60%(거래대금 감소). 정보원: 구글 뉴스 RSS(2026-11-01~12-04 제목·날짜) · 저장소 마감 리포트(reports/market-daily 12-03) · 12-04 급락 점검.",
+ "common_risk": "전력기기는 AI 설비투자 축(10월 3테마)과 같은 사슬이라 AI 투자 수익성 의심(12-04 반전)에 같이 진다. 통신·대형 제약은 그 축과 다른 내수·규제·임상 사슬로 분산했다. 반대 근거: 전력기기 — 'HD현대일렉트릭 밸류 하향'(한국경제 12-03), 단기 급등(5일 +49%); 통신 — 정부 요금 압박(뉴스퀘스트 12-02); 제약 — '성장판 닫힌 K-바이오'(히트뉴스 11-28). 뺀 것: 증권(3분기 순익 −60%), 정유(4분기 역래깅·피크아웃 보도), 방산(수출액 작년 절반 — 문화일보 12-02), 메모리(10월에 이미).",
+ "free_pick": null,
+ "picks": [
+  {
+   "theme": "전력·에너지 인프라 · 전력기기",
+   "chain": "미국 AI 데이터센터·노후 전력망 교체 → 변압기·배전기기 수입 수요(미국 변전·송전 수입시장 한국 2위) → 3사 수주잔고 사상 최대·증설 → 2027 인도분 매출 인식. 공급 부족(리드타임 2~4년)이 가격을 받쳐 6개월 창에서 실적 하향 가능성이 낮다고 본다.",
+   "stage": "실적",
+   "evidence": [
+    {
+     "source": "S저널",
+     "date": "2026-12-02",
+     "title": "美 전력망 특수에 변압기 수출 52%↑… K전력기기 증설 가속",
+     "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE85WllQbDJPbE1qZlF4eXJJcUZHeDVBNm1ES0VKU05mcl9pU0NUdmdRcy01ZVBCUWJ5Wk53Mm9hdzRIdEE0NmRSTVdkc2dOLWtQVTZ1MHFLclNsc2x4NnhBSDVOcDVqaHYxdG5yUXdB?oc=5"
+    },
+    {
+     "source": "대한경제",
+     "date": "2026-12-02",
+     "title": "韓 전력기기 수출 5년새 2배…美 변전ㆍ송전 수입시장서 2위",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1RZ3oxaWRFYXN3V1dhVGZKMlh3T185TTM0V3BxbkxqaFhsQ1VPMHVuYVBiYzZUVU9PVlR2ekx5Tkh4djNTT2NjQktpb3JqNG9pY0FYYmVEbk80TzM2RlFoZzh3dnRLWFNCajNrUzJJZ2xodDA?oc=5"
+    },
+    {
+     "source": "머니투데이",
+     "date": "2026-12-03",
+     "title": "韓수출 새 효자 전력기기..영업익 1조 시대 눈앞",
+     "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1GMUVuTkEwUlZEZkpPWHRTWTFqRHRObkNjVnJpNVZWUk5zTDl0NlZsaW1nWW9tc0RGeDBOeldzVVlRX21FXzFtSnhMNGZ5RExDTGtpczliWmdFcjlxYzFvZktjQnVuRXlYay03Q254djlMUdIBckFVX3lxTE1GMUVuTkEwUlZEZkpPWHRTWTFqRHRObkNjVnJpNVZWUk5zTDl0NlZsaW1nWW9tc0RGeDBOeldzVVlRX21FXzFtSnhMNGZ5RExDTGtpczliWmdFcjlxYzFvZktjQnVuRXlYay03Q254djlMUQ?oc=5"
+    }
+   ],
+   "invalidation": "4분기 수주잔고 감소 전환, 미국 변압기 관세·현지생산 요구로 수출 단가 하락, 또는 빅테크 데이터센터 투자 축소 발표(2027 설비투자 가이던스 하향)."
+  },
+  {
+   "theme": "콘텐츠·플랫폼 · 통신",
+   "chain": "5G 투자 회수기·AI 데이터센터(AIDC) 투자비 증가 → 8년 만의 통신요금 인상 논의 → ARPU 상승 + 비과세 배당·고배당 유지 → 방어주 재평가. AI 설비투자 축과 다른 내수·규제 사슬.",
+   "stage": "기대",
+   "evidence": [
+    {
+     "source": "한국증권신문",
+     "date": "2026-12-02",
+     "title": "하나증권 “SK텔레콤, 통신요금 인상 가능성·비과세 배당 주목...통신서비스 최선호주”",
+     "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBrcEFqYXJkMEZUTUlHZXJ0d2tIdWx2OWtzTl9nQjRHWnpfenpSU2o4bF9EbHFjdEVDZjNUSHZneG5CeVBzM2xXZjdDN3pZNUc2eWdVaWhfWmd4ZUVRRlNsSHd3Sy1lekY5RUxj?oc=5"
+    },
+    {
+     "source": "뉴스핌",
+     "date": "2026-12-02",
+     "title": "[리포트 브리핑]SK텔레콤, '8년 만의 요금 인상 가능할까' 목표가 140,000원 - 하나증권",
+     "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFB3X3hycUsxWk00dGROSEY2SFAwVVphUnQ2WHA1VmVvamNGTHJrX1dhdm1xQVNscnFLQm1Nal9Rb0wxaVVBTW9lVnhhQ21hdGhHRzNEdUt4VjA2TWNp?oc=5"
+    },
+    {
+     "source": "한국경제",
+     "date": "2026-11-16",
+     "title": "고배당 매력에 AI 기대감 더해졌다…통신주 '들썩'",
+     "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1Ba1cxNEdNU1hmdjBWS1BWT3lsNEp5TTZuVlFDQmIzdjk5eUFTOWVEVXNvZGdlNnlMa2xYWGdfTlRLdXJ6bEsxOGQzMEpKS1NvZ2lCX2YtSFFHQQ?oc=5"
+    }
+   ],
+   "invalidation": "정부가 요금 인상 불허·인하 압박을 공식화, 3사 중 배당 축소 발표, 또는 해킹·과징금 같은 일회성 비용으로 4분기 적자."
+  },
+  {
+   "theme": "바이오·헬스케어 · 대형 바이오·제약",
+   "chain": "대형 제약의 기술수출(한미 올해 5.4조) → 계약금·마일스톤 수익 인식 → 미국의 중국 바이오 기술거래 규제로 한국 반사 수혜 → 2027 상반기 임상 이정표에서 추가 계약. 금리·관세 불확실성 완화가 보조 요인.",
+   "stage": "수주·발주",
+   "evidence": [
+    {
+     "source": "데일리안",
+     "date": "2026-12-03",
+     "title": "올해만 기술수출 '5.4조' 한미약품…'숨은 설계자' 있었다",
+     "url": "https://news.google.com/rss/articles/CBMijgJBVV95cUxOWmxMb0FPMjE2MGMzNUhpTEN0MTJSYkhBTFdNQnJVQ1JWVExFNHZXT2kycU8zWnJIRnFpMk9VR2RZNW1RUWh0dFFyRmp0cHdQelB5UG51bnliak51UHpFUEM5MUFfV2VKUGtDR01DUjJZd21RUWx6UXNFQ0tWMmdrV1ZHTXVuNnJQQ1ZjSWhSZjRZS3ZmZnpBYkc0UU1vcmI5SnhJWC1RQVRocWU4TkgwVkd4MEtBNnQ3RWxCaVd5VXZ5YUNGeS0tQTFHSzJaUEk4QTBvemV1N0lENU5GZzc2cURiVUNJRXpENzV1OWdQYXBTRVktRTVYaXRob19TY0VGZEptU045ZVB2LXFTZFE?oc=5"
+    },
+    {
+     "source": "오피니언뉴스",
+     "date": "2026-12-03",
+     "title": "美, 중국 바이오 기술거래까지 규제 추진…K바이오 반사 수혜 기대",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBXT1FZWU83bUZhcnkxUnBaOXpRQV9qc0dqNGtRS2sycldxbHFPS2pHRlFXaXpUWlJvYk1Tb09sd2FMUHlRQmJSWk1FU2E4SkIwT3M4elF1VHkxRmgtZ2hpbW1oS2VEY2ZPbjZweA?oc=5"
+    },
+    {
+     "source": "연합인포맥스",
+     "date": "2026-11-27",
+     "title": "수주 숨 고른 삼성바이오…관세 불확실성 완화에 반등할까",
+     "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE13RlIybks2TjFyRG45T29oYkdWajZDa1MwVmotVDB3bE1hdXY1ODR1dklQZF9aMlk1YUJCRlBQTEdZNFJHdlR3ZEEwOHNtcG9Bd1V6cjRPVDNSVm92eDhrMmFTdnoxRG5Wa3VIRXJSc00?oc=5"
+    }
+   ],
+   "invalidation": "주요 기술수출 계약 반환·임상 실패 발표, 미국 의약품 관세 확대, 또는 6개월 안에 대형 제약사 신규 기술수출이 한 건도 없음."
+  }
+ ]
+}

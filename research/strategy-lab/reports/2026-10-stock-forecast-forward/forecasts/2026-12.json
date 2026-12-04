@@ -1,0 +1,264 @@
+{
+ "month": "2026-12",
+ "created": "2026-12-04",
+ "model": "claude-sonnet-5-5",
+ "horizon": "진입 = 2026-12-07 종가, 252거래일 뒤 종가",
+ "process": "① 걸러내기(숫자): `forecast_screen.py screen`(11월과 같은 문턱, 분기 = 2026-09 확정분) — A 36개 · B 50개. ② 질적 확인: 구글 뉴스 RSS 2026-11-01~12-04 제목. ③ 사슬 분산: 테마(2026-12)가 전력기기·통신·대형 제약이라 종목은 전력 1·제약 1에 플랜트 EPC·건설기계·해운·카지노·HBM 장비·ESS·항공우주·LCC 로 나눴다. 메모리(삼성전자·하이닉스·SK스퀘어)는 10월에 있어 뺐다. 뺀 것: 증권(3분기 순익 −60%), KB·하나·우리금융(B 이나 부채비율 갈래 — 은행 테마는 11월), 심텍(순손실, 한화비전과 같은 AI 패키징 사슬), 피에스케이(같은 사슬), 한국콜마(화장품 사슬 11월), 팬오션(11월).",
+ "context": "11월 말~12-03 KOSPI 6거래일 연속 상승(5일 +17%, 12-03 5,518) — 외국인 4일 6조 순매수, 원전·AI전력·중공업·방산 ETF 쏠림(5일 AI전력 +49%). 등록일 12-04 장중엔 +2.5%(5,682) 뒤 −2.6% 반전: WSJ 'OpenAI 연환산 매출 $500억 정체'(익명 소식통) 보도 뒤 반도체·AI전력 급락, 비트코인 −14%(양자내성암호 경고). 증권사 3분기 순이익 −60%(거래대금 감소). 정보원: 구글 뉴스 RSS(2026-11-01~12-04 제목·날짜) · 저장소 마감 리포트(reports/market-daily 12-03) · 12-04 급락 점검.",
+ "common_risk": "등록일 장중 −2.6% 반전과 직전 1주 급등 직후라 한화비전·진에어·일진전기는 단기 과열 뒤 진입이다. 수출주 6개(일진전기·SK바이오팜·삼성E&A·HD건설기계·HMM·삼성SDI)는 원화 강세가 공통 역풍. 3분기 숫자는 확정치, 4분기 전망은 기사 제목으로만 반영했다.",
+ "picks": [
+  {
+   "ticker": "103590",
+   "name": "일진전기",
+   "lane": "A",
+   "business": "변압기·전선(초고압 케이블) 제조. 해자: 북미 초고압 변압기 납품 이력·증설 설비.",
+   "catalyst": "북미 노후 전력망 교체·미국 전력망 법안 수혜, 변압기 수출 증가.",
+   "financials": "3분기 매출 전년 동기 대비 +42%, 영업이익 353억 → 700억. 최근 4분기 영업이익률 9.9% · 부채비율 140.11%.",
+   "valuation": "시총 약 3.07조, 최근 4분기 지배순이익 기준 PER 약 18.7배(12-03 시총 기준 거친 값). PER 18배대로 문턱 근처 — 증설 효과가 이미 가격에 있을 수 있다.",
+   "risks": "구리값 급등(원가), 미국 관세·현지생산 요구, 증설 지연, 단기 급등(12-04 전선주 일제 상승).",
+   "invalidation": "4분기 수주 감소 전환 또는 영업이익률 8% 아래로 하락, 미국 법안 시행 지연.",
+   "evidence": [
+    {
+     "source": "핀포인트뉴스",
+     "date": "2026-12-03",
+     "title": "북미 노후 전력망 교체 수혜 기대…일진전기·누리플렉스 '희희낙낙'",
+     "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9pU2tqMnA2SFBiejFJVUp0M0J4Qkt3T3RSYkR2MnFsV3VKOHJZQUxhR2VFSG5UT3F0VDQ2eE5URVFsaTB5MFQ4TW53Y0tNUk44NWFvWXpMdTNwMnpEOXlXRU5OUm5YbjhJQXJrNVJuOGZQV0ZKYlJ30gF3QVVfeXFMT2lTa2oycDZIUGJ6MUlVSnQzQnhCS3dPdFJiRHYycWxXdUo4cllBTGFHZUVIblRPcXRUNDZ4TlRFUWxpMHkwVDhNbndjS01STjg1YW9Zekx1M3AyekQ5eVdFTk5SblhuOElBcms1Um44ZlBXRkpiUnc?oc=5"
+    },
+    {
+     "source": "데일리바이트(DAILY BYTE)",
+     "date": "2026-12-02",
+     "title": "일진전기: 미국 법안 호재에 주목할만한 전력설비주",
+     "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFA2cTBRX3BLWWhGeE5mX0dzMmx3R0E3NjNub1lYcFQzbDcxa0dZVlphQS12ZzJYbG82YTlOQWc1X2llUlVOYW9qMnZvNDl4Z2MwSzFmVUp2NDBMQklDQnBfcHdRZzZIS05HcEU4c1U4WEM1WmlleVRKTHNhUQ?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "326030",
+   "name": "SK바이오팜",
+   "lane": "A",
+   "business": "뇌전증 신약 세노바메이트(엑스코프리) 미국 직판. 해자: 미국 자체 영업망·제품 특허.",
+   "catalyst": "미국 매출 6,500억 목표·소아 적응증 확장·후속 파이프라인(오파칼림) 도입.",
+   "financials": "3분기 매출 전년 동기 대비 +35%, 영업이익 701억 → 1,163억. 최근 4분기 영업이익률 37.7% · 부채비율 33.45%.",
+   "valuation": "시총 약 7.06조, 최근 4분기 지배순이익 기준 PER 약 18.5배(12-03 시총 기준 거친 값). 단일 제품 의존이라 처방 증가율이 꺾이면 배수가 바로 줄어든다.",
+   "risks": "단일 제품 집중, 미국 약가 규제(IRA), 판관비 증가, 신규 파이프라인 임상 실패.",
+   "invalidation": "미국 처방 증가율 둔화로 분기 매출 감소, 또는 소아 적응증 승인 지연.",
+   "evidence": [
+    {
+     "source": "MEDI:GATE NEWS",
+     "date": "2026-11-24",
+     "title": "SK바이오팜 이동훈 대표 \"병원 문턱서 막혔던 엑스코프리, 올해 美 매출 6500억 달성까지\"",
+     "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5JV3dRNlYzc1JPNUU5OWZDeURvRjdpNjlNT2pXTEF0bVRKcTkyeTVVRFJaMU5lbm52aG5HdkVoSVJ6NDQxZ1JzQzhja3RoMTVsczNFZw?oc=5"
+    },
+    {
+     "source": "메디코파마",
+     "date": "2026-12-03",
+     "title": "[2026 AES]SK바이오팜 '엑스코프리' 2세 이상 소아로 영역 확장",
+     "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE50ZlhRd1VQRVJJQXhqUl9jUUJxOGl1b3d1bmdraEh1OHEwRjZlSk9iZWVQNzFucklUY29yd2ZzVjd0WkdpNFVKNjNZRHZLU3BzV3JUVlBzUlNtYko1cEZSa3RlYS1IV2hzM3I0RGk3ajlMUQ?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "028050",
+   "name": "삼성E&A",
+   "lane": "A",
+   "business": "화공·산업 플랜트 EPC. 해자: 중동 화공 수행 실적·삼성그룹 팹 공사.",
+   "catalyst": "올해 신규수주 17조·수주잔고 27조 사상 최대(3.6조 화공플랜트), 삼성전자 투자 확대.",
+   "financials": "3분기 매출 전년 동기 대비 +46%, 영업이익 1,765억 → 5,006억. 최근 4분기 영업이익률 11.8% · 부채비율 129.87%. 무차입·신용등급 AA-.",
+   "valuation": "시총 약 13.01조, 최근 4분기 지배순이익 기준 PER 약 17.6배(12-03 시총 기준 거친 값). 수주가 매출로 바뀌는 2027~28 이익을 미리 반영할 수 있다.",
+   "risks": "중동 지정학(호르무즈 유조선 피격 보도), 원가 상승에 따른 플랜트 손실, 삼성 팹 투자 연기.",
+   "invalidation": "대형 프로젝트 손실 충당 발표, 4분기 수주 취소, 또는 삼성전자 팹 투자 연기.",
+   "evidence": [
+    {
+     "source": "소비자가 만드는 신문",
+     "date": "2026-12-04",
+     "title": "삼성E&A, 신규수주 17조·수주잔고 27조 돌파 ‘사상 최대’...중동 잭팟·삼성전자 투자 쌍끌이",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1yWHJra1J6ODZtNThMU0RLT0QyaGpTb21uSkhadWFnMDZZYXllN1EtMU5tT0dQX3JkUUFySWNJUVktUHljWnNzd1BiMzRRSng0WlVwc0hiVGNyUlZUM0J0dkItcDRaNnh6UW5vRUNJUEZSbzQ?oc=5"
+    },
+    {
+     "source": "비즈니스포스트",
+     "date": "2026-12-03",
+     "title": "삼성E&A 3.6조 규모 화공플랜트 공사 수주, 지난해 매출 40% 수준",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1ta1ZqeUp1cWZxNVJUR1FmOWdEcnlySjlyd0tBTlJJUHB2SWtSNGlsOTB0QWtULXlHM1hoNmxhMGhpX1RiYmFwTmFDSTQ5VHU3aVJRaGFvR2FsSFJOdmZXMjA3SVpzSHRZa0ZGNk9HSFdKUDA?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "267270",
+   "name": "HD건설기계",
+   "lane": "A",
+   "business": "굴착기·엔진(HD현대건설기계+인프라코어 통합). 해자: 신흥시장 딜러망·엔진 내재화.",
+   "catalyst": "통합 후 인도·신흥시장 공략, 중국 건설기계 회복, 광산 장비·엔진 성장.",
+   "financials": "3분기 매출 전년 동기 대비 +119%, 영업이익 558억 → 1,577억. 최근 4분기 영업이익률 8.1% · 부채비율 85.49%.",
+   "valuation": "시총 약 3.90조, 최근 4분기 지배순이익 기준 PER 약 10.3배(12-03 시총 기준 거친 값). 통합 첫해라 숫자에 합병 효과가 섞여 전년 비교가 부풀었을 수 있다.",
+   "risks": "통합 노사 갈등(일시금 차별 논란), 중국 경기, 미국 관세, 합병 효과 착시.",
+   "invalidation": "4분기 영업이익 감소 전환, 노조 파업, 또는 인도·중국 판매 감소 보도.",
+   "evidence": [
+    {
+     "source": "머니투데이",
+     "date": "2026-12-01",
+     "title": "인도 정조준 HD건설기계, 신흥시장 공략 거점으로 활용",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBaUGRqcUVNWjhoMHl0bk5MY2I2MVRfYmR0U0FLNWpCalU2SDRkTkU4X190OTgxcFoyUnpKcWhzWC00UW5yMlUydnBRdGRWSjFPc2JteGVWazB0SFh6MUxVYXYyNmxVME93dzFuZtIBckFVX3lxTFBaS3FDYkV2a2tLQk5HYjkyMnNON09qejU4cGllWkVuTWNlbmdTS1owLURoOHhORXU3OHBIaWlOQ0tPcmwxcWxhYXlGaFJkcXpheEE4VjNsbXgxQWliX2xCbWZLWE9CT0NJYUFsLVVtOC1FUQ?oc=5"
+    },
+    {
+     "source": "헤럴드경제",
+     "date": "2026-12-03",
+     "title": "中 건설기계 시장 기지개…HD현대, 포트폴리오다변화로 현지 승부 [비즈360]",
+     "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE90UDg0emFpTkFyT3dQY0VBMkxxRmY4UmlXOHBnQUdLNU5mSHl1MkxyX1hvV0FqeGlwNWt0REJRQmFMMENaZzJlQXhaVk5pSldxalNwdWZR?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "011200",
+   "name": "HMM",
+   "lane": "A",
+   "business": "컨테이너선·벌크(유조선 포함) 해운. 해자: 대형 선대·현금(무차입 수준).",
+   "catalyst": "호르무즈 사태로 VLCC 운임 급등 — 스팟 유조선 수혜, 벌크 '두 번째 엔진', 주주환원.",
+   "financials": "3분기 매출 전년 동기 대비 +52%, 영업이익 2,968억 → 13,946억. 최근 4분기 영업이익률 18.0% · 부채비율 27.12%.",
+   "valuation": "시총 약 21.98조, 최근 4분기 지배순이익 기준 PER 약 8.2배(12-03 시총 기준 거친 값). 컨테이너 운임 하락 전망(내년 −30%)을 벌크·환원이 얼마나 메우나가 관건.",
+   "risks": "컨테이너 운임 하락(내년 30% 하락 전망), 호르무즈 사태 진정 시 유조선 운임 급락, 정책 지분 매각.",
+   "invalidation": "컨테이너 운임 지수 급락으로 4분기 영업이익 반토막, 또는 주주환원 축소.",
+   "evidence": [
+    {
+     "source": "비건뉴스",
+     "date": "2026-12-04",
+     "title": "하나증권, HMM 스팟 VLCC 3척 추정…운임 강세 수혜 분석",
+     "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBpV3pON2VhUXRENkF4b2EyZWhQOUZPemQwOEFxLVVnanhFTWVVMmYtRFpMdGUwTlZScVJJdmJqWGxrLTZvLXZBMjk2SnF5NkJBZmF0ZzJOeU1jRjFGa0dVVldBNFdjZw?oc=5"
+    },
+    {
+     "source": "CEO스코어데일리",
+     "date": "2026-12-02",
+     "title": "운임 하나에 울고 웃던 HMM…벌크가 ‘두 번째 엔진’ 됐다",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5hcXVoRjhmTGRvZXhvOUgzRDU5MF8zN3BHeTQ3d1dxSU8yV3pkYVhxUl8wM0xXdElpRFA4SFlvOU1JMm5RZklvYUhYc3l6TmhpTk1lVVpKb01VRm5NaGVSUThodTZsYjlx?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "034230",
+   "name": "파라다이스",
+   "lane": "A",
+   "business": "외국인 전용 카지노·복합리조트(하얏트 리젠시 인수). 해자: 카지노 면허.",
+   "catalyst": "3분기 영업이익 +62%, 하얏트 인수로 객실점유율 73%, 체류형 리조트 전환.",
+   "financials": "3분기 매출 전년 동기 대비 +22%, 영업이익 395억 → 641억. 최근 4분기 영업이익률 12.2% · 부채비율 85.69%.",
+   "valuation": "시총 약 0.88조, 최근 4분기 지배순이익 기준 PER 약 11.3배(12-03 시총 기준 거친 값). 11월 카지노 매출 −5.7%(전년 대비)로 드롭액이 꺾였다 — 반대 근거를 알고 넣는다.",
+   "risks": "카지노 드롭액 역성장(11월 −5.7%), 홀드율 변동, 중국 단체관광 규제, 카지노 규제 불확실성.",
+   "invalidation": "12월·1월 카지노 매출이 연속 전년 대비 감소, 또는 4분기 영업이익 감소.",
+   "evidence": [
+    {
+     "source": "리드경제",
+     "date": "2026-11-19",
+     "title": "파라다이스, 카지노 변동성 '체류형 리조트'로 돌파…3분기 영업이익 62% 급증",
+     "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5Wd0JOdXphUEpYQnpVVzkxRWRHaW5namhKNVczNk1pZnBmVDNSTHdWQThQcVl5OVZnM1NES1NXS1F3Nmc0YVBxNEotU2ZxNkJhZmdIdk1zeGNvNlpLbUpRbjROb1JDT1dlUGNnOHpOQVc?oc=5"
+    },
+    {
+     "source": "핀포인트뉴스",
+     "date": "2026-11-28",
+     "title": "객실점유율 73% 돌파…파라다이스 하얏트 리젠시 인수 효과 나타났다",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1NeE5qV2Zua24zVU1YdHV4SzBTZUtZZ3BES2dRRzQ3Z2Zfdnlfakh2SGp4SV9jM1g2SEJvOGZReTI0bGxDSWxqZUtZRGd1Y0xWZWxkcDZEMG40RVhKZG5RR09UZ0dqNFB4bDJMZjFpdFViZUXSAXdBVV95cUxNWXZCZE0zclM0SU83MlRiOWp0Vkx4R1kxaEtpZnljbThXMU0tQzVxemRPRmVMUURuQ0E2SG1ORlpfQk11SXQ2RXU3WWZGSDF2RzRST2tvYi10MnRjTDlrYTdBOVp1c1l3ZGtBdEZ4bGRVMS1lOHJIaw?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "489790",
+   "name": "한화비전",
+   "lane": "A",
+   "business": "보안 카메라 + 반도체 후공정 장비(한화세미텍 TC본더). 해자: 보안 카메라 글로벌 점유율.",
+   "catalyst": "HBM용 TC본더 추가 수주 기대, 하이브리드 본딩 확장.",
+   "financials": "3분기 매출 전년 동기 대비 +36%, 영업이익 362억 → 1,026억. 최근 4분기 영업이익률 10.3% · 부채비율 140.21%.",
+   "valuation": "시총 약 2.18조, 최근 4분기 지배순이익 기준 PER 약 12.2배(12-03 시총 기준 거친 값). 12-03~04 이틀 두 자릿수 급등 뒤 등록 — 기대가 이미 크다.",
+   "risks": "TC본더 수주 불발(경쟁사 한미반도체), 장비 자회사 경영진 잦은 교체, 보안 카메라 업황.",
+   "invalidation": "6개월 안에 TC본더 추가 수주 공시가 없음, 또는 반도체 장비 부문 적자.",
+   "evidence": [
+    {
+     "source": "뉴스핌",
+     "date": "2026-12-04",
+     "title": "[모닝 리포트] \"한화비전, 반도체 장비 추가 수주 기대…지금이 매수 적기\"",
+     "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1TUnBLOV9fRG5FWGxabm5pWWZVcC12d0FlWW52ZXprZG95a3M0c0hoN0dBTE1JUnZsQTZlTTBQRzFIaDFiWXIwdnhxWkVUQllhajZGMEpVMFVlM2VS?oc=5"
+    },
+    {
+     "source": "뉴스핌",
+     "date": "2026-11-24",
+     "title": "[리포트 브리핑]한화비전, 'TC본더를 넘어 Hybrid Bonding으로' Not Rated - LS증권",
+     "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9HOHM1dDdyLWVzajBDaVZ4U0hXUldfNERhY2NSOE95My13ZEVZXy1GUXVxeHFEN0ZrWjB3YlBSYnNwRU0waXNFQzFNX0RmcUNjU1B1ZDcxYnp0M1Vz?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "006400",
+   "name": "삼성SDI",
+   "lane": "B",
+   "business": "2차전지 셀(EV·ESS). 해자: 각형 셀 기술·미국 현지 생산.",
+   "catalyst": "미국에서 LFP ESS(SBB 2.0) 첫 출하 — AI 데이터센터 전력 저장 수요.",
+   "financials": "3분기 매출 전년 동기 대비 +53%, 영업이익 -5,913억 → 4,078억. 최근 4분기 영업이익률 1.0% · 부채비율 66.53%. A3 FY2025 영업손실 −1조 7,224억·순손실 −5,849억(갈래 B).",
+   "valuation": "시총 약 36.38조, 최근 4분기 지배순이익 기준 PER 약 61.6배(12-03 시총 기준 거친 값). 흑자 전환 전이라 이익 기준 값은 의미가 약하다.",
+   "risks": "EV 수요 둔화, 미국 보조금(AMPC) 축소, LFP 가격 경쟁(중국), 증자 가능성.",
+   "invalidation": "4분기 영업손실 확대, ESS 수주 지연, 또는 유상증자 발표.",
+   "path_to_profit": "미국 ESS 출하가 2027 상반기 매출로 잡히고 EV 라인을 ESS 로 돌려 가동률을 올리면 영업손실 축소 → FY2026·27 영업 흑자.",
+   "evidence": [
+    {
+     "source": "동아비즈니스리뷰",
+     "date": "2026-12-04",
+     "title": "삼성SDI, 美서 LFP 배터리 탑재 ESS 첫 출하",
+     "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9fNWdDMWRzcWp3UFc3aTd1a2J2ZVV5Wmlsd01pVmsxMDNoRy1NZ0lTTVdNT1NLSGZxYm55S2ZlVDVEMEItTEVDZFppY2dYbGN4OWRQTXk4Tl9JMEtjcHc?oc=5"
+    },
+    {
+     "source": "뉴시스",
+     "date": "2026-12-04",
+     "title": "삼성SDI, 韓美 ESS 배터리 확장 시동…\"중장기 성장 기반 강화 지속\"",
+     "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5PQmRlSFE4elR6WUxsQk4waFQwU3hHTmI4M3dLUFliLUl0MWxwMVg3dkpZXzlQTmdQdHFkVGJwOEpMaU5pR1E1VUU0NWtSUzZXYnJQR0F1cVVDdkwyaXJyOdIBeEFVX3lxTE95cXpnLWk0QTVGMlRlMzhlbzlQUXNmWUQ4ZnBXN2NRRWxNcm13TWNMTW9WVnBrdjE2THNPUzVSVUY0Rjlfa3RKU2huSE53NkhRRGJ1ck1CVGVSTmNYeVAzUkQtR3pHdWFpWjI2aWRGWmE2UEZHRGtTWA?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "047810",
+   "name": "한국항공우주",
+   "lane": "B",
+   "business": "군용기(KF-21·FA-50)·헬기·위성. 해자: 국내 유일 완제기 체계 업체.",
+   "catalyst": "KF-21 양산 본격화, 항공기 800대 운영 PBL(성과기반 군수지원) 계약.",
+   "financials": "3분기 매출 전년 동기 대비 +52%, 영업이익 602억 → 794억. 최근 4분기 영업이익률 5.7% · 부채비율 456.24%. A3 FY2025 부채/자본 4.47(갈래 B — 선수금 영향).",
+   "valuation": "시총 약 10.71조, 최근 4분기 지배순이익 기준 PER 약 67.4배(12-03 시총 기준 거친 값). PER 60배대로 비싸다 — 양산 이익이 따라와야 한다.",
+   "risks": "KF-21 엔진 공급 지연, 수출 계약 지연(방산 수출액 작년 절반), 선수금 구조로 부채 과대.",
+   "invalidation": "KF-21 양산 인도 지연 발표, 2026 수출 수주 0건 확정, 또는 영업이익 감소.",
+   "path_to_profit": "KF-21 양산 인도가 2027 매출로 잡히고 선수금이 매출로 바뀌면 부채/자본 2 아래로 → 갈래 A 조건.",
+   "evidence": [
+    {
+     "source": "네이버 프리미엄콘텐츠",
+     "date": "2026-11-27",
+     "title": "한국항공우주 | KF-21 양산 본격화, 엔진 공급 정상화가 2027년 성장의 관건",
+     "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOWlZQbFJUWXlIQU1MTWVoQTdGZVktZkJhUGFpSHYzZ25VYkwyQnAtU2liUUN0UWwxUV9wYUF4VGN2MFVzWWVaUE1CSk96QU5mNDY0RjY1TXp5OXhYeDQza3ZKblRhT3dsNkxiMzUzbWswNzVxVEk1dExvYkVMdG4wdm1UU2tZU0ZS?oc=5"
+    },
+    {
+     "source": "핀포인트뉴스",
+     "date": "2026-11-21",
+     "title": "한국항공우주, 항공기 800대 시대…PBL 1000억원 계약은 시작에 불과",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1BUXJZOTM1aE5kRDc0MzFZUTVEWWU3YUZibkQtY0M2Y0hwNkhVU2l4SS1IekI2YXFEaGctSlIweFZjbFh3VUcxNWQ3Z0hBTjRZNnR6VXlFUjQycTRNZ0lCMFl6WE9kZFFsYUVESHdndE1xVjTSAXdBVV95cUxOZTd1Y1d2aExwMjBiOU1COEVtMVIyakJDRU9jVVF3cUl3V1loYnAtdmRkYTRrN2ZVekNCeURiQmUxUDRUN1RSYVFzS2YwUVJhT0k4cklRdHcxdzRDMnVMbjdVczROZVR3dXRPdXc5bGpwS0VIVjR4MA?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "272450",
+   "name": "진에어",
+   "lane": "B",
+   "business": "저비용항공(대한항공 계열). 해자: 통합 LCC(에어부산·에어서울 흡수)로 국내 1위 규모.",
+   "catalyst": "에어서울·에어부산 흡수합병 최종 승인 — 통합 LCC 출범, 여객 수요 증가.",
+   "financials": "3분기 매출 전년 동기 대비 +36%, 영업이익 -225억 → 78억. 최근 4분기 영업이익률 -1.3% · 부채비율 505.77%. A3 FY2025 영업손실 −192억·순손실 −98억·부채/자본 4.23(갈래 B).",
+   "valuation": "시총 약 0.41조, 최근 4분기 지배순이익 적자라 PER 없음(12-03 시총 기준 거친 값). 한 달 49% 급등 뒤 등록 — 합병 기대가 이미 가격에 있다.",
+   "risks": "유가·환율(달러 리스료), 통합 비용, 공급 과잉 노선 운임 하락, 단기 급등.",
+   "invalidation": "통합 일정 지연, 4분기 영업손실 지속, 또는 유가 급등으로 연료비 부담 확대.",
+   "path_to_profit": "통합으로 노선·기재 효율이 오르고 3분기 흑자(영업 −225억 → 78억)가 이어지면 FY2026 순이익 흑자 → 갈래 A 조건(부채/자본은 합병 후 재확인).",
+   "evidence": [
+    {
+     "source": "아시아경제",
+     "date": "2026-12-02",
+     "title": "[이주의 관.종] ‘3단 합체’ 앞둔 진에어, 한달새 49%↑…통합 LCC 모멘텀 장착",
+     "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE83bG8yYmJEZUd5SUxsVV9XTnhSa0dBb3QtVGJGRG1oa01FTktBRnp4REcyT2pOUzhDSFpjV0ktY29LUkZzRGMyWHNKVzJSa0JtclVLSFg4b0d0RWdjYkJZRl93cjNma1RSOXc?oc=5"
+    },
+    {
+     "source": "데이터투자",
+     "date": "2026-12-01",
+     "title": "한진칼, 진에어의 에어서울·에어부산 흡수합병 추진 최종 승인",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE01SzFUSS14TG1ZSkhCZXZZRzFQTFpfUE16WWMyZzFfeEp2MFN4U3A0WURfcU5MLTZPTGJ4NmtBSXEzY0hEdUtTLWY2MlIwOUtDYU42WDBBUEt3T1pncm9lbnBsaWZYcFNHRmQyQzZtMjNYQTg?oc=5"
+    }
+   ]
+  }
+ ]
+}
