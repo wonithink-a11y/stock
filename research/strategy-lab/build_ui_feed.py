@@ -391,6 +391,9 @@ def main():
 
     client = None
     summary = {}
+    # 이력 날짜는 잔고를 읽은 날이다 - 실행 끝난 날로 찍으면 뒤의 체결내역 조회가 길어질 때
+    # 하루가 밀린다(2026-12-04 장중 잔고가 12-05 행으로 찍혔다, PC 절전으로 18시간).
+    balance_date = datetime.now(KST).date().isoformat()
     try:
         client = KisVtsClient()          # __init__ 이 .env 누락으로 던질 수 있다
         holdings, cash, eval_total, summary = client.inquire_balance(with_summary=True)
@@ -432,7 +435,7 @@ def main():
     print(f"해외 슬리브: {len(ov['sleeves'])}건"
           + (f" (계좌조회 실패: {ov['error']})" if ov["error"] else ""))
     print(f"저장: {OUT_PATH} ({sum(len(s['positions']) for s in strategies.values())}건)")
-    rows = _append_equity(out["account"])
+    rows = _append_equity(out["account"], today=balance_date)
     print(f"계좌 이력: {EQUITY_PATH} ({len(rows)}일)" if rows else "계좌 이력: 총평가액이 없어 건너뜀")
 
 
