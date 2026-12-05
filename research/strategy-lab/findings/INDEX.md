@@ -8,8 +8,8 @@
 |---|---:|
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
-| 기각 | 183 |
-| 사전등록 문서(결과는 별도 파일) | 262 |
+| 기각 | 184 |
+| 사전등록 문서(결과는 별도 파일) | 263 |
 | 정보·탐색 | 55 |
 | 미분류 | 252 |
 
@@ -117,10 +117,11 @@
 | 2026-08-26 | HOLD | kr | [pbr-combined-invvol-weighting-2026-08.md](pbr-combined-invvol-weighting-2026-08.md) | 역변동성 가중이 동일비중 대비 CAGR -0.19%p·MDD 소폭 개선·Sharpe +0.0002로 사실상 무승부 - 단일 실행·단일 창 결과라 유효/무효 어느 쪽도 결론 보류 |
 | 2026-08-23 | HOLD | kr | [pbr-sizing-macro-continuous-2026-08.md](pbr-sizing-macro-continuous-2026-08.md) | 미국10Y 연속 비중축소가 이진 필터 대비 MDD·Calmar 개선이나 Sharpe 개선이 오차범위(+0.0047) - 채택할 만큼 명확한 개선은 아니어서 연구 후보로 남기고 production 결… |
 
-## 기각 (183)
+## 기각 (184)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-05 | REJECT | us | [lev2-ma200-explore-results-2026-12.md](lev2-ma200-explore-results-2026-12.md) | >- |
 | 2026-11-28 | REJECT | kr | [letf-launch-did-explore-results-2026-11.md](letf-launch-did-explore-results-2026-11.md) | >- |
 | 2026-11-24 | REJECT | kr | [true-bottom-kr-confirm-results-2026-11.md](true-bottom-kr-confirm-results-2026-11.md) | 신호: 없음(국내) · 경제성: 미달. 본 칸 사건 13건, 63일 +3.67% vs 무작위 +2.54%, 양수 54%, p 0.323 → REJECT. 기록 전용 '폭 ≤ 20%' 칸은 +6.1%… |
 | 2026-11-24 | REJECT | us-kr | [rsi2-index-results-2026-11.md](rsi2-index-results-2026-11.md) | 신호: 탐색에선 있음(S&P500, 사후) · 확인 실패 · 경제성: 해당 없음. RSI(2)<10 ∧ 200일선 위 → 5일: 1990~ n=318 +0.66% vs 무작위 +0.19%(BH 0.… |
@@ -305,10 +306,11 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (262)
+## 사전등록 문서(결과는 별도 파일) (263)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-05 | PREREGISTERED | us | [lev2-ma200-explore-prereg-2026-12.md](lev2-ma200-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "2배 레버리지를 200일선 위에서만 들고 아래에선 현금으로 두면, 1배 보유보다 수익이 높고 최대낙폭은 작은가(미국 지수)". 놀이터(resea… |
 | 2026-11-28 | PREREGISTERED | kr | [letf-launch-did-explore-prereg-2026-11.md](letf-launch-did-explore-prereg-2026-11.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "2026-05-27 단일종목 LETF 상장 뒤, 하이닉스·삼성전자의 'SMH ±3% 다음 날 반전'이 상장 전보다, 그리고 통제 종목보다 커졌는… |
 | 2026-11-28 | PREREGISTERED | kr | [letf-close-reversal-forward-preregistration-2026-11.md](letf-close-reversal-forward-preregistration-2026-11.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "미국 반도체가 하루 3% 넘게 움직인 다음 한국 거래일에 SK하이닉스·삼성전자가 시장 대비 크게 움직였다면, 그 움직임의 일부를 다음 날 종가까… |
 | 2026-11-24 | PREREGISTERED | kr | [true-bottom-kr-confirm-prereg-2026-11.md](true-bottom-kr-confirm-prereg-2026-11.md) | 신호: (미측정) · 경제성: (미측정). 미국 진바닥 E 통과(사후·소표본, true-bottom-explore2-results) 규칙을 국내 독립 표본으로 옮긴 확인. 국내 결과는 아직 본 적 … |
