@@ -1,38 +1,38 @@
 {
-  "updatedAt": "2026-11-29T16:40:35.624Z",
+  "updatedAt": "2026-12-06T16:46:07.877Z",
   "status": "ok",
-  "historyDays": 102,
+  "historyDays": 106,
   "markets": {
     "KR": {
-      "sampleCount": 18487,
+      "sampleCount": 20237,
       "transactionCostPct": 0.3,
       "ic": {
-        "d20": 0.065,
-        "d60": 0.037,
+        "d20": 0.04,
+        "d60": 0.015,
         "d120": null
       },
       "icSampleCount": {
-        "d20": 18487,
-        "d60": 4487,
+        "d20": 20237,
+        "d60": 6237,
         "d120": 0
       },
       "population": {
-        "totalCandidates": 18716,
-        "eligible": 18487,
-        "excluded": 229,
+        "totalCandidates": 20481,
+        "eligible": 20237,
+        "excluded": 244,
         "excludedByReason": {
-          "INSUFFICIENT_COVERAGE": 220,
+          "INSUFFICIENT_COVERAGE": 235,
           "NOT_SCORED": 9
         },
         "byHorizon": {
           "d20": {
-            "eligible": 18487,
+            "eligible": 20237,
             "excludedByReason": {
               "NO_FORWARD_RETURN": 0
             }
           },
           "d60": {
-            "eligible": 4487,
+            "eligible": 6237,
             "excludedByReason": {
               "NO_FORWARD_RETURN": 14000
             }
@@ -40,7 +40,7 @@
           "d120": {
             "eligible": 0,
             "excludedByReason": {
-              "NO_FORWARD_RETURN": 18487
+              "NO_FORWARD_RETURN": 20237
             }
           }
         },
@@ -49,9 +49,9 @@
           "note": "axisModel을 선언하지 않은 실행이다. basis를 재지 않았으므로 이 산출물이 어느 모델인지 알 수 없다. population.unmeasuredReasons 참조."
         },
         "observedBasis": {
-          "fundamental+technical+valuation": 18531,
+          "fundamental+technical+valuation": 20286,
           "technical+valuation": 66,
-          "technical": 110,
+          "technical": 120,
           "(없음)": 9
         },
         "unmeasuredReasons": [
@@ -60,29 +60,29 @@
           "AXIS_MODEL_UNDECLARED"
         ],
         "pitCheckedCount": 0,
-        "pitUnmeasuredCount": 18716
+        "pitUnmeasuredCount": 20481
       },
       "byGrade": {
         "A": {
-          "count": 1127,
+          "count": 1273,
           "horizons": {
             "d20": {
-              "count": 1127,
-              "avgReturnPct": -6.36,
-              "medianReturnPct": -5.77,
-              "winRatePct": 26,
-              "avgExcessVsBenchmarkPct": 2.63,
-              "expectancyPct": -6.36,
-              "payoffRatio": 0.44
+              "count": 1273,
+              "avgReturnPct": -5.86,
+              "medianReturnPct": -5.52,
+              "winRatePct": 27.9,
+              "avgExcessVsBenchmarkPct": 2.42,
+              "expectancyPct": -5.86,
+              "payoffRatio": 0.5
             },
             "d60": {
-              "count": 291,
-              "avgReturnPct": -16.95,
-              "medianReturnPct": -16.57,
-              "winRatePct": 5.2,
-              "avgExcessVsBenchmarkPct": 1.43,
-              "expectancyPct": -16.95,
-              "payoffRatio": 0.37
+              "count": 383,
+              "avgReturnPct": -15.98,
+              "medianReturnPct": -15.89,
+              "winRatePct": 7.6,
+              "avgExcessVsBenchmarkPct": 3.63,
+              "expectancyPct": -15.98,
+              "payoffRatio": 0.4
             },
             "d120": {
               "count": 0,
@@ -96,25 +96,25 @@
           }
         },
         "B": {
-          "count": 3533,
+          "count": 3880,
           "horizons": {
             "d20": {
-              "count": 3533,
-              "avgReturnPct": -4.47,
-              "medianReturnPct": -5.03,
-              "winRatePct": 31.5,
-              "avgExcessVsBenchmarkPct": 4.77,
-              "expectancyPct": -4.47,
-              "payoffRatio": 0.91
+              "count": 3880,
+              "avgReturnPct": -4.25,
+              "medianReturnPct": -4.88,
+              "winRatePct": 31.9,
+              "avgExcessVsBenchmarkPct": 4.45,
+              "expectancyPct": -4.25,
+              "payoffRatio": 0.92
             },
             "d60": {
-              "count": 834,
-              "avgReturnPct": -13.41,
-              "medianReturnPct": -14.05,
-              "winRatePct": 15.1,
-              "avgExcessVsBenchmarkPct": 6.88,
-              "expectancyPct": -13.41,
-              "payoffRatio": 0.97
+              "count": 1197,
+              "avgReturnPct": -12.49,
+              "medianReturnPct": -14.27,
+              "winRatePct": 15.5,
+              "avgExcessVsBenchmarkPct": 8.82,
+              "expectancyPct": -12.49,
+              "payoffRatio": 1.21
             },
             "d120": {
               "count": 0,
@@ -128,25 +128,25 @@
           }
         },
         "C": {
-          "count": 5199,
+          "count": 5657,
           "horizons": {
             "d20": {
-              "count": 5199,
-              "avgReturnPct": -5.17,
-              "medianReturnPct": -4.85,
-              "winRatePct": 32.4,
-              "avgExcessVsBenchmarkPct": 3.95,
-              "expectancyPct": -5.17,
-              "payoffRatio": 0.81
+              "count": 5657,
+              "avgReturnPct": -4.67,
+              "medianReturnPct": -4.5,
+              "winRatePct": 33.5,
+              "avgExcessVsBenchmarkPct": 3.98,
+              "expectancyPct": -4.67,
+              "payoffRatio": 0.85
             },
             "d60": {
-              "count": 1367,
-              "avgReturnPct": -13.77,
-              "medianReturnPct": -12.15,
-              "winRatePct": 23.7,
-              "avgExcessVsBenchmarkPct": 4.87,
-              "expectancyPct": -13.77,
-              "payoffRatio": 0.5
+              "count": 1784,
+              "avgReturnPct": -13.29,
+              "medianReturnPct": -12,
+              "winRatePct": 23.8,
+              "avgExcessVsBenchmarkPct": 6.53,
+              "expectancyPct": -13.29,
+              "payoffRatio": 0.53
             },
             "d120": {
               "count": 0,
@@ -160,25 +160,25 @@
           }
         },
         "D": {
-          "count": 3442,
+          "count": 3785,
           "horizons": {
             "d20": {
-              "count": 3442,
-              "avgReturnPct": -5.83,
-              "medianReturnPct": -6.27,
-              "winRatePct": 32.6,
-              "avgExcessVsBenchmarkPct": 2.84,
-              "expectancyPct": -5.83,
-              "payoffRatio": 0.85
+              "count": 3785,
+              "avgReturnPct": -4.88,
+              "medianReturnPct": -5.5,
+              "winRatePct": 35,
+              "avgExcessVsBenchmarkPct": 3.27,
+              "expectancyPct": -4.88,
+              "payoffRatio": 0.89
             },
             "d60": {
-              "count": 915,
-              "avgReturnPct": -16.16,
-              "medianReturnPct": -17.16,
-              "winRatePct": 17.2,
-              "avgExcessVsBenchmarkPct": 3.36,
-              "expectancyPct": -16.16,
-              "payoffRatio": 0.65
+              "count": 1267,
+              "avgReturnPct": -14.59,
+              "medianReturnPct": -17.02,
+              "winRatePct": 19.3,
+              "avgExcessVsBenchmarkPct": 6.08,
+              "expectancyPct": -14.59,
+              "payoffRatio": 0.8
             },
             "d120": {
               "count": 0,
@@ -192,25 +192,25 @@
           }
         },
         "E": {
-          "count": 5186,
+          "count": 5642,
           "horizons": {
             "d20": {
-              "count": 5186,
-              "avgReturnPct": -6.52,
-              "medianReturnPct": -8.79,
-              "winRatePct": 32.9,
-              "avgExcessVsBenchmarkPct": 3.41,
-              "expectancyPct": -6.52,
-              "payoffRatio": 0.92
+              "count": 5642,
+              "avgReturnPct": -5.18,
+              "medianReturnPct": -7.29,
+              "winRatePct": 35.6,
+              "avgExcessVsBenchmarkPct": 4.21,
+              "expectancyPct": -5.18,
+              "payoffRatio": 0.97
             },
             "d60": {
-              "count": 1080,
-              "avgReturnPct": -14.07,
-              "medianReturnPct": -17.53,
-              "winRatePct": 23.3,
-              "avgExcessVsBenchmarkPct": 6.43,
-              "expectancyPct": -14.07,
-              "payoffRatio": 0.9
+              "count": 1606,
+              "avgReturnPct": -12.88,
+              "medianReturnPct": -16.44,
+              "winRatePct": 24.5,
+              "avgExcessVsBenchmarkPct": 8.66,
+              "expectancyPct": -12.88,
+              "payoffRatio": 0.92
             },
             "d120": {
               "count": 0,
@@ -229,25 +229,25 @@
         "available": true,
         "byRegime": {
           "neutral": {
-            "count": 16204,
+            "count": 17954,
             "horizons": {
               "d20": {
-                "count": 16204,
-                "avgReturnPct": -6.88,
-                "medianReturnPct": -7.26,
-                "winRatePct": 28.9,
-                "avgExcessVsBenchmarkPct": 4.37,
-                "expectancyPct": -6.88,
-                "payoffRatio": 0.82
+                "count": 17954,
+                "avgReturnPct": -5.9,
+                "medianReturnPct": -6.46,
+                "winRatePct": 31.1,
+                "avgExcessVsBenchmarkPct": 4.57,
+                "expectancyPct": -5.9,
+                "payoffRatio": 0.88
               },
               "d60": {
-                "count": 2204,
-                "avgReturnPct": -15.85,
-                "medianReturnPct": -17.53,
-                "winRatePct": 18.3,
-                "avgExcessVsBenchmarkPct": 8.47,
-                "expectancyPct": -15.85,
-                "payoffRatio": 0.8
+                "count": 3954,
+                "avgReturnPct": -13.65,
+                "medianReturnPct": -15.81,
+                "winRatePct": 20.4,
+                "avgExcessVsBenchmarkPct": 10.38,
+                "expectancyPct": -13.65,
+                "payoffRatio": 0.9
               },
               "d120": {
                 "count": 0,
@@ -260,8 +260,8 @@
               }
             },
             "ic": {
-              "d20": 0.081,
-              "d60": 0.03,
+              "d20": 0.053,
+              "d60": 0.002,
               "d120": null
             }
           },
@@ -306,25 +306,25 @@
         "byRegimeAndGrade": {
           "neutral": {
             "A": {
-              "count": 956,
+              "count": 1102,
               "horizons": {
                 "d20": {
-                  "count": 956,
-                  "avgReturnPct": -7,
-                  "medianReturnPct": -6.3,
-                  "winRatePct": 24.1,
-                  "avgExcessVsBenchmarkPct": 4.53,
-                  "expectancyPct": -7,
-                  "payoffRatio": 0.45
+                  "count": 1102,
+                  "avgReturnPct": -6.33,
+                  "medianReturnPct": -5.99,
+                  "winRatePct": 26.5,
+                  "avgExcessVsBenchmarkPct": 4.04,
+                  "expectancyPct": -6.33,
+                  "payoffRatio": 0.51
                 },
                 "d60": {
-                  "count": 120,
-                  "avgReturnPct": -17.43,
-                  "medianReturnPct": -17.61,
-                  "winRatePct": 5.8,
-                  "avgExcessVsBenchmarkPct": 6.53,
-                  "expectancyPct": -17.43,
-                  "payoffRatio": 0.62
+                  "count": 212,
+                  "avgReturnPct": -15.48,
+                  "medianReturnPct": -15.73,
+                  "winRatePct": 9.9,
+                  "avgExcessVsBenchmarkPct": 8.3,
+                  "expectancyPct": -15.48,
+                  "payoffRatio": 0.5
                 },
                 "d120": {
                   "count": 0,
@@ -338,25 +338,25 @@
               }
             },
             "B": {
-              "count": 3130,
+              "count": 3477,
               "horizons": {
                 "d20": {
-                  "count": 3130,
-                  "avgReturnPct": -5.5,
-                  "medianReturnPct": -6.11,
-                  "winRatePct": 28,
-                  "avgExcessVsBenchmarkPct": 5.56,
-                  "expectancyPct": -5.5,
-                  "payoffRatio": 0.88
+                  "count": 3477,
+                  "avgReturnPct": -5.15,
+                  "medianReturnPct": -5.7,
+                  "winRatePct": 28.7,
+                  "avgExcessVsBenchmarkPct": 5.13,
+                  "expectancyPct": -5.15,
+                  "payoffRatio": 0.89
                 },
                 "d60": {
-                  "count": 431,
-                  "avgReturnPct": -14.65,
-                  "medianReturnPct": -16.91,
-                  "winRatePct": 13,
-                  "avgExcessVsBenchmarkPct": 10.44,
-                  "expectancyPct": -14.65,
-                  "payoffRatio": 1.33
+                  "count": 794,
+                  "avgReturnPct": -12.69,
+                  "medianReturnPct": -15.98,
+                  "winRatePct": 14.6,
+                  "avgExcessVsBenchmarkPct": 11.74,
+                  "expectancyPct": -12.69,
+                  "payoffRatio": 1.51
                 },
                 "d120": {
                   "count": 0,
@@ -370,25 +370,25 @@
               }
             },
             "C": {
-              "count": 4432,
+              "count": 4890,
               "horizons": {
                 "d20": {
-                  "count": 4432,
-                  "avgReturnPct": -6.72,
-                  "medianReturnPct": -5.94,
-                  "winRatePct": 29.2,
-                  "avgExcessVsBenchmarkPct": 4.77,
-                  "expectancyPct": -6.72,
-                  "payoffRatio": 0.66
+                  "count": 4890,
+                  "avgReturnPct": -6,
+                  "medianReturnPct": -5.35,
+                  "winRatePct": 30.8,
+                  "avgExcessVsBenchmarkPct": 4.73,
+                  "expectancyPct": -6,
+                  "payoffRatio": 0.72
                 },
                 "d60": {
-                  "count": 600,
-                  "avgReturnPct": -15.94,
-                  "medianReturnPct": -14.52,
-                  "winRatePct": 22.3,
-                  "avgExcessVsBenchmarkPct": 7.53,
-                  "expectancyPct": -15.94,
-                  "payoffRatio": 0.47
+                  "count": 1017,
+                  "avgReturnPct": -14.22,
+                  "medianReturnPct": -12.7,
+                  "winRatePct": 23.1,
+                  "avgExcessVsBenchmarkPct": 9.34,
+                  "expectancyPct": -14.22,
+                  "payoffRatio": 0.53
                 },
                 "d120": {
                   "count": 0,
@@ -402,25 +402,25 @@
               }
             },
             "D": {
-              "count": 2987,
+              "count": 3330,
               "horizons": {
                 "d20": {
-                  "count": 2987,
-                  "avgReturnPct": -7.07,
-                  "medianReturnPct": -7.75,
-                  "winRatePct": 29.9,
-                  "avgExcessVsBenchmarkPct": 3.64,
-                  "expectancyPct": -7.07,
-                  "payoffRatio": 0.83
+                  "count": 3330,
+                  "avgReturnPct": -5.87,
+                  "medianReturnPct": -6.82,
+                  "winRatePct": 33,
+                  "avgExcessVsBenchmarkPct": 4.05,
+                  "expectancyPct": -5.87,
+                  "payoffRatio": 0.87
                 },
                 "d60": {
-                  "count": 460,
-                  "avgReturnPct": -16.84,
-                  "medianReturnPct": -18.24,
-                  "winRatePct": 17.6,
-                  "avgExcessVsBenchmarkPct": 7.2,
-                  "expectancyPct": -16.84,
-                  "payoffRatio": 0.7
+                  "count": 812,
+                  "avgReturnPct": -14.1,
+                  "medianReturnPct": -17.17,
+                  "winRatePct": 20.7,
+                  "avgExcessVsBenchmarkPct": 9.77,
+                  "expectancyPct": -14.1,
+                  "payoffRatio": 0.88
                 },
                 "d120": {
                   "count": 0,
@@ -434,24 +434,24 @@
               }
             },
             "E": {
-              "count": 4699,
+              "count": 5155,
               "horizons": {
                 "d20": {
-                  "count": 4699,
-                  "avgReturnPct": -7.79,
-                  "medianReturnPct": -10.31,
-                  "winRatePct": 29.6,
-                  "avgExcessVsBenchmarkPct": 3.62,
-                  "expectancyPct": -7.79,
-                  "payoffRatio": 0.93
+                  "count": 5155,
+                  "avgReturnPct": -6.22,
+                  "medianReturnPct": -8.83,
+                  "winRatePct": 32.9,
+                  "avgExcessVsBenchmarkPct": 4.48,
+                  "expectancyPct": -6.22,
+                  "payoffRatio": 0.98
                 },
                 "d60": {
-                  "count": 593,
-                  "avgReturnPct": -15.53,
-                  "medianReturnPct": -20.04,
-                  "winRatePct": 21.1,
-                  "avgExcessVsBenchmarkPct": 9.38,
-                  "expectancyPct": -15.53,
+                  "count": 1119,
+                  "avgReturnPct": -13.14,
+                  "medianReturnPct": -17.03,
+                  "winRatePct": 23.8,
+                  "avgExcessVsBenchmarkPct": 11.19,
+                  "expectancyPct": -13.14,
                   "payoffRatio": 0.96
                 },
                 "d120": {
@@ -638,25 +638,25 @@
             "favorable"
           ],
           "allRegimes": {
-            "count": 4660,
+            "count": 5153,
             "horizons": {
               "d20": {
-                "count": 4660,
-                "avgReturnPct": -4.93,
-                "medianReturnPct": -5.22,
-                "winRatePct": 30.2,
-                "avgExcessVsBenchmarkPct": 4.25,
-                "expectancyPct": -4.93,
-                "payoffRatio": 0.82
+                "count": 5153,
+                "avgReturnPct": -4.65,
+                "medianReturnPct": -5.05,
+                "winRatePct": 30.9,
+                "avgExcessVsBenchmarkPct": 3.95,
+                "expectancyPct": -4.65,
+                "payoffRatio": 0.84
               },
               "d60": {
-                "count": 1125,
-                "avgReturnPct": -14.33,
-                "medianReturnPct": -14.98,
-                "winRatePct": 12.5,
-                "avgExcessVsBenchmarkPct": 5.47,
-                "expectancyPct": -14.33,
-                "payoffRatio": 0.91
+                "count": 1580,
+                "avgReturnPct": -13.34,
+                "medianReturnPct": -14.8,
+                "winRatePct": 13.6,
+                "avgExcessVsBenchmarkPct": 7.56,
+                "expectancyPct": -13.34,
+                "payoffRatio": 1.11
               },
               "d120": {
                 "count": 0,
@@ -702,25 +702,25 @@
             }
           },
           "unfavorableOnly": {
-            "count": 4660,
+            "count": 5153,
             "horizons": {
               "d20": {
-                "count": 4660,
-                "avgReturnPct": -4.93,
-                "medianReturnPct": -5.22,
-                "winRatePct": 30.2,
-                "avgExcessVsBenchmarkPct": 4.25,
-                "expectancyPct": -4.93,
-                "payoffRatio": 0.82
+                "count": 5153,
+                "avgReturnPct": -4.65,
+                "medianReturnPct": -5.05,
+                "winRatePct": 30.9,
+                "avgExcessVsBenchmarkPct": 3.95,
+                "expectancyPct": -4.65,
+                "payoffRatio": 0.84
               },
               "d60": {
-                "count": 1125,
-                "avgReturnPct": -14.33,
-                "medianReturnPct": -14.98,
-                "winRatePct": 12.5,
-                "avgExcessVsBenchmarkPct": 5.47,
-                "expectancyPct": -14.33,
-                "payoffRatio": 0.91
+                "count": 1580,
+                "avgReturnPct": -13.34,
+                "medianReturnPct": -14.8,
+                "winRatePct": 13.6,
+                "avgExcessVsBenchmarkPct": 7.56,
+                "expectancyPct": -13.34,
+                "payoffRatio": 1.11
               },
               "d120": {
                 "count": 0,
@@ -741,55 +741,55 @@
           }
         },
         "verdicts": [
-          "국면별 표본이 부족합니다(우호 0건 / 비우호 4660건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
+          "국면별 표본이 부족합니다(우호 0건 / 비우호 5153건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
         ]
       },
       "verdicts": [
         "axisModel 을 선언하지 않은 실행입니다. 이 결과가 어떤 축 집합 위에서 나온 것인지 기록되지 않았으므로 다른 실행과 비교하지 마세요 (SB-1.0).",
         "표본 부족: d120 0건 (최소 30건, 권장 100건). 이 구간의 IC·등급 성과는 판단 근거가 되지 않습니다.",
-        "후보 18716건 중 18487건이 표본이고 229건을 제외했습니다 (INSUFFICIENT_COVERAGE 220 · NOT_SCORED 9). 폐지 여부와 PIT 는 이 백테스터가 재지 못합니다 — population.unmeasuredReasons 참조.",
-        "평균 IC 0.051: 점수에 유의미한 예측력이 있어 보입니다.",
+        "후보 20481건 중 20237건이 표본이고 244건을 제외했습니다 (INSUFFICIENT_COVERAGE 235 · NOT_SCORED 9). 폐지 여부와 PIT 는 이 백테스터가 재지 못합니다 — population.unmeasuredReasons 참조.",
+        "평균 IC 0.028: 예측력이 약합니다. 가중치 재조정 또는 지표 교체를 검토하세요.",
         "등급 단조성 불충족: 등급이 성과 순서를 예측하지 못합니다. categoryWeights 튜닝이 필요합니다.",
-        "국면별 표본이 부족합니다(우호 0건 / 비우호 4660건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
+        "국면별 표본이 부족합니다(우호 0건 / 비우호 5153건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
       ]
     },
     "US": {
-      "sampleCount": 23760,
+      "sampleCount": 26350,
       "transactionCostPct": 0.1,
       "ic": {
-        "d20": 0.04,
-        "d60": 0.029,
+        "d20": 0.031,
+        "d60": 0.031,
         "d120": null
       },
       "icSampleCount": {
-        "d20": 23760,
-        "d60": 3018,
+        "d20": 26350,
+        "d60": 5613,
         "d120": 0
       },
       "population": {
-        "totalCandidates": 23778,
-        "eligible": 23760,
-        "excluded": 18,
+        "totalCandidates": 26373,
+        "eligible": 26350,
+        "excluded": 23,
         "excludedByReason": {
-          "INSUFFICIENT_COVERAGE": 18
+          "INSUFFICIENT_COVERAGE": 23
         },
         "byHorizon": {
           "d20": {
-            "eligible": 23760,
+            "eligible": 26350,
             "excludedByReason": {
               "NO_FORWARD_RETURN": 0
             }
           },
           "d60": {
-            "eligible": 3018,
+            "eligible": 5613,
             "excludedByReason": {
-              "NO_FORWARD_RETURN": 20742
+              "NO_FORWARD_RETURN": 20737
             }
           },
           "d120": {
             "eligible": 0,
             "excludedByReason": {
-              "NO_FORWARD_RETURN": 23760
+              "NO_FORWARD_RETURN": 26350
             }
           }
         },
@@ -798,8 +798,8 @@
           "note": "axisModel을 선언하지 않은 실행이다. basis를 재지 않았으므로 이 산출물이 어느 모델인지 알 수 없다. population.unmeasuredReasons 참조."
         },
         "observedBasis": {
-          "fundamental+technical+valuation": 23753,
-          "fundamental+valuation": 25
+          "fundamental+technical+valuation": 26339,
+          "fundamental+valuation": 34
         },
         "unmeasuredReasons": [
           "DELISTED_STATUS_UNMEASURED",
@@ -807,29 +807,29 @@
           "AXIS_MODEL_UNDECLARED"
         ],
         "pitCheckedCount": 0,
-        "pitUnmeasuredCount": 23778
+        "pitUnmeasuredCount": 26373
       },
       "byGrade": {
         "A": {
-          "count": 139,
+          "count": 161,
           "horizons": {
             "d20": {
-              "count": 139,
-              "avgReturnPct": 1.4,
-              "medianReturnPct": 1.79,
-              "winRatePct": 61.9,
-              "avgExcessVsBenchmarkPct": 2.91,
-              "expectancyPct": 1.4,
-              "payoffRatio": 0.94
+              "count": 161,
+              "avgReturnPct": 0.63,
+              "medianReturnPct": 0.68,
+              "winRatePct": 55.3,
+              "avgExcessVsBenchmarkPct": 2.28,
+              "expectancyPct": 0.63,
+              "payoffRatio": 0.98
             },
             "d60": {
-              "count": 16,
-              "avgReturnPct": 2.52,
-              "medianReturnPct": 1.99,
-              "winRatePct": 62.5,
-              "avgExcessVsBenchmarkPct": 7.99,
-              "expectancyPct": 2.52,
-              "payoffRatio": 1.15
+              "count": 35,
+              "avgReturnPct": 4.5,
+              "medianReturnPct": 2.2,
+              "winRatePct": 57.1,
+              "avgExcessVsBenchmarkPct": 9.07,
+              "expectancyPct": 4.5,
+              "payoffRatio": 1.93
             },
             "d120": {
               "count": 0,
@@ -843,25 +843,25 @@
           }
         },
         "B": {
-          "count": 5526,
+          "count": 6155,
           "horizons": {
             "d20": {
-              "count": 5526,
-              "avgReturnPct": 0.64,
-              "medianReturnPct": 0.86,
-              "winRatePct": 53,
-              "avgExcessVsBenchmarkPct": 2.07,
-              "expectancyPct": 0.64,
+              "count": 6155,
+              "avgReturnPct": 0.42,
+              "medianReturnPct": 0.45,
+              "winRatePct": 51.8,
+              "avgExcessVsBenchmarkPct": 1.94,
+              "expectancyPct": 0.42,
               "payoffRatio": 1.04
             },
             "d60": {
-              "count": 750,
-              "avgReturnPct": -2.96,
-              "medianReturnPct": -1.56,
-              "winRatePct": 46,
-              "avgExcessVsBenchmarkPct": 1.7,
-              "expectancyPct": -2.96,
-              "payoffRatio": 0.67
+              "count": 1370,
+              "avgReturnPct": -1.71,
+              "medianReturnPct": -0.15,
+              "winRatePct": 49.6,
+              "avgExcessVsBenchmarkPct": 2.54,
+              "expectancyPct": -1.71,
+              "payoffRatio": 0.73
             },
             "d120": {
               "count": 0,
@@ -875,25 +875,25 @@
           }
         },
         "C": {
-          "count": 11005,
+          "count": 12243,
           "horizons": {
             "d20": {
-              "count": 11005,
-              "avgReturnPct": 1.14,
-              "medianReturnPct": 1.47,
-              "winRatePct": 56.6,
-              "avgExcessVsBenchmarkPct": 2.64,
-              "expectancyPct": 1.14,
-              "payoffRatio": 1.01
+              "count": 12243,
+              "avgReturnPct": 0.95,
+              "medianReturnPct": 1.24,
+              "winRatePct": 56,
+              "avgExcessVsBenchmarkPct": 2.54,
+              "expectancyPct": 0.95,
+              "payoffRatio": 1
             },
             "d60": {
-              "count": 1413,
-              "avgReturnPct": -0.45,
-              "medianReturnPct": 1.79,
-              "winRatePct": 54.1,
-              "avgExcessVsBenchmarkPct": 4.23,
-              "expectancyPct": -0.45,
-              "payoffRatio": 0.78
+              "count": 2604,
+              "avgReturnPct": 0.31,
+              "medianReturnPct": 2.55,
+              "winRatePct": 56.6,
+              "avgExcessVsBenchmarkPct": 4.58,
+              "expectancyPct": 0.31,
+              "payoffRatio": 0.81
             },
             "d120": {
               "count": 0,
@@ -907,25 +907,25 @@
           }
         },
         "D": {
-          "count": 6379,
+          "count": 6991,
           "horizons": {
             "d20": {
-              "count": 6379,
-              "avgReturnPct": -0.97,
-              "medianReturnPct": 0.05,
-              "winRatePct": 50.3,
-              "avgExcessVsBenchmarkPct": 0.48,
-              "expectancyPct": -0.97,
-              "payoffRatio": 0.81
+              "count": 6991,
+              "avgReturnPct": -0.93,
+              "medianReturnPct": 0.02,
+              "winRatePct": 50,
+              "avgExcessVsBenchmarkPct": 0.61,
+              "expectancyPct": -0.93,
+              "payoffRatio": 0.82
             },
             "d60": {
-              "count": 762,
-              "avgReturnPct": -4.81,
-              "medianReturnPct": -1.73,
-              "winRatePct": 45.3,
-              "avgExcessVsBenchmarkPct": 0.28,
-              "expectancyPct": -4.81,
-              "payoffRatio": 0.57
+              "count": 1461,
+              "avgReturnPct": -3.02,
+              "medianReturnPct": -0.43,
+              "winRatePct": 49.1,
+              "avgExcessVsBenchmarkPct": 1.44,
+              "expectancyPct": -3.02,
+              "payoffRatio": 0.66
             },
             "d120": {
               "count": 0,
@@ -939,25 +939,25 @@
           }
         },
         "E": {
-          "count": 711,
+          "count": 800,
           "horizons": {
             "d20": {
-              "count": 711,
-              "avgReturnPct": -1.09,
-              "medianReturnPct": -1.13,
-              "winRatePct": 46.4,
-              "avgExcessVsBenchmarkPct": 0.56,
-              "expectancyPct": -1.09,
-              "payoffRatio": 0.94
+              "count": 800,
+              "avgReturnPct": -0.53,
+              "medianReturnPct": -0.75,
+              "winRatePct": 47.9,
+              "avgExcessVsBenchmarkPct": 1.2,
+              "expectancyPct": -0.53,
+              "payoffRatio": 0.99
             },
             "d60": {
-              "count": 77,
-              "avgReturnPct": -2.16,
-              "medianReturnPct": 4.44,
-              "winRatePct": 55.8,
-              "avgExcessVsBenchmarkPct": 2.73,
-              "expectancyPct": -2.16,
-              "payoffRatio": 0.6
+              "count": 143,
+              "avgReturnPct": -1.57,
+              "medianReturnPct": 1.86,
+              "winRatePct": 52.4,
+              "avgExcessVsBenchmarkPct": 2.75,
+              "expectancyPct": -1.57,
+              "payoffRatio": 0.74
             },
             "d120": {
               "count": 0,
@@ -1013,25 +1013,25 @@
             }
           },
           "neutral": {
-            "count": 23033,
+            "count": 25623,
             "horizons": {
               "d20": {
-                "count": 23033,
-                "avgReturnPct": 0.42,
-                "medianReturnPct": 1.04,
-                "winRatePct": 54.1,
-                "avgExcessVsBenchmarkPct": 1.94,
-                "expectancyPct": 0.42,
+                "count": 25623,
+                "avgReturnPct": 0.31,
+                "medianReturnPct": 0.79,
+                "winRatePct": 53.5,
+                "avgExcessVsBenchmarkPct": 1.91,
+                "expectancyPct": 0.31,
                 "payoffRatio": 0.93
               },
               "d60": {
-                "count": 2291,
-                "avgReturnPct": -2.48,
-                "medianReturnPct": -0.26,
-                "winRatePct": 49.5,
-                "avgExcessVsBenchmarkPct": 3.49,
-                "expectancyPct": -2.48,
-                "payoffRatio": 0.67
+                "count": 4886,
+                "avgReturnPct": -1.03,
+                "medianReturnPct": 0.97,
+                "winRatePct": 53.1,
+                "avgExcessVsBenchmarkPct": 3.77,
+                "expectancyPct": -1.03,
+                "payoffRatio": 0.74
               },
               "d120": {
                 "count": 0,
@@ -1044,8 +1044,8 @@
               }
             },
             "ic": {
-              "d20": 0.042,
-              "d60": 0.089,
+              "d20": 0.032,
+              "d60": 0.062,
               "d120": null
             }
           }
@@ -1215,25 +1215,25 @@
           },
           "neutral": {
             "A": {
-              "count": 138,
+              "count": 160,
               "horizons": {
                 "d20": {
-                  "count": 138,
-                  "avgReturnPct": 1.45,
-                  "medianReturnPct": 1.82,
-                  "winRatePct": 62.3,
-                  "avgExcessVsBenchmarkPct": 2.99,
-                  "expectancyPct": 1.45,
-                  "payoffRatio": 0.93
+                  "count": 160,
+                  "avgReturnPct": 0.67,
+                  "medianReturnPct": 0.73,
+                  "winRatePct": 55.6,
+                  "avgExcessVsBenchmarkPct": 2.35,
+                  "expectancyPct": 0.67,
+                  "payoffRatio": 0.97
                 },
                 "d60": {
-                  "count": 15,
-                  "avgReturnPct": 3.36,
-                  "medianReturnPct": 2.2,
-                  "winRatePct": 66.7,
-                  "avgExcessVsBenchmarkPct": 9.37,
-                  "expectancyPct": 3.36,
-                  "payoffRatio": 1.24
+                  "count": 34,
+                  "avgReturnPct": 4.93,
+                  "medianReturnPct": 2.41,
+                  "winRatePct": 58.8,
+                  "avgExcessVsBenchmarkPct": 9.71,
+                  "expectancyPct": 4.93,
+                  "payoffRatio": 2
                 },
                 "d120": {
                   "count": 0,
@@ -1247,25 +1247,25 @@
               }
             },
             "B": {
-              "count": 5330,
+              "count": 5959,
               "horizons": {
                 "d20": {
-                  "count": 5330,
-                  "avgReturnPct": 0.65,
-                  "medianReturnPct": 0.9,
-                  "winRatePct": 53.1,
-                  "avgExcessVsBenchmarkPct": 2.13,
-                  "expectancyPct": 0.65,
-                  "payoffRatio": 1.04
+                  "count": 5959,
+                  "avgReturnPct": 0.42,
+                  "medianReturnPct": 0.47,
+                  "winRatePct": 51.9,
+                  "avgExcessVsBenchmarkPct": 1.99,
+                  "expectancyPct": 0.42,
+                  "payoffRatio": 1.03
                 },
                 "d60": {
-                  "count": 554,
-                  "avgReturnPct": -2.33,
-                  "medianReturnPct": -0.64,
-                  "winRatePct": 47.8,
-                  "avgExcessVsBenchmarkPct": 3.64,
-                  "expectancyPct": -2.33,
-                  "payoffRatio": 0.7
+                  "count": 1174,
+                  "avgReturnPct": -1.2,
+                  "medianReturnPct": 0.34,
+                  "winRatePct": 51.1,
+                  "avgExcessVsBenchmarkPct": 3.6,
+                  "expectancyPct": -1.2,
+                  "payoffRatio": 0.76
                 },
                 "d120": {
                   "count": 0,
@@ -1279,25 +1279,25 @@
               }
             },
             "C": {
-              "count": 10634,
+              "count": 11872,
               "horizons": {
                 "d20": {
-                  "count": 10634,
-                  "avgReturnPct": 1.2,
-                  "medianReturnPct": 1.61,
-                  "winRatePct": 57.1,
-                  "avgExcessVsBenchmarkPct": 2.75,
-                  "expectancyPct": 1.2,
-                  "payoffRatio": 1.01
+                  "count": 11872,
+                  "avgReturnPct": 1,
+                  "medianReturnPct": 1.33,
+                  "winRatePct": 56.4,
+                  "avgExcessVsBenchmarkPct": 2.64,
+                  "expectancyPct": 1,
+                  "payoffRatio": 0.99
                 },
                 "d60": {
-                  "count": 1042,
-                  "avgReturnPct": -1.17,
-                  "medianReturnPct": 1.32,
-                  "winRatePct": 53.5,
-                  "avgExcessVsBenchmarkPct": 4.8,
-                  "expectancyPct": -1.17,
-                  "payoffRatio": 0.71
+                  "count": 2233,
+                  "avgReturnPct": 0.11,
+                  "medianReturnPct": 2.39,
+                  "winRatePct": 56.7,
+                  "avgExcessVsBenchmarkPct": 4.9,
+                  "expectancyPct": 0.11,
+                  "payoffRatio": 0.78
                 },
                 "d120": {
                   "count": 0,
@@ -1311,25 +1311,25 @@
               }
             },
             "D": {
-              "count": 6237,
+              "count": 6849,
               "horizons": {
                 "d20": {
-                  "count": 6237,
-                  "avgReturnPct": -0.93,
-                  "medianReturnPct": 0.21,
-                  "winRatePct": 50.8,
-                  "avgExcessVsBenchmarkPct": 0.56,
-                  "expectancyPct": -0.93,
-                  "payoffRatio": 0.8
+                  "count": 6849,
+                  "avgReturnPct": -0.89,
+                  "medianReturnPct": 0.14,
+                  "winRatePct": 50.5,
+                  "avgExcessVsBenchmarkPct": 0.68,
+                  "expectancyPct": -0.89,
+                  "payoffRatio": 0.82
                 },
                 "d60": {
-                  "count": 620,
-                  "avgReturnPct": -4.47,
-                  "medianReturnPct": -1.67,
-                  "winRatePct": 44.7,
-                  "avgExcessVsBenchmarkPct": 1.51,
-                  "expectancyPct": -4.47,
-                  "payoffRatio": 0.61
+                  "count": 1319,
+                  "avgReturnPct": -2.66,
+                  "medianReturnPct": -0.3,
+                  "winRatePct": 49.3,
+                  "avgExcessVsBenchmarkPct": 2.15,
+                  "expectancyPct": -2.66,
+                  "payoffRatio": 0.69
                 },
                 "d120": {
                   "count": 0,
@@ -1343,25 +1343,25 @@
               }
             },
             "E": {
-              "count": 694,
+              "count": 783,
               "horizons": {
                 "d20": {
-                  "count": 694,
-                  "avgReturnPct": -1.33,
-                  "medianReturnPct": -1.39,
-                  "winRatePct": 45.1,
-                  "avgExcessVsBenchmarkPct": 0.37,
-                  "expectancyPct": -1.33,
-                  "payoffRatio": 0.95
+                  "count": 783,
+                  "avgReturnPct": -0.72,
+                  "medianReturnPct": -1,
+                  "winRatePct": 46.7,
+                  "avgExcessVsBenchmarkPct": 1.04,
+                  "expectancyPct": -0.72,
+                  "payoffRatio": 1
                 },
                 "d60": {
-                  "count": 60,
-                  "avgReturnPct": -7.6,
-                  "medianReturnPct": -8.72,
-                  "winRatePct": 43.3,
-                  "avgExcessVsBenchmarkPct": -1.61,
-                  "expectancyPct": -7.6,
-                  "payoffRatio": 0.45
+                  "count": 126,
+                  "avgReturnPct": -4.08,
+                  "medianReturnPct": -3.59,
+                  "winRatePct": 46,
+                  "avgExcessVsBenchmarkPct": 0.68,
+                  "expectancyPct": -4.08,
+                  "payoffRatio": 0.69
                 },
                 "d120": {
                   "count": 0,
@@ -1385,25 +1385,25 @@
             "favorable"
           ],
           "allRegimes": {
-            "count": 5665,
+            "count": 6316,
             "horizons": {
               "d20": {
-                "count": 5665,
-                "avgReturnPct": 0.66,
-                "medianReturnPct": 0.88,
-                "winRatePct": 53.2,
-                "avgExcessVsBenchmarkPct": 2.09,
-                "expectancyPct": 0.66,
-                "payoffRatio": 1.04
+                "count": 6316,
+                "avgReturnPct": 0.42,
+                "medianReturnPct": 0.47,
+                "winRatePct": 51.9,
+                "avgExcessVsBenchmarkPct": 1.95,
+                "expectancyPct": 0.42,
+                "payoffRatio": 1.03
               },
               "d60": {
-                "count": 766,
-                "avgReturnPct": -2.85,
-                "medianReturnPct": -1.44,
-                "winRatePct": 46.3,
-                "avgExcessVsBenchmarkPct": 1.83,
-                "expectancyPct": -2.85,
-                "payoffRatio": 0.67
+                "count": 1405,
+                "avgReturnPct": -1.56,
+                "medianReturnPct": -0.06,
+                "winRatePct": 49.8,
+                "avgExcessVsBenchmarkPct": 2.71,
+                "expectancyPct": -1.56,
+                "payoffRatio": 0.75
               },
               "d120": {
                 "count": 0,
@@ -1449,25 +1449,25 @@
             }
           },
           "unfavorableOnly": {
-            "count": 5665,
+            "count": 6316,
             "horizons": {
               "d20": {
-                "count": 5665,
-                "avgReturnPct": 0.66,
-                "medianReturnPct": 0.88,
-                "winRatePct": 53.2,
-                "avgExcessVsBenchmarkPct": 2.09,
-                "expectancyPct": 0.66,
-                "payoffRatio": 1.04
+                "count": 6316,
+                "avgReturnPct": 0.42,
+                "medianReturnPct": 0.47,
+                "winRatePct": 51.9,
+                "avgExcessVsBenchmarkPct": 1.95,
+                "expectancyPct": 0.42,
+                "payoffRatio": 1.03
               },
               "d60": {
-                "count": 766,
-                "avgReturnPct": -2.85,
-                "medianReturnPct": -1.44,
-                "winRatePct": 46.3,
-                "avgExcessVsBenchmarkPct": 1.83,
-                "expectancyPct": -2.85,
-                "payoffRatio": 0.67
+                "count": 1405,
+                "avgReturnPct": -1.56,
+                "medianReturnPct": -0.06,
+                "winRatePct": 49.8,
+                "avgExcessVsBenchmarkPct": 2.71,
+                "expectancyPct": -1.56,
+                "payoffRatio": 0.75
               },
               "d120": {
                 "count": 0,
@@ -1488,16 +1488,16 @@
           }
         },
         "verdicts": [
-          "국면별 표본이 부족합니다(우호 0건 / 비우호 5665건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
+          "국면별 표본이 부족합니다(우호 0건 / 비우호 6316건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
         ]
       },
       "verdicts": [
         "axisModel 을 선언하지 않은 실행입니다. 이 결과가 어떤 축 집합 위에서 나온 것인지 기록되지 않았으므로 다른 실행과 비교하지 마세요 (SB-1.0).",
         "표본 부족: d120 0건 (최소 30건, 권장 100건). 이 구간의 IC·등급 성과는 판단 근거가 되지 않습니다.",
-        "후보 23778건 중 23760건이 표본이고 18건을 제외했습니다 (INSUFFICIENT_COVERAGE 18). 폐지 여부와 PIT 는 이 백테스터가 재지 못합니다 — population.unmeasuredReasons 참조.",
-        "평균 IC 0.035: 예측력이 약합니다. 가중치 재조정 또는 지표 교체를 검토하세요.",
+        "후보 26373건 중 26350건이 표본이고 23건을 제외했습니다 (INSUFFICIENT_COVERAGE 23). 폐지 여부와 PIT 는 이 백테스터가 재지 못합니다 — population.unmeasuredReasons 참조.",
+        "평균 IC 0.031: 예측력이 약합니다. 가중치 재조정 또는 지표 교체를 검토하세요.",
         "등급 단조성 불충족: 등급이 성과 순서를 예측하지 못합니다. categoryWeights 튜닝이 필요합니다.",
-        "국면별 표본이 부족합니다(우호 0건 / 비우호 5665건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
+        "국면별 표본이 부족합니다(우호 0건 / 비우호 6316건). 각 30건 이상 쌓이기 전 결과는 참고용으로만 보세요."
       ]
     }
   }
