@@ -1,0 +1,21 @@
+{
+ "headline": "테슬라−스페이스X 합병 협상 결렬 보도와 엔비디아 10-Q 지연 우려로 반도체가 SOX −3.96%로 밀리며 나스닥 −1.49%, S&P −1.02%.",
+ "causes": [
+  {"title": "테슬라−스페이스X 합병 협상 종료", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-08T04:34", "source": "WSJ", "text": "합병 협상 종료, 테슬라 주가 하락", "url": ""}],
+   "reaction": "테슬라 −10.36%, 임의소비재 ETF −2.18%",
+   "counter": "메타 +3.98%·MSFT +1.90%는 상승, 지수 전체 설명 못 함. 1차 출처 미확인"},
+  {"title": "엔비디아 10-Q 지연 우려·반도체 약세", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-08T04:43", "source": "Yahoo Finance", "text": "엔비디아 반도체 하락 주도, 마이크론 하향", "url": ""}],
+   "reaction": "엔비디아 −5.72%, 브로드컴 −2.19%, SOX −3.96%",
+   "counter": "지연 보도는 12-04에 이미 나옴 — 당일 신규 사건 확인 못 함"},
+  {"title": "AI 성장 우려·연준 경계", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-08T06:00", "source": "Yahoo Finance", "text": "AI 성장 우려로 월가 하락", "url": ""}],
+   "reaction": "VIX +7.34%, 러셀 2000 −1.72%",
+   "counter": "10년물 −1.8bp, 통신 ETF +1.74%"}
+ ],
+ "afterClose": [],
+ "events": [{"timeKST": "2026-12-08", "text": "오토존·케이시스·룰루레몬·시높시스 실적 발표"}],
+ "watch": ["엔비디아 10-Q 제출 여부(12-09 기한 관측)", "반도체 약세가 이어지는지", "테슬라 낙폭 후 흐름"],
+ "researchNotes": []
+}
