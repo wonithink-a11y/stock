@@ -1,0 +1,1283 @@
+{
+ "market": "us",
+ "generatedAtKST": "2026-12-09T07:06:45+09:00",
+ "expectedSession": "2026-12-08",
+ "sessionOpen": true,
+ "regularSessionEnded": true,
+ "backfill": false,
+ "series": [
+  {
+   "sym": "^GSPC",
+   "name": "S&P 500",
+   "group": "지수",
+   "kind": "regular",
+   "close": 7257.08,
+   "prevClose": 7222.54,
+   "chgPct": 0.48,
+   "chg5dPct": -1.99,
+   "chg20dPct": -3.88,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:27+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "^IXIC",
+   "name": "NASDAQ",
+   "group": "지수",
+   "kind": "regular",
+   "close": 24026.105,
+   "prevClose": 23826.0391,
+   "chgPct": 0.84,
+   "chg5dPct": -3.12,
+   "chg20dPct": -4.86,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T07:06+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "^DJI",
+   "name": "다우",
+   "group": "지수",
+   "kind": "regular",
+   "close": 50738.8,
+   "prevClose": 50420.6094,
+   "chgPct": 0.63,
+   "chg5dPct": -0.39,
+   "chg20dPct": -3.15,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:30+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "^RUT",
+   "name": "러셀 2000",
+   "group": "지수",
+   "kind": "regular",
+   "close": 2716.4946,
+   "prevClose": 2725.26,
+   "chgPct": -0.32,
+   "chg5dPct": -1.79,
+   "chg20dPct": -4.38,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:30+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "^SOX",
+   "name": "필라델피아 반도체",
+   "group": "지수",
+   "kind": "regular",
+   "close": 8933.823,
+   "prevClose": 8991.8496,
+   "chgPct": -0.65,
+   "chg5dPct": -9.61,
+   "chg20dPct": -10.96,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T07:06+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "SPY",
+   "name": "SPY(시총가중)",
+   "group": "시장폭",
+   "kind": "regular",
+   "close": 724.36,
+   "prevClose": 721.14,
+   "chgPct": 0.45,
+   "chg5dPct": -1.99,
+   "chg20dPct": -3.76,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "RSP",
+   "name": "RSP(동일가중)",
+   "group": "시장폭",
+   "kind": "regular",
+   "close": 217.78,
+   "prevClose": 217.78,
+   "chgPct": 0.0,
+   "chg5dPct": -0.37,
+   "chg20dPct": -1.43,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLK",
+   "name": "기술",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 159.55,
+   "prevClose": 157.23,
+   "chgPct": 1.48,
+   "chg5dPct": -3.62,
+   "chg20dPct": -6.63,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLC",
+   "name": "커뮤니케이션",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 111.77,
+   "prevClose": 109.91,
+   "chgPct": 1.69,
+   "chg5dPct": 0.79,
+   "chg20dPct": 4.11,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLY",
+   "name": "임의소비재",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 117.19,
+   "prevClose": 117.33,
+   "chgPct": -0.12,
+   "chg5dPct": -3.48,
+   "chg20dPct": -3.16,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLF",
+   "name": "금융",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 56.37,
+   "prevClose": 56.25,
+   "chgPct": 0.21,
+   "chg5dPct": -0.83,
+   "chg20dPct": -2.79,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLV",
+   "name": "헬스케어",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 185.1,
+   "prevClose": 185.34,
+   "chgPct": -0.13,
+   "chg5dPct": 2.38,
+   "chg20dPct": -1.72,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLI",
+   "name": "산업재",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 166.77,
+   "prevClose": 166.91,
+   "chgPct": -0.08,
+   "chg5dPct": -1.91,
+   "chg20dPct": -1.26,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLE",
+   "name": "에너지",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 62.66,
+   "prevClose": 62.49,
+   "chgPct": 0.27,
+   "chg5dPct": -0.68,
+   "chg20dPct": 1.16,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLP",
+   "name": "필수소비재",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 91.98,
+   "prevClose": 92.45,
+   "chgPct": -0.51,
+   "chg5dPct": 1.61,
+   "chg20dPct": 1.2,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLU",
+   "name": "유틸리티",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 43.72,
+   "prevClose": 44.16,
+   "chgPct": -1.0,
+   "chg5dPct": -0.39,
+   "chg20dPct": -0.16,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLB",
+   "name": "소재",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 51.13,
+   "prevClose": 51.72,
+   "chgPct": -1.14,
+   "chg5dPct": -1.1,
+   "chg20dPct": -3.42,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "XLRE",
+   "name": "부동산",
+   "group": "섹터",
+   "kind": "regular",
+   "close": 44.07,
+   "prevClose": 44.19,
+   "chgPct": -0.27,
+   "chg5dPct": 1.17,
+   "chg20dPct": -1.28,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "EWY",
+   "name": "EWY(미국 상장 한국 ETF)",
+   "group": "한국연결",
+   "kind": "regular",
+   "close": 146.53,
+   "prevClose": 144.15,
+   "chgPct": 1.65,
+   "chg5dPct": -1.68,
+   "chg20dPct": 3.12,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:00+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "^VIX",
+   "name": "VIX",
+   "group": "위험",
+   "kind": "regular",
+   "close": 21.83,
+   "prevClose": 23.26,
+   "chgPct": -6.15,
+   "chg5dPct": 13.34,
+   "chg20dPct": 12.18,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:15+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "^TNX",
+   "name": "미국 10년물 금리(%)",
+   "group": "금리",
+   "kind": "regular",
+   "close": 5.004,
+   "prevClose": 5.004,
+   "chgPct": -0.0,
+   "chg5dPct": -0.99,
+   "chg20dPct": 2.88,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T04:59+09:00",
+   "source": "Yahoo chart",
+   "chgBp": -0.0,
+   "fresh": true
+  },
+  {
+   "sym": "DX-Y.NYB",
+   "name": "달러인덱스",
+   "group": "환율",
+   "kind": "around",
+   "close": 104.738,
+   "prevClose": 104.64,
+   "chgPct": 0.09,
+   "chg5dPct": 0.02,
+   "chg20dPct": 3.04,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:56+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "KRW=X",
+   "name": "원/달러",
+   "group": "환율",
+   "kind": "around",
+   "close": 1318.13,
+   "prevClose": 1315.91,
+   "chgPct": 0.17,
+   "chg5dPct": -0.44,
+   "chg20dPct": -1.91,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T07:06+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "CL=F",
+   "name": "WTI",
+   "group": "원자재",
+   "kind": "around",
+   "close": 82.29,
+   "prevClose": 81.59,
+   "chgPct": 0.86,
+   "chg5dPct": -4.77,
+   "chg20dPct": -5.25,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:56+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "GC=F",
+   "name": "금",
+   "group": "원자재",
+   "kind": "around",
+   "close": 3783.5,
+   "prevClose": 3784.8,
+   "chgPct": -0.03,
+   "chg5dPct": 4.29,
+   "chg20dPct": -8.04,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:56+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "BTC-USD",
+   "name": "비트코인",
+   "group": "크립토",
+   "kind": "around",
+   "close": 47280.34,
+   "prevClose": 47403.4336,
+   "chgPct": -0.26,
+   "chg5dPct": -10.39,
+   "chg20dPct": -24.94,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T07:06+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "ES=F",
+   "name": "S&P500 선물",
+   "group": "미국선물",
+   "kind": "around",
+   "close": 7251.5,
+   "prevClose": 7231.25,
+   "chgPct": 0.28,
+   "chg5dPct": -2.21,
+   "chg20dPct": -4.26,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:56+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  },
+  {
+   "sym": "NQ=F",
+   "name": "나스닥100 선물",
+   "group": "미국선물",
+   "kind": "around",
+   "close": 26678.0,
+   "prevClose": 26490.75,
+   "chgPct": 0.71,
+   "chg5dPct": -3.21,
+   "chg20dPct": -4.77,
+   "barDate": "2026-12-08",
+   "lastTradeKST": "2026-12-09T06:56+09:00",
+   "source": "Yahoo chart",
+   "fresh": true
+  }
+ ],
+ "missing": [],
+ "repoData": [
+  {
+   "file": "docs/data/market-movers.json",
+   "asOf": "20261207"
+  },
+  {
+   "file": "docs/data/market_flows.json",
+   "updatedAt": "2026-12-08T21:27:42.962267Z",
+   "ageHours": 0.7
+  },
+  {
+   "file": "docs/data/sector-strength.json",
+   "asOf": "20261208",
+   "updatedAt": "2026-12-09T05:31:05+09:00",
+   "ageHours": 1.6
+  },
+  {
+   "file": "docs/data/disclosures.json",
+   "updatedAt": "2026-12-08T21:20:13.036Z",
+   "ageHours": 0.8
+  },
+  {
+   "file": "docs/data/news.json",
+   "updatedAt": "2026-12-08T08:52:58.800Z",
+   "ageHours": 13.2
+  },
+  {
+   "file": "docs/data/events.json",
+   "asOf": "2026-12-08",
+   "generatedAtKST": "2026-12-08T15:46:18+09:00",
+   "ageHours": 15.3
+  },
+  {
+   "file": "docs/data/stock-events.json",
+   "updatedAt": "2026-12-08T09:02:15+09:00",
+   "ageHours": 22.1
+  }
+ ],
+ "us2y": {
+  "series": "Treasury BC_2YEAR",
+  "date": "2026-12-08",
+  "value": 4.83,
+  "chgBp": 4.0,
+  "fresh": true,
+  "source": "미 재무부 Daily Treasury Par Yield Curve(발표가 리포트 시각보다 늦으면 전날 값 — date·fresh 확인)"
+ },
+ "soxZ": {
+  "date": "2026-12-08",
+  "z": -0.19,
+  "note": "연구 메모 'SOX z ≥ 1' 조건 판정용. 미국 휴장이 끼면 연구는 여러 날 누적이라 근사다."
+ },
+ "earningsToday": [
+  "AZO",
+  "CASY",
+  "LULU",
+  "SNPS"
+ ],
+ "afterHours": [
+  {
+   "sym": "NVDA",
+   "regularClose": 129.86,
+   "regularChgPct": -0.77,
+   "ahLast": 130.3363,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": 0.37
+  },
+  {
+   "sym": "AAPL",
+   "regularClose": 354.05,
+   "regularChgPct": 1.31,
+   "ahLast": 353.09,
+   "ahTimeET": "2026-12-08T17:05-05:00",
+   "ahChgPct": -0.27
+  },
+  {
+   "sym": "MSFT",
+   "regularClose": 476.88,
+   "regularChgPct": 3.99,
+   "ahLast": 476.88,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": 0.0
+  },
+  {
+   "sym": "AMZN",
+   "regularClose": 259.43,
+   "regularChgPct": 1.63,
+   "ahLast": 258.8714,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": -0.22
+  },
+  {
+   "sym": "GOOGL",
+   "regularClose": 284.55,
+   "regularChgPct": -1.11,
+   "ahLast": 284.4,
+   "ahTimeET": "2026-12-08T17:03-05:00",
+   "ahChgPct": -0.05
+  },
+  {
+   "sym": "META",
+   "regularClose": 660.62,
+   "regularChgPct": 1.54,
+   "ahLast": 657.66,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": -0.45
+  },
+  {
+   "sym": "AVGO",
+   "regularClose": 312.04,
+   "regularChgPct": 0.59,
+   "ahLast": 312.2429,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": 0.07
+  },
+  {
+   "sym": "TSLA",
+   "regularClose": 364.7,
+   "regularChgPct": -0.93,
+   "ahLast": 363.0001,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": -0.47
+  },
+  {
+   "sym": "AZO",
+   "regularClose": 3018.95,
+   "regularChgPct": -6.74,
+   "ahLast": 3040.48,
+   "ahTimeET": "2026-12-08T16:33-05:00",
+   "ahChgPct": 0.71
+  },
+  {
+   "sym": "CASY",
+   "regularClose": 720.5,
+   "regularChgPct": 0.27,
+   "ahLast": 715.0,
+   "ahTimeET": "2026-12-08T17:04-05:00",
+   "ahChgPct": -0.76
+  },
+  {
+   "sym": "LULU",
+   "regularClose": 96.12,
+   "regularChgPct": -0.79,
+   "ahLast": 90.6,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": -5.74
+  },
+  {
+   "sym": "SNPS",
+   "regularClose": 419.81,
+   "regularChgPct": 4.98,
+   "ahLast": 447.0825,
+   "ahTimeET": "2026-12-08T17:06-05:00",
+   "ahChgPct": 6.5
+  }
+ ],
+ "news": {
+  "window": [
+   "2026-12-08T14:00+09:00",
+   "2026-12-09T07:00+09:00"
+  ],
+  "closeKST": "2026-12-09T06:00+09:00",
+  "source": "Google News RSS(제목만 — 본문 확인 전엔 '언론 해석')",
+  "items": [
+   {
+    "pubKST": "2026-12-08T23:21+09:00",
+    "title": "S&P 500 Today: What Investors Need to Know Before the Stock Market Opens - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOZkJFMWFPblM5WXM2QXRIenZrRHdqbkxEdkNydUh6RnV5akZOVm9ScEhfalZOS1ZpZlVlRkkxOFR2VV94VTdfc1B1d2c1Z3FiM0N4TkdMVjNYT19fc3dqRmtZNkl0MkJvRjNqV1oxZHhfY21uRGU5UldJXzY0U2dydVFVXzlTcllCek5VTFROc0tKQkNHclE?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:21+09:00",
+    "title": "S&P 500 Today: What Investors Need to Know Before the Stock Market Opens - 24/7 Wall St.",
+    "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPWm1kTVc3clRXdTI1VXFzWkVmR0hUZ0dPekhOM3dqRkxwUzJDRDdTZ1M1OE9ickRCeUlaRXVDcUtUQU1BdFM4Q2lmRkJ0UDRZcU5sWXV5WjNVSlBzbl9SV2E2MDZlNE5rYmRRNW1Xd2JBelhUZXVZTTR0ckVwUGxJLVR6WEUtdkFQU1ZoOWdlX1RDczlubHZxNzJGeE90Wjhka1VQeEc2NHprMkEyQmJDdzNZTVpQUmc?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:29+09:00",
+    "title": "A Busy Pre-Market: Productivity, Trade Deficit, Small-Biz & More - TradingView",
+    "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPVDA5M2g5cU50N3F2a0hvYktTY0ZXZEVxV3hjSjEybHNKcXNqdnBRMlpYSmRsTkVVU3p0WnFXM1ZBY1ZlV0Y4WmR1a1o1QzdFbUFtQ3AwMVdFTEtYOE0xUm8yREpHZzlZUnl0VkcybS16MFdMNmNJUG1aM19RejRySC13OWtUUDhFMHZqcWRJRHhBUnFVSVBxS2ZQdGcxbGlnVlFOaS1aSkpIUmd6UHBUTnNsVjR3dw?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:30+09:00",
+    "title": "Why is Avantor stock sliding today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQMGVYS1Rrc3NFaUgtZ0ExOTl1cFJLRVZXa0hVVXBJd1hNbFFWc2w5M3JDY3dGaTFFQ1RlZDlBd2NneHZRbUY4aEt0OV9uN3RXb0V6UGdiZkU0V3BLMVFPZGhlRlhvem1UaUZOYTdDMVpsSmpBT1gzUlVfUHBQcFVlSWZJajdhZUdkdFhDb19CNW55WlIxSFNkOXhLMmQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:30+09:00",
+    "title": "US Stock Futures Rise as Chip and AI Shares Rebound, NVIDIA (NASDAQ:NVDA) Gains Ahead of Fed Decision - kalkine.com",
+    "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNc0dweEp3RFpvMTBDS2pjTmhoZE9DMl9RcG1jVURQaklHRDV5YVo3clpJM3gxcTBONmltNDFEMVMtV2djS2twb29OUnRkdTNrOU5aakJteXFaQV9LNTM5S0o0VE15dmpDV3hiUDVzUWJKTTdFY191MTN6S2lKR19TNndhZzN1Snkxalg1OHZ4dXBCUzRXdFNlQmdGUk13X1J6UjhYTXBJSkxSNzJ1TFRGbjlKbk5GSVFzNlh3dWJmWGRUSGMwVzI4REVTOU9iX2NX?oc=5",
+    "query": "stock futures",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:33+09:00",
+    "title": "Looking for $5000 in Passive Income Paid Monthly? Invest $25,000 in These 4 Stocks - 24/7 Wall St.",
+    "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNZHVYZWJFV2lZVUJuTDBjcmJrWHBodi1HSE1jdVdqRUFLODdqRHZjWS1Cci14SGFhNzlWYUR3b1k2aHJyaHNLTkNpSmV0Tmo3SUYwMllxN1EwdGQ5RTJFejI1VFJpUW80dmZKa2VONGV3N2puTTlxSklPN2FRbm9ZNTd1Z1E5TnV0c3NTdG5WdkxjQU1waWVZdTJvOGhSLXNXM2Y0T21QOExVbFhFSzdkdmo3QzBtVC1EVkRTNXk3OA?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:34+09:00",
+    "title": "‘A Potential Inflection,’ Says Top Analyst on GameStop Stock Ahead of Today’s Earnings - TipRanks",
+    "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNdHpLLWtGMlVuckdrNmowODNQWXhOWG1BQlVZZ3RDbzNocUJUNEtJbmt2MGJsZ0w0bG84aHFtRHhtZlN6VTNpN3VPemVzQmY5MlFTeFZrTXZ0WXowU0FDam0zVEhzZmNDYUdCVWJ4SUduSkdidV9JeDBGaThDeVpVTmVKUERBVm9fVFBfT2xrOUU3WGZXcEVzbWtwbUlQd010dE9hblFQNUFGSjRBZnJMb05YZjJzMVRKdlZZbQ?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:38+09:00",
+    "title": "US Stock Market Today: S&P, Dow Edge Higher; Nasdaq In Green As Chip Stocks Recover - NDTV Profit",
+    "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOZi04WjI3cmFxMDRQbms5ZkxWVDRmeHBHaHFkazJObVR0QzFpbVo1N29hc3FSNTJ1N04tN2RHNTZ0MDVwanZIM2xzZHoxMUhDSG5MVGowM1NDZm1wdTJsZVdSMnZXT081YnlkbXA3WHo2eW9mbGZDTUl5SnJ6VndfU1FsbU96SmxyUG41cUZrRzA5MVRXelVXU040SDFnaDdldUVRVWpjNVJsOFkxa2tqVzhJM3Y3T2hCYzRNNlc5N2gtUdIBygFBVV95cUxNbnR3STVmd25NaVduNk5ScGVNTjRHQmtjeFJyWGE5aHM3dlhNck5JdXZnTi1RSlhaWGw2dklLZks2Y3JOUHV3VE5BdndCYzFXbEpxWUI0N0M4a1YtUmdBeFJMYU10T0p4RS13czk2QjA3SjBXNzVBcGZLWjYwMEIzRkdubGlOLUxINDlXRjdjdU1WSEFmTG1NZ2hVcW5MRURSeTFsdGY0WW4xSVgwVC1QaTdhQUF1QWc3MVJYbVZRa2UtZk9ENjBGbUVB?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:44+09:00",
+    "title": "US yields muted as Fed, inflation data awaited - Malaya Business Insight",
+    "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPc09JNDdFZ0VwVVpCam9SNVBUSlYwMldleHB0QmkzOEQ1cDhiV09SV1FFUElFcTMyMkdwdzBzMTJuZzBRQWVyYUt4aDM4THM0SDBMZFp5VjMwWU42a2taQ0tUOXlYT2oxS280OERncFl3UWtMMVd5dVVPaF9Oc2lyamtuZTk4Z3c3MHIyUQ?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:44+09:00",
+    "title": "This AI Chip Stock Just Laid Out a Path to 8X EPS Growth. Is It a Buy? - The Globe and Mail",
+    "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxNSnhxSVRGNlZ3dzlHVlVydkVLTmRLQUhuWnRZN2MxVmdERmU1OGdnRVlTb2RVcjF4T3ZJcEZhSDhRN3ZIRkVrblRLd0tYeEh1OGJpZzZmOFIwLWRtZGVsUHByOGJOeWVyZkE3dzRtMFNZMVZXU2t0ZWp3NDk4bnl6d2wtMVVMZXllajAyR3hSNlRldkRMOGlQbHBNZmQ0NXRWSURHLWt5N2lSdkVSU2tzcVNaZ3FJX3pTbGNkYVB0VUlOWnVxS3F5aExHc3U1NVZZNDN2TmNpV19nZXlLc0x0QUF3NHF3VDhW?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:50+09:00",
+    "title": "Why is Microsoft stock rallying today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNWU03WTZSWXUtNjRrSmpsUjhwak1qWVg1aVZYYW9ELS11ZmF4VVZBdDc1ak4teWhqaHNSMlBIZDNUUDgwMTlRM2VUSXpqX2dNM05sOEVNdEpwUEtUNGZYZjRfT2JzMEltZENKUFNBT3RzYk9hMi1jSDcxVEI4ejFvMGpEXzdiWVFEZnY4Rkw4TzNsSklHSWRHSU5uWWVoM1RS?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:53+09:00",
+    "title": "GameStop (GME) Stock Hits Earnings Day With a $100 Million eBay Auction Looming - Blockonomi",
+    "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNSjA3NGo2WFlFTV9FMUdvbjlFZ0hRUjRvRElIYWNFV2Y2TkhaMk5QbngwdHJ6OWVjRkRtRlluZzlnZFRzRENwRHU0R0FhTUxKOU40bnFsY3otd1JBNFZCdTNmVDRTQTZDSDA2dGxBZkxhMTJha0RWYlVjOWpoQllacTB5UjFfVTd4eFdQc3Z1eDYzZUE3YUNxZWhwakljY2t6N0E?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:58+09:00",
+    "title": "Why is Cisco Systems stock rallying today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQdU9WTHZyenF3OWlka0xkLWVtR3dWMEV1UFM3bTM4WU90ZXNMZ1M1MDRHNDVQQVlYT0VncGNsalZtZG9fc0tXdmpTUmp1VjhlOHNGS0RBUkN5bmlDSS0xeHF5WlpNd3djSXhjek5kWkM3OVoxT251d3BqbmsxVEhrM3o0SzRERjloYjBFZTNlbzRScktlTE54eHNrX2xsNzVQeW5MaFBB?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-08T23:58+09:00",
+    "title": "Why is Moderna stock declining today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPTmtWdHFfSUt4aVZDdTE5aDZ4UVlEWHZqSEo4ZXRrcHBadHQ2Z0lQYmhlN0djdElWeUNJTk5MMWNkMmdxamVQdlFydHNCYUluMzVucG92ZGtBUXVQTm1tVnl4b1lTUXJLbDlFT3JZWWFpNWJsVENMSzVxWEtPRnhNM2dnbDhTYmhmRmJ3SUZONnZval93WDZlWUlKQnA2alE?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:02+09:00",
+    "title": "S&P 500 Futures Edge Higher as AI Stocks Recover Ahead of Fed Meeting - PrimeXBT",
+    "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQeV9NOUMtLWhJMWduaUtEakYwRkZyV2dkVWF4WEUyVHNBMW5IR0IyY0REM3l2X2NFc1dUVlM5UlFXVHVVV3ZvSkh2QVpQOFpQWHN2WnlPc0tsc1FxNEdzVFJEa3hhQzN4X0NtMmM0dExQT0ZrTGFOTmNtVE9qUjFOa0xGbksxRklNTmNYRUlxWkY0c1M3bTVDcTFxVQ?oc=5",
+    "query": "stock futures",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:05+09:00",
+    "title": "Dear Microsoft Stock Fans, Mark Your Calendars for December 8 - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOamZEZV9kOUZubENicEhCdzRsbktnYXZWcGRWb1BvYS05WW5QWDk2UmRsTGs4S3lWT2J4bzlLOENidjYwMlNoTkFRVmR6ZG5wZ1BRakRkZVlrWEpUT3d3bTBuVXdsU3hWZGduMFJ3QzBMQ3hFQ0I2a2tjNlE4Z3BNT283SnVGV2hQLXRCSjlTYXhmb1RDV0pya0Ztaw?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:10+09:00",
+    "title": "Why Everyone Is Watching CMS Energy (CMS) Today - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxNaGsyRm9vTDVWYlVkWlF4cVRiLUgtVXhBOHlMaUpUR0JNVVJncVpCSW4yVHFucTlXeGlNN0gyRFlKZTJudjFfNzVHS2hWank4WHR5ejRqNkZnb1pxZk8xUUV3eVFyNTFFSTFLMEt2UzhHTE9TV19MRTJsYno2emJJV0hpeExTTXh1UHVtbW9jYzNPMFVGeE9rYVhLTTNRdw?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:12+09:00",
+    "title": "Stock Market Today: Dow, S&P 500, Nasdaq Futures Climb as Chip Stocks Claw Back Losses - InsuranceNewsNet",
+    "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQV2lab1FJaUdRSmFTaGFVTW1wc21Qd2lJU1lRN2lFRkwwTGhwdzlHYm9SSmFpRGc2UWh3M25Xbmx0WWNBeFA5dGttMWxnaHFKNndadWw0VU5ST0g2WHFTMXE5QnpwdHNzN2NWV21uYjE5T2FFVjhHd3FMWHl4LWZBTi1zNk92UUpmekx5QWtkdHNOa3MzY1dtQUZwWWJqcWFIRWFmT292RHlBaE5UeDJvZjNoalFvLVZRMy1yUw?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:13+09:00",
+    "title": "Stock Market Today: Dow Up 67 Points, S&P 500 Gains 0.20% as Tech Rebounds Ahead of Fed Decision - Around Prague",
+    "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNNDltY0c2TXRZalczaEQyV011NnJSeVVyN0ctNldfNjlIMjloUURmUEx6dl9vY1huT2ptdS0xZ1BsX0djU2JrSmZKa2pZU3R5b0hYeTVRbEpfSExLalU0UWNmY0c4VThnRGJrUW1sbE9QWDZxVm1kTWc4aHNvWE5COWxWaW1tRGpCd09zNk5MUy1oMjN5Z0V0cnNfM2FSNU9aUUNKb1VXaXJfckxUblUwUFRR?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:13+09:00",
+    "title": "Crypto SWOT: Higher Treasury yields could keep Bitcoin under pressure - Kitco",
+    "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNeVZvRTJ4dTV6SzFTS0J5MVVVZ2JERlNaMDNqNjZCaE5WLURmM29CbG1UT2lvVy0tWlpra3pEVzMxeWFheTRnRGlGMW1OOHh2SFYyYXJ2eEhTNnV6cm5hVUtxcUV0N3VXZWhFaVNKZnJycEVOTExVSV9Pc3dwY2lGUzRrSlpQU0dta2NQcWp6SVRZa3hkNkZyVlRCQzRNVmZWbUtRUjZWY0FSNm9fMmc?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:19+09:00",
+    "title": "Broadcom stock holds in bear territory near $310, with $300.86 the line before earnings - JournalArta",
+    "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOUElkRkxjaThPUVp3anBiVE83XzluMDJBNGpfeHpJSnBjdmRfN3pMOXNkdl9jVHp3S1BxNzF2V0FqM2xtMHRjWGo2NXVNeW9IYkUyMk5VQlVCeHFHX2JhcFZMY0V6SFVkaWV3NmZQLWdDeGxnMjd4RWFCcDJuaXRXcWxSaGYwc1ZCekxhLWRndmQtX1E4Vm1KY18xSkZTOWJlTDhlRTBfTUV5RnJjdnR4OVg5MEpzYTlPbnFvd1ZGZGo?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:25+09:00",
+    "title": "EUR/USD Holds Above 1.0850 as Falling U.S. Treasury Yields Provide Support; Markets Cautious Ahead of FOMC - BigGo Finance",
+    "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9PYi0wSWJDY2JtcE96dGtDYlB0RmhJemZCZXVWTkJGcDNkb2NMTjEzeXd2d1lxcUFaWElLUmR3TnFjYWJlb0EzbVhrbTB1aVplR3pFTVJPYV9KS1kwcThUZmV0MHRKSE5vMTFGZDJ6Mkh0QUhQc0E?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:30+09:00",
+    "title": "Why United Natural Foods Stock Popped Today - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPS0tWR196eDE3dzZIaWNDQldLRmVnUXRhR2MxbnUyM3Z0ZlVCTlpabDNVc3dCOFRrUDdLTXVRZ1NvZ3VLenFPTU90YU9vQ0Q5YjBGV3ZHSmpHNDJCVDFNak5JNFl3MEVoQUNSemoyS25fYXI1NkdLSUpUcDdJeUxlTG85Q3p6aDFoZjA4U3RtNA?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:42+09:00",
+    "title": "Stock Market Today: S&P 500 and Nasdaq Rise After Two-Day AI Stock Selloff - Coinpaper",
+    "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOeHRhTjV5VzludC1TZms3X3JDcHVNN3NlMFc0TnFwRkJhSGJPN2R5ZlBfUmRSNHBYMmhCTm1MZVo0dFZpSUZSV3hwLU9GZjFxSjdVQk1sczFIb0RYcVBNdThJTkVKOTBpSlB1MzdseHdZOXYxQVVmcmNjMGt3YUExTDE3emdTdnN6YWx2OUQzZE9QRkxmeWNwOEdNWGs5V2FXWXJEcERnNno?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:42+09:00",
+    "title": "With 22% Revenue Growth, Why Did Rambus (NASDAQ:RMBS) Buck Monday's Chip Selloff? - Kalkine",
+    "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPMnVlR2RyUDFHX3ZDRjJPVTlQWkxqdHNzR3pySmZpYXlzNVliS01tU01UVTNFemw0bm82QVliVXptWkliSjBnZTJtc0lmTENFcjBFOEh3MXdNdHdlRS1jS016dWFkVDFKb0xtcU9HZkxrUGhTcG0yQjVlUFVLTTB0bEhsamQtVS1PN2dWSFMxYkdWQWFUWnBlWUFXWEF5MjlWWVQ4bkt2OGM3QWx5MVNlbUt6dw?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:42+09:00",
+    "title": "Is MACOM Technology Solutions Holdings (NASDAQ:MTSI) Down 2.81% on Chips Despite 62.7% Growth? - Kalkine",
+    "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxObl9sX1VvbkN5Nnloa3RWUi1SNGVrX05nS3c4QUo1cl9kc1ZSUFNhSERrQmRtZ2NMOXNZZ0ZhOWx0Nmt2dV96ZF9yS01KbWtLd05zNDlWYzVyQ1R4elpmSVRwLThvN2lidTBtRGpLLXp4eFFoZTBFdDFUYWRIVDBnZlh4Nk5ITXFWVGFfZTQyWUwtbGF5R0dvS0xISXp6QlFzZVpXOVJnY2dBTVNUZDhWVk9PQTdmbmVmZXNQVWNwOS1RMlE?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:43+09:00",
+    "title": "Top 5 Specialty Chip Stocks Tested on Debt Trends and Sales Momentum: MACOM (NASDAQ:MTSI), Rambus (NASDAQ:RMBS), FormFactor (NASDAQ:FORM), Knowles (NYSE:KN) and Bel Fuse (NASDAQ:BELFA): Which Shows the Clearest Story? - Kalkine",
+    "link": "https://news.google.com/rss/articles/CBMi1gJBVV95cUxOYzdGekNkTU9NWTZYWXhyakN3UnJrVlRuZ2RnM1Z0YTQ5UGRCakNXRElhRTBCNktGY1ItaUxGcHFqT1JiR3ZLRDJuRm1ZSV96Wk1pWlRTY3M1SWNONnRLR25wUTR6bHFBRjljUTZRa2doUVBiN1Q4X1NiZEtPT0o5WVlfamVXUzFGdFdDWkxEVk5DYzhtQTRTU2ZaRTNpYzdmWUZ4OHMxRlZ2Vi1uaWpzM1pTZkZlRlJTWWZRWGxHbklvNjhUQkN3bG96TldrS1ZqSXBSdGlIdkt4dWN2SkZTZ1REbFlZd0RsUTQ0UTFGZ2xfUTh6ZWRBQ1ZPUVJVdGVuZU9mRFRnQThsaVlXczFMb0pjZzEteFcyUHpPc3dDZ0dRRV8tSE80RkQzS0FpdWxxTGxFaDczOEJITXpsWElRbXNEOWE3aERyLW9ISVpnR2ZxeGg0UHc?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:43+09:00",
+    "title": "Top 5 Memory Chip and Storage Stocks Cutting Debt: Seagate Technology (NASDAQ:STX), Rambus (NASDAQ:RMBS), Micron (NASDAQ:MU), Western Digital (NASDAQ:WDC) and Sandisk (NASDAQ:SNDK), Which Leads? - Kalkine",
+    "link": "https://news.google.com/rss/articles/CBMitwJBVV95cUxPWEU2ajI5eF9ZRHlhek0tbHpsdFZUVE1RV3BUdXRyTldKTDlyOFpUb3NGUXZJVUxGdlNNZnV0VW1MQkpYVXJzNHo3dnVyeWNwWEdZSmhZenNsUnMySzR0dUthb1JjRUlGQTY1Uy1ORC1EQlN0QlBPYzFhNXYydFhtTkxPZGo1VWZaczJDVE5KSUJ4SmxsWmVMNTVEbGJpWXJGbnFZN1RjU1M2cG5lejZPMllndWg0WWY4RUJWQ1p1Y20tQzR5N2tQVlktcFptS3dqSHRmY0lteldlcHIxc1dEZkRHYm1mcWpNUlU5V2hQaXlDbm1xMnlvUE16em45Q3JFVWM0Tnd4MlA4MnVUZnhTTDFMa2JpQ1RpTi02ZnNJZ2MwSDV6QUNETmtURzBUekhSYXFoSHFOUQ?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:47+09:00",
+    "title": "Super Micro Stock Slides After Nvidia Reveals It Blocked Deals - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPNzlIM05hbFl0dXZiWkNCbWlFQ2pkM0w4bThwVUNzS0lYSHhzclJsV2dGLS1QWlJDdjYxTk93LWhWeDFfS3lBLXhrMUVNS2hsLW15SHBzcEE1eE96SWh5N2hwU3ROREJjVnZGN2MxVkJQYmVJcHNmOEFGUEc2RVZuSDYyUVRDcXhnUmFqOGt2bmd0WWE1WWhFeWt6Sy0?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T00:53+09:00",
+    "title": "S&P 500 (^GSPC) charts, data and news - Yahoo Finance UK",
+    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5zUXRoQTV5QjZCMVpNN0h3cHVnamhMR2tFN09nVjhvX0JEQUhSdnFyUmhScWp1N2xOejF2SzFOYkI1a1JDejl2SEJZWHdGUXFtZVVaNG9n?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:03+09:00",
+    "title": "Bitcoin slips below $57,000 as 10-year Treasury yield tops 5% - IndexBox",
+    "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQbDJNbUQ1cmUtZERMQm94ekh2NEltckVnTWtnSzdlM3JQZnhpTUw1TmVTVmhyRUlYd1VvYmVQR2piemxnVS1qc0dOSkQ2M0VNTUtxMm80ZElWRXlNbkNqVzNGSGp2VDA3U2FhbEV1OF9GQ3FiQmh2blhFeUpZdTZyanVqVDU2LUFtd1JiSnE0aw?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:06+09:00",
+    "title": "The Zacks Analyst Blog Highlights CrowdStrike, Total Energies and RTX - The Globe and Mail",
+    "link": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxQOV8xSEw5VlpXcDY5RkZMZWFwOXRzbjJFeGREZE4tS2N0RWxtT3lTTGI3TGtEdUxIQUc0eHNVcXJJdVBuNjVsMFNJNlh0ZFI5al9TR0s1dzdTdlVRZUdCd0F6SFNlSTJMVmJON1lkVmdMdEh5NTRKNEx5YjZhaTFFZ0V2R3lNc1dJVkdJVDNDTHFmNjdfWkF3RVZRNWYzWGI5QVY5SzN5cWotRmh0aXBmVTB5Mm9CalQ4VVd4anZaLWRmT3BNQi1rQmxDbk8tdGVsaTMwZkZCLW1mUnBZeC1IZWJwNloxTE0?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:16+09:00",
+    "title": "$1,000 in Taiwan Semiconductor 10 Years Ago Is Worth $12,444 Today. $1,000 in the S&P 500? Just $3,324 - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOZGIycnF0M3B3ai1QODhBMmZiQmxoelZLdlZzV2s0Uk9MZ21YdjBDZExxWUVsN1BtV3l2NXhWdVVwZlZVd2pSSjMxakdJQkxVS09TNDJ5bjNFdkRxXzl6ZTEtNXlDbjZzZHdHVE1HbjAyY1k4YTNIN3hVdHg2QWw5UEFtOUdXbl85M0pIWV9CTklBdzVkZjJoeWF3?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:17+09:00",
+    "title": "Amazon.com, Inc. (AMZN) Stock Price, News, Quote & History - Yahoo! Finance Canada",
+    "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE52VmlnWW8wU2RIQTdZRHNkNlhzSXhpMHUwd29BNmZIV0x2R0pUYkN3SjhldXZIeW5xQTh6UkxienZKWHpwMExhaXZwYXZHM3dBUmc?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:35+09:00",
+    "title": "Dollar-yen struggles in upper 160s as falling U.S. yields, weaker stocks weigh - BigGo Finance",
+    "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE43ekZ6Rkk5MVl6X3JJVUZWR3lRUEJWYkJYakNkLV9ldFQ1cHZLbUM3eDE1S2E4Wk5QWDk4d3NVMjdhX3N5SFdqR3ZxZW9jSlVUNnR1MlJFXzVjb2FRX0thQy1rS19xMmQxOTN6ejRyeGdFVmd6M3c?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:54+09:00",
+    "title": "Why Vera Therapeutics Stock Slumped Today - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQWGlrTGgtUU1WRm5FcE9RaDhfTlFDa0h4YTJFQ2M1VktIMGFOX2pvRF9mYjQ5QjBvcENWTU54VTNkSUVCaXhkTE5fbVUxaUNSY3pmTEZHLWlyQS1GbGZrRkFTODliZXIycDNqUUdISVB2N3VuakR0ZUVQN0w0bUh4RHl5SHNxV1pRWDYzYQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:54+09:00",
+    "title": "Among the Top 3 Rate-Sensitive Picks, Which Handles 5% Treasury Yields Best: SPDR S&P 500 ETF Trust (NYSEARCA:SPY), Lennar (NYSE:LEN) or Toll Brothers (NYSE:TOL)? - kalkine.ca",
+    "link": "https://news.google.com/rss/articles/CBMikAJBVV95cUxPNzYyejlVNFNJMFJCeXNTRTQwaGNFN2VpelVfcEpMWTczd3lXMEd5bU9wcl9sb18wNFdkU1BCbGJ4MWlNR3pnWVViX2dxbEgwaTU4S2tJLXd1aTgyOUYwdzktZnhWUDY3b2N5Y0VPUEFxWm1jbVhoUjJpeUNEOFJJeDZRS0J5TUk2aW5ncm5mWFN3UTdZejJGM0x6dDlkdzdnSjJKMnlJTFozWGNMZzZlWkpiUlhWWkxTQjBTcWdacU12UTgwMEZ6Y0tjNVlDdlVzczBGZ01abXNyZkZIaDlVZGpId2hoZ2NqVXJyTUVzT0kyaktGdmo2UmFxejNxMG5yR3JrUFRUa21PRW9jUmdfRQ?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:54+09:00",
+    "title": "Following Toll's Earnings Shortfall, Could Builders Like Lennar (NYSE:LEN) Weather 5% Treasury Yields? - kalkine.ca",
+    "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxQejlMMFNmc2N1MmhKZ2hEOUkxdXhlc2pYd3ZvZEkybXpfbkhNb01PU1AxdjBfQk9LVmE1TUZlSGpPTEp0dU9QVVFsR19wb05adldUdURGamNteTktUHM4X295UDFmY2M0T1VBcDdWU25QRjRUcUFMZlRhWUxydjNZcXpJUkVza3RNMTRwc18zZmJVN1h3bDhZQ1ZRZFBZWVVmZFFLU2NlN3phSGtSZkswNVkxeGUtcDdvdk5TLVhTME1LeVlpWWtqT1c0NA?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:54+09:00",
+    "title": "Why Has the 10-Year US Government Bond Yield Hovered Around 5% During the Fed Meeting, and What Could It Mean for iShares 20+ Year Treasury Bond ETF (NASDAQ:TLT)? - kalkine.ca",
+    "link": "https://news.google.com/rss/articles/CBMingJBVV95cUxOcldqcWNDYl92U1hkQWZES1h1S0FERkltYW1uRlYzTWI1aTh0UXVPekl2dWhsNHI5UU9lbE9xOVhacVF0NHN4QnBuRkdVZzRiLUpBMmtFdHM5VXA4UHItNXdpLUZPSWdIemlqSFlJb3dyRXJYMnRick44RjE4cExyR1dyT3NTVWYwZWRrLVBjZWYwcE92YWdxT2JwNEFOT21hc3NialNyLTk2clVqTHJLV0kyTzJCZTNhMGR6NE1wLURlNzIzc21CLW9Dc0d0QlNOdWI3Mk9NbkpsaUstSEVOdEhyMW5TalFQaUxZLUxEUEcwS3NpbzU3RlY3RnUxVElUc1g1M2VucTRNdkk4SWNiV0YyUnppeC1jcV9qcUhn?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:54+09:00",
+    "title": "Among the Top 4 AI Chip and Chip Design Stocks, Which Is Best Placed for a Busy Catalyst Week: Nvidia (NASDAQ:NVDA), Advanced Micro Devices (NASDAQ:AMD), Broadcom (NASDAQ:AVGO) or Synopsys (NASDAQ:SNPS)? - kalkine.ca",
+    "link": "https://news.google.com/rss/articles/CBMi1AJBVV95cUxQOEFJcWkwbWY2bWQ5VmZxYWRWX0pUcVE3czIwRWsyR1h0U3N4MWx1YmQ0aEluNTdfdTlWTDVwUUJwaV81bWhUYW55WEpGMldvLUlmRUttM2EzTl8wLUdLVW5HNVJkM3BiczJRbnRGdVBjNnc1UDBfdEpBSTdjZXFhdjJXa3ZXcFJ6ZkcxV3VOa0YwZEM3QTd5UXZOV1R3ZzJGYk9ZRGtRYWFNZVdCZkRXajUtaDVEWU9hZWVrczVRczB6bmhPYUdKZzlvdkxJMDdrMk5FVS01eVY3Vjk4blhFZjlLeFY0U3pKbE1NR1QwTzczTkNwM3RiSTBrTHpScE56bjBBalRBN0Y0SFRGbmZMVlJMVFZqMGlyaFhRSDdLOVhiaTRYVzhkNWZfYzF3ZmIzS0JmaThuZVpBXzFwbklqOXZhVHZmZWtxU0NmX3dyTmZYTm5D?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T01:54+09:00",
+    "title": "Why Did Microsoft (NASDAQ:MSFT) Climb 1.9% as Nvidia Slid, and What Does the Divide Among Megacaps Signal? - kalkine.ca",
+    "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPcGVua0xRTTgyYmlpUGgtQVo2cG1uTFZSOWliTVphbDJTazRSTktaTWk3eXRDRzdIaTNNeVA0am9VbkxPdkg2SDVDb1Z5OWplUkJsOUxIcTRKM2NZMFluQVE3UEhKR1lRb2d6eWs5VV9tTVRDT0NwTEh6elhUdmc4ZjZaSXBMUm5lQXdiSFJ1STQtNnhOZXIzU1lnQ2ViU0FYWXQ4Smk5dmJRNjdtdVFtLUl3dVdMcEpONmhYVldYaEV5RFNZcGVIa1JvaWVNTXc?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:00+09:00",
+    "title": "Gold Steadies as Focus Turns to Federal Reserve’s Rate-Hike Path - Bloomberg.com",
+    "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPdjBpQWk2QUphMUdqWTRIQVNUSExIRXQ1VXJFSy1fMXRIeTZsODZDMjA2V001b1ctdzk2U3FWYXE4X3phV3pjcXoyTExHUjQ5SE1XWmFQWExRMXhJak5QWnpvOV9WYlR4UkF6bF9Tc253cjUzbXhXRlhFRE9weV9EOWZScDUxQ2JqRWdjRlJsdlpTWkxlU1BIUHdwMjhLYnFsM3VnSHVOOHptZ0JKZERyaGlvYXZPZw?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:03+09:00",
+    "title": "MP Materials Is Down 4% Today and 14% in Three Days as Rare Earth Stocks Keep Sliding. Here’s What It Means for a 65-Year-Old With $100,000 in MP Materials - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNc215cDJCMmd2Q3Q1cXN5bzMwdnVWYkhDRnQySnRlbEFTQVBKYWRORmw4TTMyZ2lEX3NYUmR1b0xnbE1Za2FUbnNUaVp2bllWR3ZQS29vZ3FyYml4NFE4MHBwQ1F3dTlHdW1wQlpiMWk0V3NLNTRZZEF5QV8xam9TSGpQQi1QLVVfY3pkYzhhWnR2bmRF?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:05+09:00",
+    "title": "U.S. 10-year Treasury yield returns above 5% as markets await the Fed’s final 2026 policy decision. - Pluang",
+    "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQamp1NmFmTVM4WlRJZmNPcWprSm5LMHFaUnk1X2h4SlVHRE45UlVqVzFZNF82Nm96OWdVeUc0VFhWZXdncEw5cExjZ003aXMzdUg4WmRoM01Zc0hwb3pLanlzdXdRd000aXhpN0pQTlZiaHQyOU1xQVlLSFhtRzhLcjJkWG0xWG1hRkFDQnVwUVVZLXRBUnFJ?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:07+09:00",
+    "title": "Banks And Financial Stocks: Latest News And Analysis - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQS3Zid3lDUlRoeXNZWWU5cTBlUUtRTG1UbjBLWENDWGo0SC00cHB4NzVKZnhnd2lUYVBSWUdoZy11VFFfVXZrcmNIM3IzUm1nWm5sMTRUMmhXOUhobjJIZEFsX2dYeVN4ckZQNF9faUdmcnk4X2QzRGtxN2huaFhJS1pZbDlrWjM3MERBOXFkeElCdDV1WDZibFY4d2t0ZUJnbVNUTjg3OFZLTnlCcDJPa2JXOHQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:08+09:00",
+    "title": "Stock Market Today: Stock Market News And Analysis - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE8zdGl1MmxTM2JJa2pLNlFSWVhuZUd1ekRIeVpDcGVqckVJcloxaWlnRHJ3b0hqb291NXk4dlo0SmRQNlhDaGpubDh6ZWNTUHZiYVhjOVJINUxSYXE0NHRiNVE2OW51R2h4N1daaXRIdzVBR1UxT0g4?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:10+09:00",
+    "title": "Stock Market Midday, Dec. 8: Tesla Extends 10% Rout as Nasdaq Struggles Ahead of Fed Decision - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOSDVkVVFBdG5mRklWaXZOa0x1czJxeW9RbkJBb0Vxc19Ndzhic1VnNWlLbGlXak1mVUZkMVpPNVpHQjF5QlR4aE1Rb0VoSy1EUlFEcGUtLUdCZmg1SkpFNTBsdlpMTDl6MmNOV1RyODZpZmZZejlkbTR3OHhXVnpuUEpXZF9oNWhIS1JmeUtNU0psTlhzM3pZSERZclRhQnJTTHU5bWhiMnRLTlR0eGFNbHk2M0JGekFwNHhxMTRVQTJQbEZmU0NtRVZNeklBb3dwWG9iWUp0cjlSMWhGVFhTQmdIZXQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:27+09:00",
+    "title": "Why is Intuit stock climbing today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPMHRISmozbzFNVHAxQ0s3Q2U0cEpPZEgyVFRBT3FpMUE3N2NYYlFldVVTa1Z4RldJQWFGdFVMS0pwdW5ZU3FMdUVQc2FjSzJVSDRqMHIwWXZKSTVhYWFjQTE3NTdTV01sTzgxTHBJQUhQN19zcXV5UzNiVGpCbzJRSG94bnN0SGUtT1VDVTczcndMWExFcDhLWU9PSm0?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:35+09:00",
+    "title": "Why is SentinelOne stock surging today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPbjAzMzFjQ01jWjA1N2dFR0ZEejhxTWR6YU1ySFhvRlhlYTNwS2FXel9KN1piRlJpX0VVeDZCNnlrRkxlZXFOdnZUZHl6S1hwR21qcFVqRy1OTGl1RnA0SEJkYnlCd25KWmVFTUVHZTBDZFREM3lCUkhuMHRodlpuTEsxY1JCNnlYeUgxazQyN2NJOUU1SVVSbXBzWFd1d1NqTEE?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:36+09:00",
+    "title": "US Bond Yields Return Above 5%: Stocks, Bitcoin & Gold Await Fed Decision - CryptoRank",
+    "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNbGpFcUgyU0RJaUJReDdfT2VPTThsTXNGbDkwdXlQTXRxN1FvRlh5c1ZhaDlSYzIxNkxZalhjSm1TcnpWVk5kTnVsQ3l6WXBTOXBhZ2MxZDNla0JkOGxUMUU5bVVPeld4U1hOVWlzTzVJS1c0NlVsTjVtRUxwRFV5SVNvb3M5QTk3YnN1REpBc3IzSlNsNWZSRzhXdFh5WXJPR29WWWs3bnY2SnpuV0Nv?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:37+09:00",
+    "title": "Cyber Stocks Rebound, Charter Soars 13.1%: Stock Market Today - Benzinga",
+    "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOb1RvMHVZTkoxZjBnYThrVkhHVDFwVzRsN3JKVUtMaHVZZGxzUmpDSW1qcXlncUVoR1RlZUgyb2lqejFqMkdldkQ0Vi1VSlQxQ1duMWlmNFJ0eGhoNWFJYnNvUWtwZjloQmE0S0xacDNMblFNZzhFMHg1d1c1b3pPM2oxb1N3cnR1MUtJempEekJZaGVkSnJaSzA1U21XYTdRWG9yc3p0SGdmdndjMHNEMVhmUTNZeXZGbl9uczd5Zjl3OHM?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:37+09:00",
+    "title": "Cyber Stocks Rebound, Charter Soars 13.1%: Stock Market Today - TradingView",
+    "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPTDdCRWRPV1IxdmZDYl9FVW94MjY1RHE1dnU2MW9nMzNyTlVhRWVWTkY2SzBZWmMyZ0xXckdQWEVWNGxsczBTaGwwWjFIVTNFYU9keWwycVJxSWtYMHBBMy1aOWwxOUhzbVJUV3NvbnhzUWRRV1V6NmlLVGpqc3BOSzFwRjgxMGhzVXNPV3pPTWpiamVpT2JRdlJYaURzZzJEYTUyaUtJM3llcHR2VnZXX25ObUYwZVEz?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T02:57+09:00",
+    "title": "Anthropic Has Jumped 20% Since Its First Close in November, Giving It a Market Value Near $905 Billion. Can ANT Stock Reach $150 by 2027? - 24/7 Wall St.",
+    "link": "https://news.google.com/rss/articles/CBMihgJBVV95cUxNR056MHZfdHhFbHJZQTdCeURVRzhvanJadFRkRXg3akdDakhFRlhyalZJQmtaN0REVHB2Y1dIWDZyR3VvbjJ4UDlVUDFMUU5sTU43bFRoOFlQYnVqLVZ1YTZXQ2xEYnRQRUpyeERZRWhqVTlNdWFtbzhxTDZHcURETnRsRzdzaTVzX1VVOGkyRUZNSnF5S1g4cnFzTWVGZHljMHBDVmpsUEpFY09IMmFBUWVMU0hnWUtxN3NiVE9NRUVYQnFEOW8yN0pYMG9BYXJ5VFU5eURyNUd2eWtXd2EwdUlQRUxIRFpzU2lBVzhxbm5iZ2xNRFFWOEhVdjczUUNPdmEwQkln?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:00+09:00",
+    "title": "Uber Stock Looks Cheap. One Wall Street Firm Still Hit the Brakes. - Barron's",
+    "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNQmk5ZHljTGZPM1RpZ3lPRkZINThRbFNpYTdOTnhubWY2YVVrdHdDZDF4UzlfSjBGbzVrTWdhNzVBZEZ3M2RkVWs2OVpzSXZwYUQ4UThuMlNlNGM0cllid1FiZllyLVAtVGtneVQyYUNvMnVnemlVVlFKcWxFVWYtbFdGVHJFdFNsVURScg?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:02+09:00",
+    "title": "Albemarle Stock Is Already Down 62% From Its High. Now Comes a $2.6 Billion Lithium Hit - 24/7 Wall St.",
+    "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPT1k5S3BzSUJMbEd4OGgzOVdaUC1FV1dLTkhQcmI3X2lPWG9kaVdxR2d4enhsb2ZrVlNuNnJpN3FBRS1URkR5R0hFa1Jremd2c3hORm1ORDNGWWJCaDFDR19XcGRGQkJyM3BiMVZpUkJTamVqc3FsalVnSl9SUUZla05mSEFscGJ3M1NySWdrRjQ5LVpSb3ZIRTNGNEVrWnpWX1gzSkNIclJJb08tM05WYlcyRWQyNzlkLUYzdkM1aks3WW1TOHhN?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:05+09:00",
+    "title": "Japanese Bond Yields at Multi-Decade Highs Still Can't Keep the Money Home as Repatriation Wave Fizzles After Six Weeks - BigGo Finance",
+    "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBzeXNxZklhTlBvajdzZGJaZ0ctNGd1aW5HRWdOZndmOFJaUVNqelNCd2J6YlJ4RmdXQ3EyQzU1SmFFY3NJWC1pOG9INk5YS21BbUIwU0JUUUhydDlsSURqM0JyVjZuM1NpeWdkR0NRS29VUFZaTFE?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:07+09:00",
+    "title": "The US treasury sells $39B of 10 year notes at a high yield of 4.977% - investingLive",
+    "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPTmhkaFJOWmhuY0ZYTkJzTDRkQjhRWmxQNWZ1TFJiandOcHdMa0pXbE1PbHpUQ1ZjbV9HMjVycHctaHZwQkRia0xWQlBCRUFLb0hpN19sTE03YnhZYVpWUnAyODhyV3dzZkNGQkdaY0ZSTEhGWllXdmF1ZFdJT0VmdDBhRU1NZUgzdHYzU0xsdXN2bjROMzhIcUtJR2g0ZUlnNlE?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:10+09:00",
+    "title": "Nasdaq Composite Rises 0.37% to 23,913.82 as Chip Stocks Rebound and Fed Meeting Begins - HDFC Sky",
+    "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNdHU1Y2dncjhoZGViUWFmejdkc21fNnpCZFRncldKdWhMQWR2c2NZVzlfVHlSd3oxR05ZenFKMmZLandxS09oTVFLaU4zVlFHMkpCamlCMmtrdTFxMkc1UGxGZzZvajBMa1l1dlg1dVpMOHdXWWp5UHQ2XzJJQ3pYVkJrUGxCZ0FlSFVNUlVkQTNZVmhHdlpDOUZNUF92YzBtRG5mdElvVGpUSjBXLXctSENwcGxFc09G?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:16+09:00",
+    "title": "US Stock Market Today: Dow Jones and Nasdaq Struggle to Rebound Ahead of Crucial Fed Rate Decision - Stocks Down Under",
+    "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTFAyZmVoa1dNTjFFYjVOX19EeGxseHEwdmhJQy1XZ29WNWNzTUJmdklraEVPcThKLW5wSWp0VWk5a2YzakYxa2FTcDVkaFFfTXhKQV95cHVkM19WdWVXUUE1VDlWNTZCUUExNHg0dzdwbWFNOEJNSVkybnhLbFE2Zw?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:21+09:00",
+    "title": "US Dollar Edges Down Against Canada's Loonie as Treasury Yields Fall - www.marketscreener.com",
+    "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPNUxaRk8xUjZxdXVWNjVaZlNQRWhjZFNTbGJPOEo3ZEpxbFVHRFpsaVNmakJzem43WHZrR3ZsdTJBTnNCU2pCRTRoN213N2p6SDEyb2tGYjJOLWR4WnBmOG1wbE9SaEVTVEMtVXhWLWRLZ1kwOEJJMEx2MHJtNFpfdEtsYnNXaUpFZUt2cnFVRURvM05HdWlRNUkwZTlYeWFxMUs1NmxxLTVFd0Y2d3hlcXNLdmlMbUh5V2Z4OVhR?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:26+09:00",
+    "title": "How 23-hour stock trading works, and what Wall Street is learning from the rollout - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPMm9vNnRHQ1ZtV2tQbWVyRTVyN25FQzZNRkN1MHBxUU5aQjEweXpWYVRkSlZTTHdyLUNQdDdobXVGc2xoWklDU3UtNVdTZm9SLVdhOW5EUkdGWmlpZFJRVFhQZDM3eTBTX3ZSYlRsOXA0cmNmVFc1OXN6VHQ0YW96aTRMcEZoSU04RE1aZm5tOVNyVkloMHQ5SElBS19IY1NvQmIwVk12YlktT3pKcjNVeFRTQll1Zi13Q3JYeERMUGtWSWpOeFQ2THdmc0diZ1hoNk9nMQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:26+09:00",
+    "title": "Dow Jones Networking Giant Cisco Systems, CrowdStrike Near Buy Points - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPb2NRWUw4akFKQUsyQUJaeDFyMlpiaWdWZXk5VjJEYUJyb0dOLUhTUXN2a3F0SG5TT1lWNDRFejE0V09rZUs3aVpUZXF2a0daSkcySWl6d01uRGkzQ3RtTUR1MGtvLWNzRnNUaGR4X3hiTmRYQmxWbGNjdk1QOEZfMUV4ei1CM05FQU5mSWw0aW5PZVRfbnlra3VzUjhkb1hXcUd6Rk1Td0ZpOGVzSnhQZQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:29+09:00",
+    "title": "Why is the Stock Market Up Today? Fall in Oil Prices and FII Buying Among Others are Driving Today’s Market Rally - Kotak Neo",
+    "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPSFhuSkJiQ1p6aHRjNlNGeERnd1dVTlB1S1V3YTE1aDFLdjl0VHBSVkRneGdaVzUtVjZzSzRIVVB0OXhsVlFhbDY5dW54cTdjRTk2SlhJbUhYcDZtcDFobzNXZGl1S3FUMlFzZ2RmRmZKZjNhajRrUkdIV0ViNnI0Nw?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T03:59+09:00",
+    "title": "Why Did Sandisk Stock Drop Today? - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPYzR1THpxM2l1a1A3akVxc0o4dE1jYjBaOGV2UnNxelU1U01BZVFxRzRyYWxLaU56X2pkT1E2OTR3Z1RrN2l0UGRpMUg1NWdxbnk2NDE5S1llMm9nM1V0aGlyV0JhalpUMjZkUTNHelBhdFVpeTRBTTVVM2E2eGJRUg?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:01+09:00",
+    "title": "China Chip-Smuggling Indictments Weigh On Nvidia Stock - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPelV2V1kycTBZRFpHMEJlczhvMTVhZEd3d0hURzJHYUlMRmRTbHRkaVVTQnh6LWtJTEtTVDJpWnA3WEd5VFlDZXN1WDZibDMwZWFxeDJxOWFpVUNmTTRqanpPeVdQTURDN2JRX1VhS2xxcUdicG1JWFE5WmpvQW1fUlN6dlpzeU9r?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:13+09:00",
+    "title": "Why is Owens Corning stock surging today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOd2F3T2o3SmNMemlYcnJ4QTM2UFJBMHdYZnQtZ3ltR1NBOF9ObG5TNDlDSHdUcGRaUkEtLTNOVkI4M1EwRUVBWmtydFpuckdJT0hiUnZpdHJ2NVBnRE5OcTd6THN0QVZEX1BRVDhOX2pzUW5kWXZMa1RlT1JFTTBLZXNra0h6YzVVVzVSLUladmhkQ1pVeDAtVEsxREtKemM3WTl6WQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:31+09:00",
+    "title": "Stocks are in a rocky patch as 2026 winds down. Revamp your bond holdings to boost returns - CNBC",
+    "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9lcU51MXVXMllKWlYxLWJTWnFoelB5ZU5fZ0lLakVQMWFPRzdaQzAzdWtRZ3BJMTJkX0YzVWpyalBCdnFXYTBidjY2REZELUxUU2p0T3dMamxPVzMxN0h4QUtZVEpTZnk5STR6OUN5MzVtUkRBbXfSAXtBVV95cUxNSHYybnByVlZJeWlEOW1DRW5YQllpNW0yTDRCX2ZkMW4xVzdJc0hZVGdLemo3TEZuY1U2X0tkTWpxb1dld3NVVHEwZnlEUjE4VWhqNGZNZWVJNWNzbE9YaVVvdnh3RTZrbXM3N0std0RqaXRjQzllR21Sam8?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:35+09:00",
+    "title": "Why is Build-A-Bear Workshop stock surging today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQemY3a0FWUkFLczRNNjJRdE5STHo1YUdrX18yWFMwellWZlNvT1N2Q2g1eDdHY25KY25zcjJPVVJMQ2lGY2M4dHNoakFFOFBIOERjb0dWdkp2ek9yWnpCX0dBSmREUW9qVkRMcllkQXUzdzNrT0RBd3BXbzNFVUt3ZUE2WkZPSjZoWTJOdWpkNkk2bmhpajNrUWRQbzktUEg1MTZ4ZHMxWm85RFNY?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:35+09:00",
+    "title": "Why is International Paper stock sliding today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQWW5HTDJpT25NTFM0Nm4xbGtoSnoxdzNKaUxwQ1RNdjRKQjlCVGZRY2xINkV1aVdONXR4NDVFMmRMVzlZdmVmaFdud25Fd0EwcThvZHY2TUxDbUQwTGdGTEZUcUNocWxyOVExWWY5OEtYeHJYYjJpcmd1c0YzakZhVEpGTDdubDBFZ1hkQm1nTnRhYTFWc2tIWDRDdWVFalNqTkpMa0FIU2pENG9s?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:40+09:00",
+    "title": "Why is Yext stock surging today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNMXIwalBIeldlWFNJSm5NOEpJVlhRMV9aVmhYTEdpZlYxSXJkQ3VJT1dTVDRYU2RTZU53OVlEeVI1NGVsQzE4WTlMY2JZVUluclN0SEJGVDZCM3JTZ2w5QldzSkxkcTY1b29iNU5zckZpMkRzYnItY19uengzZkJLOEY2OUJfN1FDZkpGWWFZTklpNWJ6dUVBag?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:40+09:00",
+    "title": "Why is Citigroup stock sliding today? - Investing.com",
+    "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOT24zZWE4Nk01WVlkUjJHOVFoN3hPcm8taEwta1NRM042VkFBanh3emhqcDJkaGNvb25sNzNvLXFwMFBjekJlVG9pSG5WMTJrSDVPa0dFdjNGU2JEbXgtR2o1SzRZNTI0WUpMeEtPcFRxM2syd2NSUWl5R3pvUW1oeUNTSHVDM0ZWRGpaTWVVM0pTMnpabHBjcy1taW83ZmM?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:43+09:00",
+    "title": "Stocks Gain as Tesla Continues Slide - WSJ",
+    "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPa3M2WkcyaVlCdFFWbi1TUDVyU2phbnlzR3FCSFpSaEhWUk9hNnpzaWZuQVk5Y1NrU1J4bzZaWnhTTU42RTNXUWpLZXBsV1NCUVRWYVdwVzhQdnEwYjRzVlpPdW1VZEhDWkpUMG02SVdPZVllVVpGbnFjOElPUEpqdGJJX0haS2J5Y1Y2ag?oc=5",
+    "query": "stock futures",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:43+09:00",
+    "title": "Higher Treasury yields make quality bonds more ... - Pluang",
+    "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOUi1YMm84eWVOeGtRbFJwLVVIcGJva3NUdkpHSmk3b3J0a3VWMVNvX2U2NFBucFpiVmdpSnY1N3hoQ2dGRktoZ29jRFdCQ3lhNEpLYjF0M1lubDBWMlZLVGtvME5WYTJWVHZWWGtxSktZTTU0dmR4elFoU3RZeUtaY3ZVc2hDQkFNQVBzSFQzRzJyNGRhVzdhRUpR?oc=5",
+    "query": "Treasury yields",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T04:45+09:00",
+    "title": "Nvidia stock wavers after 4-day losing streak as Trump defends company, chip sector attempts rebound - Yahoo Finance",
+    "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxNZW1BZWFpbjl3SXFSMU9LcDRRbU5GbUdtc1I4X2MxZU5XNlBuZ25vOE1PUFJ6b0tZQW0tX2RNaGpONW9TLUh1bFQxV3JmX2JXaGQ1NWlHd2N6QzdoR0x2c1JxOTlpSGpyWEstbzY5M05GdXp3UzB1TG9wUU5UX2w1OFpuUkFkTDhJWWZ6NVR6dTgxbHJJQTQxelFiVUZqZU1MVlRWOTgydGZkWlRHOG1wTTBsaVQ5a0JyY0hJbzFQY19NaERaWFlwaWYycjJVLUFObktJbmcyRFlXaXJkUFFGMw?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T05:10+09:00",
+    "title": "Amazon (NASDAQ:AMZN) Brings New AI Capabilities To AWS Customers - Kalkine Media",
+    "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQN20ySDgtNTlxbTgxcERtOEpCTE9VbUVNUHBlcTBDbnBiOTJxUDQ2NnhXLU1DdjhmVU11b1FJYTVjUGFTNDhvZkJwX3VRdHdvUlh4YjRLSGJ6M1JSMjlQaEVjeG55cWl0ZjBydzVJWmZETjBOamZic3FwQzJGc1lIV200eC1wNkRVdThTWE1nZUhyVDR4dDlxS1M2RlU3MmIzS0FTYzZNSVI?oc=5",
+    "query": "Nasdaq chip stocks",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T05:16+09:00",
+    "title": "Nvidia Wavers As CEO Huang Heads For 'Classified' Testimony. Is Nvidia Stock A Buy Now? - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOQVJKaHI2LThONVM2NnRhQ2xNclg5aWhNYXBFdTBhZEJoY1NkbkxlODhCaC1RUmVxR0RldzczSG84ZE5lZExMNHdROEVnR3pmOTJ5bHZRaXVvOFRhTk9EcGozQnA0VGY5YjV2SDZpUDN5TFRQNFZwTFVEbTJ2RXVoX193bnFZaGNO?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T05:26+09:00",
+    "title": "Stock Bounce Fades as Nvidia Wavers, JPMorgan Dips: Markets Wrap - Bloomberg.com",
+    "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNeW5uWnRZUzBwRzc4Ni1sYkZkdUVZS0lUX0hrTlp2eXJCWU5GMUJKQ3hVOHpUUlYzM3ZyZV81UTZMOUYxdWE4X2xiQkhyWnl1NmRSQW9zQzhDVzdFNjdCLWh1Q2VtSHQwTEhRa2pBREV0ajRzdmx2c1ZaNDFfVllTa3drdndvN0dpVnZ3ajRfZWxDOUF0U1o4NTNGQmhIRGlzVHEyU0xCaU5jbk56azFuclN5SQ?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T05:27+09:00",
+    "title": "Why Intuit Stock Popped Today - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTE96M3JZUjljZ2JrRHpFdGtPSkducG9pZzVibUNkWTNxVXVoVFQzZnBJX0VvZzJCa0lZdHNvUjM0QXpaeEJlLXJ0dHhfSGg4Z3hQTENZaU9ENVk0YVBZWHZjWFFrRjhJbWoyb1Q5cWhiWGNTTW5sTHBZRi1mYlk?oc=5",
+    "query": "stock market today",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T05:32+09:00",
+    "title": "Broadcom Could Swing By $159 Billion After Earnings - Benzinga",
+    "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQWHQtT0dORVJ6WUdOamdqX1JSZWhLUDdJVUI0cnVoMzBNUXk0Z2FEUmJXZVNlcUgtQTVsbFJLdUZtM1FqbU9qR0dDSlZ6djVWOW15ZTFXZTZpM0tSQkMzX0NRaV9UaVJxN25PZGpPVVZVN0prb3JGbjN5Z05xSU03SzJPejF2VTZnUzRrS1pad1dZXzZ6N2xjRm92SUlLQUN6QTBNc3UwMEpUUQ?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T05:33+09:00",
+    "title": "Synopsys Inc. Q4 2026 Earnings: Live Updates of $SNPS Earnings Call, Stock Forecast - TheStreet",
+    "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNenVaekxfUWl0Y3BBSHNObGRZb2JqbVpkQ1RUYlhHalMzaUhNTE5MS2ptS2c5dERHcmtnNmNrMVJCMVY3Ukw3S1BHZU1sZmh2WFNfQ3ZsREcwcXUyRkk1VE5qbks1V0RlNG11RHFtVG1pREw5UnkwUjlLaXZUX1VCaGJabUJiN1U3alAtZkVPUFJPYk9WZ0E?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": false
+   },
+   {
+    "pubKST": "2026-12-09T06:01+09:00",
+    "title": "Wall Street indexes advance as tech rebounds, investors await Fed decision - Reuters",
+    "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOX1FneVpBMk4tTDlmeVlqeWFZRkZfMFBlMnBmUFZlQkZ6cXFpQzRldDBweGVrWVlkYnF6UDA1bHJFbGdWSENkZTFyeDNrVFlqVUlfQXNYMmZwY0ZlVWtFNTYzWHpYUFo3Yy1BYkNJQ1ZpeVNXVVFuVTZXdEc3eWZ3WjV5X0xqRlZuM0FLMlNZMTZqSzVHRGFZR0Ywaw?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:04+09:00",
+    "title": "Nvidia, Micron, SpaceX, Tesla, Charter, Toll Brothers, and More Stocks That Explain Today’s Market - Barron's",
+    "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPcnlVdFo2NVU0OFdLUFc1ZHlGM0hmQXlhNDBJVzlxTDVMSHl2alNsVkY1X3FaUGNXQ0k5YmVIVUNxRGJVbHJwS0NMaXpJUjdYX2JyTmZoY0hvVGFxaVFSWHJKT054TGpEX3VodWVGYl9TNlplVFBGMXpGX281WnphZ1Rodk9SOWZDXzE5NkFFVEFFUGJ3QzV6SE5OaHlJWFZ2ZUFNVV93b3F0QV9RUjJjTERIZENTbFdf?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:09+09:00",
+    "title": "Technology stocks rebound, pushing the S&P 500, Dow and Nasdaq higher - WHEC.com",
+    "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNX2lEbzJxeHpMZElPTUpZUTE5MDhpSDZJUTZlMjZtMUJIY0p1T1Q5aFR5QUk2bmlNWElFMzZXOVBqME0zSzVwdVdWS080SEZRNkh0ajF6QktrZllxSU9sSDdVeWZTZFBXQ0RYLXdHWDJYMEpfNTBzeXM2Smd4ZVQzMjEySnNtMUNzdTRvem1sVmlMOU5nR244LTZTbFNaOWhGSkE?oc=5",
+    "query": "Treasury yields",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:11+09:00",
+    "title": "Stocks Rise as Fed Prepares for Rate Hike: Stock Market Today - Kiplinger",
+    "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNX1duZ3hWTjhQcFljZFRBVkJLYXFSaFBlbUJIQVZZWGh5OThPZHVmWmM0MWpBTjJpMXhTUHhxeDVnMnY0YVhLYzYtMm50RkQtckhzckhPUC1wX1NfMF9JamFMTE5CNXpnbkhFcUpFS3NtbjI2R2Ixb0lsVlVlNWc4ZjVPTmRDVDhPVUtWMzVWX1h5cTRwMnRXZjNPRG1mS1Vpa1pYd1dR?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:13+09:00",
+    "title": "Australian Stock Market Today: ASX Futures Flat As Higher-For-Longer Rate Fears Linger - Simply Wall St",
+    "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOMWhiX1lPNUxSS0toeTViVGR0LUd5SGtlb05MWTJteEZnaWdVYXBYaVFrbEFibXdKRGh1ekNDMXdQaWRicnBXb1RUODEwNE5oVmc5MWdhMG10akJaQnlKdS1nUEpnUFVKZWd1MVAzdFNXY0xpMm5TazZicGVnaENxeEFhcmhGcHJlcDczQW5ZbVFiQTRxNkNrMnlCUUYwUkotZDZRcFZpcXNBS0ExSmU3WWNSQ2ZmS0JCUVRJZ2ZhaDJoY1Q5dW5Fd19lSmlqOFlnQnhqRlFR0gHbAUFVX3lxTE43X0NhNVR6djNrWC1DRXIxQlVQWEpMdkN6N1RGWkRnZnBvNFBZZEQwblpha2d6Q2k5SVY3R0V4UGV0bThnaWFtZUNJMFdqTktCS2t5X3JsM2l5SURiRk1IelRGMWRmLXJUSmM2MUx4c2N3VHhWdkFxYkUwUDR1T0ViOXJKVVlzTjY2X3dydkVLemFVMzVFQXMyeG45b0l2X2VTOEJmb2ZsNHl6dVZqcjhXRHFqbmM0Z3d0SFFISEV5MVFyUUUza01XNWVrVXJHRmpuYV9vRVdTcVBKVQ?oc=5",
+    "query": "stock futures",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:16+09:00",
+    "title": "Musk Makes Merger Jokes As Space Force Taps SpaceX, Rocket Lab For Mission. ARK Buys SPCX Stock. - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNSm5uelRkQ0FwSWNJenJGSks4N1l2QU0wTWlGNklWZG10MU51cm52M1hlTGlFcjg4a0dNZmZDU1VRQXEtZ1hfVktqdEwyNUNwSk1UQTdsUUVINmZNOHJtdkEwUC1DdTB0cmo1ZXpKTW1YUTVjTkpEZ1p1c2U0c1o5SjZ4ekZjNzkwNDdRN3lheFl6bkdVUXc?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:17+09:00",
+    "title": "Stock Market Today, December 8, 2026: U.S. Stocks Edge Higher Before the Fed as Tesla’s Slide Deepens, Oil price at $82 - Eurasia Business News",
+    "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNT29MVDcxcnQ1QWFDQWRCUkZpajJjVTFiSFlEeU5HZ0luNGJEN2ktMWZ3ZmlDRC1VUEc4c2cycS1LenhsUVBHM19jLVBaT1dzQ19JMXdxRmdXRUJGTEZTMEE1d0FBam1kVlMxLWxpXzc3dVRpaGRscTNyS3B4b3ZicnA3akNqMjI1amRtcklVbUlxUUVob0I5Tnh5cFVCNGJlM0FFNGc1SXh4S1pvTUtIbVRhNUljR3gwQm9FOU9mbDJMV3NYTWpSQk1tX1BpVE9HY3VFbzlDVVNubEpUSVZURXhEek5UWEMxVWxubg?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:32+09:00",
+    "title": "Stocks Bounce But Watch These Levels With Fed, Nvidia News Ahead - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNMms3S1FVUUp2ZUZGWUw1S2k3aE9WSnBsMjA2SmtNTndaYnFBWWdJaFo1amkxZGhEbDBha3JtazVDNmVBOXBDRVNRSG8xUS1pMGdLWW5HR1pHMHpxWHBCSU1CYjA5OGY3OURlVTQ5aXRpT3lKOWRQYWM2RUdxaHJMOWE0RmROcWZBOFRXNGFNdW9Pcnd4S2t2WVJKQTN3MEEyX2xUUzdaTndxemx5bnM1VUFabkxzYkk?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:32+09:00",
+    "title": "Silver Price Forecast: Rebound Stalls as Dollar Holds Firm - FXEmpire",
+    "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNSndkZnlRNHVBZzFBZlJRbENhTWZRQ1BOQzBRS0RPVHhPOVpSV2NnX1VqeFFwNzIzTG9rVzZvQ3VyS2h2VlVvb0Npckg3RXp4WUtseEtOQlVpajhVWXk0bXZxS1VOd3JqRHZUeDBWN3Y1ZFhyaVpOcXdRRHR5WjBhd3M3Mlc2elJMUzJIb1N5dy1SWlZ1T1VZeHd0cVhYSWpocm1CanZXNklWWTVY?oc=5",
+    "query": "Treasury yields",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:33+09:00",
+    "title": "Why BKV Stock Bounced Back Today - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQSWgwa2dIUVFEMi0yQTAyVzRfM2FfTW5VVFduQW5kQzIwMXo0akRFQlcyQ0t4VWpCSjljdTR5U3NhSFdDRkI2VmF2N1FSamdHbmRvdXE3SUxxdVhsZGkydTduOHJZWE1tdkFibmJwS0QtSXNtRnBNd085bExueUVHQQ?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:33+09:00",
+    "title": "US stocks advance ahead of Fed decision - Yahoo Finance Singapore",
+    "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNSDFWU3ZCRmNkUEZ1NEpMLUQwNS1jMkdSbjRveWg4U1JjTUpyYWQwQ1hJaGk1QV9rbkJLSmtoaVR2a1ppNzhFSXNzNjhMc0U3Y1VDOFZYZTd0ck1OMTI5MkZydm1YTjR2UFFRbl9vSUxYXzZtMl9CVVY4YzdBOEFldldn?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:43+09:00",
+    "title": "AeroVironment Shares Climb on Record Q2 Revenue and Backlog - Benzinga",
+    "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQdmx2WDJEaEl5M0pYVUVBMjVGSk52NXIxLWJ3N0tOemdWdnhweEpMZTlYX1RFNXBJeDNjX0d2M1dudlRNaktDZVN4cXVwM3drRlpnUWR1c0tFakMxaGVGZHBMc1ZrdVF6YndIejgwNmp5YnZMUVV2Rk0teTlNajBNMF93?oc=5",
+    "query": "stocks after the bell earnings",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:51+09:00",
+    "title": "Stock Market Today, Dec. 8: Nasdaq Rebounds as Microsoft Surges 4% and AI Stocks Find Their Footing - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxPdkdQam9sMHgtTWk3NUxqWVVrcnVoVGlDZzdaSzZ1WkJJSUNXRUtIeTVrRV9zc21nOGNJODdkeUVqc2hNVHR4TUJodThkWXpfdTBnLXNscXRQUTY5RmxZaUluRXNPVmNKbnA5N0FMV25HRlhqUFRQYjlsS3Z3eWxmRGh2T2lENVI5cWxJa0U2dnZvTmd3OUZDemxqZ2tRTmQ1VnBPZFJmXzFEYmhuWEFMTG9yd0VpeG9uTzFBcm1hMGtTLVc0aldHUjNDM0lPVERXM2E1cnhUMTQwTlpsOVVxb0tfLWdVR0RocmZtUQ?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:52+09:00",
+    "title": "In 1929, Groucho Marx Had $240,000 in the Stock Market, Every Dollar He Had Saved. A Friend Phoned on the Morning of the Crash and Said, ‘The Jig Is Up’ - 24/7 Wall St.",
+    "link": "https://news.google.com/rss/articles/CBMilwJBVV95cUxNUlpKNXFxUXlzOTdxRHEwbHlfcF9FQS1NSDI0a2pNNHR3NHdud1FLS0ZYLWZubmtkSVdjYTlvUGtyWm1RUkpTYmsyTFpfZEh6MHNwamt2Vk9zd3N0NGpXdTNhT2VOcnQ1RXpON0ZkQWFRVnYzQXlKSXI4V2Q2bUtmUkpzNWpzampuQVZBQmJvMlF2UFJ1X1VSWUl6RVRMVl96MG1xU1laempoamRlczJfU2dpeGp3SEVQbEViRjE4UHRTY0dpLU5tOWtFdk1YVHR2akxiTW9Yb0lEWXhsSUVobmRfRWhOeXhWa1daWExSM2M4bnluWjJMUjA0Wjc3eTBGTzlxQU93cEVlaXpiX1pVcHh5TzFEZDQ?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:53+09:00",
+    "title": "Stocks Rise Before Fed But Watch These Levels; Anthropic, Okta, Marriott In Focus - Investor's Business Daily",
+    "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPTDh0aFFkeWg4VDRvMkFkSEtEYUVDWldLTFlkbjNVcy1URTlHVWNrbUFzR1JIQUI1X0hzU2kzZ3otSU5ndFVMY0NiRXFoVnlPWmoyaGNIbG9FbmR4Tzg2cjM5dzN0SHh1MHZwRUdCUVVldlk1WldnVHZnZVJuT2c1S2RKR08tcWlSNzNpTXpuVjNqSjdCci1tV3RjOWhpb2V6alVkTlVtdUptUGNTV0RSNnNZdEZqcEhtcUE3QzZacw?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:54+09:00",
+    "title": "Stock Market Today, Dec. 8: AT&T Holds Steady After Raising 2026 Adjusted EBITDA Growth Outlook - The Motley Fool",
+    "link": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxQMEhpdzZyUHgtX3R1bEhGYVZDTHdjZURsNTVWMUEwWGVhZ28yZWtGamZWNXdCT3pWelNXYVZNUnFlSTZlY2pwc2NON2hSRmxYdlAxNERyQk0yam1ENkxBZFRtVVZrekxWdHJKbko2UmdlaTlpRWliMmxHcHJ0NjVGTmpRR3BWM0p0dFE4alJhdkhiV25uT1FyVVFYM0NfSERCbzRGeDRpU1hRRWRuMS1Nc3BNeE9PYURsbzFOcUVLaFFEUjFSNEF0dFV0YkEya3ZxcHZjRnFIaDJGMDczUlNTS3V1NkZrbkU?oc=5",
+    "query": "stock market today",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:55+09:00",
+    "title": "Treasury Yields Steady Ahead of Fed Meeting - Briefs Finance",
+    "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPWDBkWURESlBJZmw5Y1FjalpldHJXUTg5Wk4tZllRSGxDeFFYcGNtN3BYcjVrZWVSZ1lMODFOUWFlTHpnbFo3SlJxRWxacFp0blQxWWdFYnZEQ1NOUTlHa250SzRZeWY5bTUtWWIzeU1DRTU2OTlzdmc3N0M5ajdMTmF3eDNJQy1lYVlhQTluNG5tdw?oc=5",
+    "query": "Treasury yields",
+    "afterClose": true
+   },
+   {
+    "pubKST": "2026-12-09T06:56+09:00",
+    "title": "Dow Jones closes 313 points higher as technology stocks lead Wall Street rebound - Invezz",
+    "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPOXlOVkUwV2VxbTdlYTFKNFM3SW80NzZ0TTVVRGw3SWt0Z0VwRkFUTVpwWVF3X0ZoU3ROeFYxT0sxUndXYVZPbXRUZHloNWk3U0pjbmlNdlFUR2FmcjNjVjhYTmFBdnNMSTdWbE85Y1ZnQU9UX1BsQk1Bd1RZR2RSNmRxbW9VUjFBSmZCcmlVa3djVkFPX1dJeE5qTVFjZTdmQnFnN09KQUNnNjE2YUtTOG9WMjFwQWhoZWo0?oc=5",
+    "query": "Wall Street stocks close",
+    "afterClose": true
+   }
+  ]
+ }
+}
