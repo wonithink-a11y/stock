@@ -1,5 +1,5 @@
 {
-"updatedAt": "2026-12-08T11:50:19+00:00",
+"updatedAt": "2026-12-09T12:41:08+00:00",
 "windowDays": 30,
 "backtest": {
 "events": 547,
@@ -9,6 +9,24 @@
 "note": "상장 다음 날 시가 → 7일 뒤, BTC 대비. 연구 BL7 ROBUST · 강건성 PASS 4/4 · 업비트 원화 가격 CONSISTENT. 평균이지 개별 코인 예측이 아니다."
 },
 "listings": [
+{
+"base": "COSTB",
+"sym": "COSTBUSDT",
+"L": "2026-12-09",
+"stockLike": true
+},
+{
+"base": "XIAOMIB",
+"sym": "XIAOMIBUSDT",
+"L": "2026-12-09",
+"stockLike": false
+},
+{
+"base": "ZHONGJIB",
+"sym": "ZHONGJIBUSDT",
+"L": "2026-12-09",
+"stockLike": false
+},
 {
 "base": "MON",
 "sym": "MONUSDT",
@@ -118,7 +136,7 @@
 "stockLike": true
 }
 ],
-"symbolsTrading": 1387,
+"symbolsTrading": 1391,
 "firstDay": {
 "0GUSDT": "2025-09-22",
 "1000CATUSDT": "2024-12-17",
@@ -242,6 +260,7 @@
 "COINBUSDT": "2026-07-07",
 "COMPUSDT": "2020-06-25",
 "COOKIEUSDT": "2025-01-10",
+"COSTBUSDT": "2026-12-09",
 "COTIUSDT": "2020-02-26",
 "COWUSDT": "2024-11-06",
 "CRCLBUSDT": "2026-06-11",
@@ -621,6 +640,7 @@
 "XAIUSDT": "2024-01-09",
 "XAUTUSDT": "2026-03-26",
 "XECUSDT": "2021-09-03",
+"XIAOMIBUSDT": "2026-12-09",
 "XLMUSDT": "2018-05-31",
 "XNOUSDT": "2022-01-28",
 "XPLUSDT": "2025-09-25",
@@ -636,6 +656,7 @@
 "ZECUSDT": "2019-03-21",
 "ZENUSDT": "2020-07-06",
 "ZHIPUBUSDT": "2026-12-01",
+"ZHONGJIBUSDT": "2026-12-09",
 "ZILUSDT": "2019-02-19",
 "ZKCUSDT": "2025-09-15",
 "ZKPUSDT": "2026-01-07",
