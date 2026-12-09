@@ -1,0 +1,21 @@
+{
+ "headline": "미국 반도체 약세·FOMC 경계 속에 외국인이 코스피에서 9천억대를 팔아 5,300선을 내줬지만, 상승 종목이 하락보다 많았고 바이오·자동차로 돈이 옮겨 갔다.",
+ "causes": [
+  {"title":"반도체 대형주 약세 + 외국인 순매도","confidence":"중간",
+   "evidence":[{"timeKST":"2026-12-09T09:22","source":"이투데이","text":"삼전닉스 2%대 동반 약세, 미 반도체주 하락·슈퍼위크 경계","url":""},{"timeKST":"2026-12-09T09:49","source":"스마트비즈","text":"반도체 팔아치운 외국인에 코스피 1% 하락","url":""}],
+   "reaction":"KODEX 반도체 −2.32%, 외국인 KOSPI −9,171억",
+   "counter":"닛케이·대만도 동반 하락, 상승 종목이 더 많았다"},
+  {"title":"FOMC 결정 경계","confidence":"낮음",
+   "evidence":[{"timeKST":"2026-12-10T04:00","source":"연준 일정","text":"FOMC 결정 한국시간 12-10 새벽 발표","url":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}],
+   "reaction":"원/달러 +0.6%, 미국 선물 S&P −0.4%·나스닥 −0.8%",
+   "counter":"선물 낙폭이 크지 않다"},
+  {"title":"바이오·자동차 순환매","confidence":"중간",
+   "evidence":[{"timeKST":"2026-12-09T10:30","source":"매일경제 마켓","text":"현대모비스 CES 앞두고 피지컬AI 기대감 10%↑","url":""},{"timeKST":"2026-12-09T13:13","source":"뉴스웍스","text":"먹는 임신중지약 허가에 현대약품 급등","url":""}],
+   "reaction":"자동차 ETF +3.05%, 삼성바이오로직스 +4.9%",
+   "counter":"KODEX 바이오 −0.69%, 코스닥 바이오 약세"}
+ ],
+ "afterClose": [{"timeKST":"2026-12-09T16:40","text":"삼성전자 모덱서스 인수 관련 공조·액침냉각주 정리 기사(장중 사건)"}],
+ "events": [{"timeKST":"2026-12-10T04:00","text":"FOMC 금리 결정(경제전망 포함)"},{"timeKST":"2026-12-10T09:00","text":"국내 선물·옵션 동시만기"}],
+ "watch": ["외국인 현물 수급이 이어지는지","FOMC 결과 뒤 원/달러 반응","반도체 ETF 낙폭 확대 여부"],
+ "researchNotes": [{"condition":"KOSPI 하락인데 상승 종목 > 하락 종목","note":"대형주 우위·반도체 쏠림 장이라 지수와 체감이 다를 수 있다(평균적 진단)","source":"docs/control/시기분리-진단-2026-10-10.md"}]
+}
