@@ -1,0 +1,22 @@
+{
+  "headline": "인플레이션 지표·연준 인상 경계와 엔비디아·AI 데이터센터 우려가 겹치며 주요 지수가 약 3% 안팎 급락했고 VIX 는 26.23 으로 뛰었다.",
+  "causes": [
+    {"title": "인플레이션 지표 뒤 금리 인상 지속 우려", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-11T00:31", "source": "Economic Times", "text": "인플레이션 지표로 금리 인상 베팅 확대, 다우 850pt 하락", "url": ""}],
+     "reaction": "달러인덱스 +0.99%, 금 −2.53%, 지수 전반 하락",
+     "counter": "10년물 −0.8bp·2년물 ±0bp 로 금리는 거의 안 움직임, 지표 수치 직접 확인 못 함"},
+    {"title": "엔비디아·AI 인프라 우려", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-11T00:12", "source": "기사(장중)", "text": "엔비디아, Nscale 프로젝트 중단에 하락", "url": ""},
+                  {"timeKST": "2026-12-11T02:09", "source": "Yahoo Finance", "text": "캐터필러 Nscale 데이터센터 중단에 6% 하락, AI 지출 우려", "url": ""}],
+     "reaction": "반도체지수 −4.69%, 기술 섹터 −4.15%, NVDA −5.46%",
+     "counter": "브로드컴 +1.99% 등 반도체 안에서도 갈림"},
+    {"title": "위험회피 확산", "confidence": "낮음",
+     "evidence": [],
+     "reaction": "VIX +26.5%, 비트코인 −6.04%, 금 동반 하락",
+     "counter": "위 두 원인의 결과일 가능성"}
+  ],
+  "afterClose": [{"timeKST": "2026-12-11T06:44", "text": "코스트코 실적 예상 상회, RH·Planet Labs 시간외 하락(기사)"}],
+  "events": [],
+  "watch": ["미국 지수선물 약세가 한국장 시가에 반영되는 정도", "엔비디아·반도체 낙폭 지속 여부", "VIX 20 위 유지 여부"],
+  "researchNotes": []
+}
