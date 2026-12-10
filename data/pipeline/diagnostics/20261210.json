@@ -1,0 +1,69 @@
+{
+ "agents": {
+  "bundleSkipped": 0,
+  "candidates": 1,
+  "duplicates": 0,
+  "model": "gemini-3.5-flash-lite",
+  "promptVersion": "v1",
+  "quotaSkipped": 0,
+  "rebuttal": {
+   "failed": 0,
+   "flags": {
+    "caution": 0,
+    "none": 1,
+    "thesis-weak": 0
+   },
+   "invalidations": 4,
+   "manual": 1,
+   "written": 1
+  },
+  "skippedExisting": 0,
+  "thesis": {
+   "claimsKept": 3,
+   "claimsTotal": 3,
+   "failed": 0,
+   "written": 1
+  },
+  "written": 2
+ },
+ "candidates": {
+  "asOf": "20261209",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 344,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 6,
+   "trade-not-allowed": 1
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-10T10:45:17+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 74,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [
+   {
+    "name": "팬오션",
+    "text": "최종 점수가 80.0 아래로 내려간다.",
+    "ticker": "028670"
+   },
+   {
+    "name": "녹십자",
+    "text": "최종 점수가 80.0 아래로 내려갑니다.",
+    "ticker": "006280"
+   }
+  ],
+  "unknown": 0,
+  "written": 2
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 2,
+  "written": 2
+ }
+}
