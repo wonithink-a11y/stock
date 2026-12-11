@@ -1,0 +1,24 @@
+{
+  "headline": "전날 3% 급락 뒤 반도체가 4.2% 반등해 나스닥만 오르고 다우·러셀은 내렸다 — 유가 6% 급락(에너지·유틸리티 약세)이 겹친 주, S&P·다우는 주간 3%대 하락.",
+  "causes": [
+    {"title": "반도체 반등", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-12T02:41", "source": "Yahoo Finance", "text": "장중 기술주 회복, 마이크론 7% 상승", "url": ""}],
+     "reaction": "SOX +4.24%, AVGO +8.72%, NVDA +1.56%, XLK +1.21%",
+     "counter": "SOX 5일 −2.08%, 20일 −12.74% — 전날 낙폭의 되돌림 성격"},
+    {"title": "유가 급락(이란 긴장 완화 베팅)", "confidence": "중간",
+     "evidence": [{"timeKST": "2026-12-12T00:36", "source": "Yahoo Finance", "text": "유가 4개월 최저, 이란 전쟁 완화 베팅", "url": ""}],
+     "reaction": "WTI −6.04%, XLE −4.81%, 10년물 −4.6bp, 항공주 급등",
+     "counter": "다우·러셀은 하락, 유틸리티 −2.50%"},
+    {"title": "인플레·연준 부담 지속", "confidence": "낮음",
+     "evidence": [{"timeKST": "2026-12-12T02:44", "source": "Bloomberg", "text": "끈질긴 인플레가 금리 인상 베팅 키움", "url": ""}],
+     "reaction": "주간 S&P −3.16%, 러셀 −4.57%",
+     "counter": "당일 금리 하락, VIX −11%"}
+  ],
+  "afterClose": [],
+  "events": [
+    {"timeKST": "2026-12-14T00:00", "text": "오라클(ORCL) 실적 발표"},
+    {"timeKST": "2026-12-16T21:30", "text": "미국 PPI·Core PPI"}
+  ],
+  "watch": ["월요일 한국 반도체 시가 갭 이후 장중 흐름", "유가 하락이 이어지는지", "오라클 실적과 AI 인프라 투자 우려"],
+  "researchNotes": [{"condition": "밤사이 SOX z≥1 (z=1.26)", "note": "한국 반도체 시가 갭 상승 뒤 시가→종가는 평균 음(−0.2%대)", "source": "research/strategy-lab/findings/sox-overnight-kr-semis-open-results-2026-10.md"}]
+}
