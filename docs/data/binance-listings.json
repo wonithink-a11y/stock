@@ -1,5 +1,5 @@
 {
-"updatedAt": "2026-12-10T15:20:47+00:00",
+"updatedAt": "2026-12-11T16:20:01+00:00",
 "windowDays": 30,
 "backtest": {
 "events": 547,
@@ -9,6 +9,12 @@
 "note": "상장 다음 날 시가 → 7일 뒤, BTC 대비. 연구 BL7 ROBUST · 강건성 PASS 4/4 · 업비트 원화 가격 CONSISTENT. 평균이지 개별 코인 예측이 아니다."
 },
 "listings": [
+{
+"base": "PREDICT",
+"sym": "PREDICTUSDT",
+"L": "2026-12-11",
+"stockLike": false
+},
 {
 "base": "COSTB",
 "sym": "COSTBUSDT",
@@ -136,7 +142,7 @@
 "stockLike": true
 }
 ],
-"symbolsTrading": 1391,
+"symbolsTrading": 1393,
 "firstDay": {
 "0GUSDT": "2025-09-22",
 "1000CATUSDT": "2024-12-17",
@@ -498,6 +504,8 @@
 "PORTALUSDT": "2024-02-29",
 "PORTOUSDT": "2021-11-16",
 "POWRUSDT": "2021-11-17",
+"PREDICTUSDC": "2026-12-11",
+"PREDICTUSDT": "2026-12-11",
 "PROMUSDT": "2023-03-17",
 "PROVEUSDT": "2025-08-05",
 "PSGUSDT": "2020-12-21",
