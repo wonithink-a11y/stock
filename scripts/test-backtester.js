@@ -123,6 +123,19 @@ ok('d120 에서 빠진 3건이 NO_FORWARD_RETURN 으로 기록된다',
    JSON.stringify(pop.byHorizon.d120.excludedByReason));
 ok('★ d120 이 없다고 그 스냅샷을 d20 에서까지 빼지 않는다',
    pop.byHorizon.d20.eligible > pop.byHorizon.d120.eligible);
+{
+  // 날짜마다는 점수가 높을수록 손해(-1)인데, 점수 높은 날이 장도 좋아 섞으면 양(+)이 된다.
+  const bt = require('../lib/backtester');
+  const snap = (date, i) => ({ date, forwardReturns: { d20: i }, benchmarkReturns: {}, stockData: {} });
+  const day1 = [[10, 3], [11, 2], [12, 1]].map(([score, r]) => ({ score, snap: snap('2026-01-01', r) }));
+  const day2 = [[90, 13], [91, 12], [92, 11]].map(([score, r]) => ({ score, snap: snap('2026-01-02', r) }));
+  const all = [...day1, ...day2];
+  const pooled = bt.spearmanIC(all.map((s) => ({ x: s.score, y: s.snap.forwardReturns.d20 })));
+  const daily = bt.dailyIC(all, ['d20']).d20;
+  ok('날짜별 IC 는 날짜 사이 차이를 섞지 않는다',
+     pooled > 0 && daily.mean === -1 && daily.dates === 2 && daily.positivePct === 0,
+     JSON.stringify({ pooled, daily }));
+}
 ok('icSampleCount 가 horizon 별 실제 IC 표본이다',
    r.icSampleCount.d20 === 8 && r.icSampleCount.d120 === 5,
    JSON.stringify(r.icSampleCount));

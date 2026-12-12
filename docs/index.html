@@ -1348,6 +1348,7 @@ function renderBacktestMarket(title, benchName, d) {
   let html = `<div class="card"><h2>${title}</h2>
     <p><strong>표본 ${d.sampleCount}건</strong> <span class="muted">| 거래비용 ${d.transactionCostPct}% 차감 | 벤치마크 ${benchName}</span></p>
     <p style="margin-top:8px">IC(점수↔수익률 순위상관): ${Object.entries(d.ic).map(([h,v]) => `${h}=<strong>${v ?? 'N/A'}</strong>`).join(' · ')}</p>
+    ${d.icByDate ? `<p style="margin-top:8px">날짜별 IC 평균(같은 날 종목끼리): ${Object.entries(d.icByDate).map(([h,v]) => `${h}=<strong>${v.mean ?? 'N/A'}</strong>${v.dates ? ` <span class="muted">(${v.dates}일)</span>` : ''}`).join(' · ')}</p>` : ''}
     <p style="margin-top:8px">등급 단조성: <strong>${d.gradeMonotonic ? '충족 ✓' : '불충족 ✗'}</strong></p>`;
   const gradeRows = Object.entries(d.byGrade).map(([g, s]) => {
     const h = s.horizons;
