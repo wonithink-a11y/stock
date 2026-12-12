@@ -57,3 +57,4 @@ CLAUDE.md 상태 블록(2026-10-25 기준) 에서 옮긴 표. 명령은 저장�
 - 이 표가 CLAUDE.md 와 어긋나면 CLAUDE.md 가 정본이다. 새 forward 를 사전등록하면 여기에 한 행 추가한다.
 | 43 | LETF 마감 반전 forward(C) — 사건 t ≥ 2026-11-30, |SMH 야간|≥3% 날 하이닉스·삼성 다음 날 반전 | `python research/strategy-lab/run_letf_reversal_forward.py` (야후, 수 초) → `reports/2026-11-letf-reversal-forward/` 커밋 | 1차 사건일 ≥60 ∧ 2027-08-30 · 최종 ≥120 ∧ 2028-05-30, 단측 t 2.0/1.75 (letf-close-reversal-forward-preregistration-2026-11.md) | — |
 | 44 | WTI 만기 창 코스닥 약세 forward(C) — 2026-12 만기부터 60개월 | `python research/strategy-lab/run_wti_expiry_forward.py` (야후, 수 초, 기록 파일 없음) | — | 60개월 뒤 `--judge` 1회 (wti-expiry-kosdaq-forward-preregistration-2026-12.md) |
+| 45 | 코스닥 둘째 목요일 강세 forward(C, 사후 관찰 규칙) — 2027-01 부터 60개월 | `python research/strategy-lab/run_kosdaq_expiry_day_forward.py` (야후, 수 초, 기록 파일 없음) | — | 60개월 뒤 `--judge` 1회 (kosdaq-expiry-day-forward-preregistration-2026-12.md) |

@@ -29,6 +29,7 @@ Validated against
             ★ 러셀2000 하락 조건 적립(예비금·VIX 9칸, 12-05, E·사후): S ≤ +2.2%(z ≤ 0.42, 이자 0 이면 음), BH 436 통과 0 REJECT — findings/rut-dip-dca-explore-results-2026-12.md.
             ★ 분기 월 위치 규칙(12-12, E): 9칸 BH 통과 0 REJECT. WTI 만기 D·D+1 은 코스닥만 탐색 통과(−25bp, 월 하순 약세와 구분 안 됨) → forward 60개월(#44),
               findings/quarter-slot-wti-expiry-explore-results-2026-12.md.
+            ★ 옵션 만기 주(12-12, E): 9칸 REJECT. 코스닥 둘째 목요일 강세는 사후 관찰 → forward 60개월(#45), findings/option-expiry-week-explore-results-2026-12.md.
   다음      연구 라인 대부분 종결. 회계·가치·품질 축도 RP-2.0 S·E 로 열림(누적 K 큼). 정식 시작은 스킬 `preregistered-research`.
             파이프라인(발굴~매도): P1~P5·P7 가동(11-16) — `pipeline/` + `pipeline.yml`(평일 20:40 KST, 후보 20 → 새 사건에 Gemini 논리·반증 →
             무효 조건 점검 → 사후 수익 → docs/data/pipeline/latest.json). LLM 은 주석만 — 점수·후보·주문에 못 닿는다(격리 회귀). 비용 0.
