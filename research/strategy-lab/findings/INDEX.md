@@ -9,8 +9,8 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 185 |
-| 사전등록 문서(결과는 별도 파일) | 264 |
-| 정보·탐색 | 55 |
+| 사전등록 문서(결과는 별도 파일) | 266 |
+| 정보·탐색 | 56 |
 | 미분류 | 252 |
 
 ## 통과·채택 (28)
@@ -307,10 +307,12 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (264)
+## 사전등록 문서(결과는 별도 파일) (266)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-12 | PREREGISTERED | kr | [wti-expiry-kosdaq-forward-preregistration-2026-12.md](wti-expiry-kosdaq-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). WTI 만기 창의 코스닥 약세(탐색 통과)가 앞으로도 나타나는가. |
+| 2026-12-12 | PREREGISTERED | multi | [quarter-slot-wti-expiry-explore-preregistration-2026-12.md](quarter-slot-wti-expiry-explore-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 외부 글의 두 달력 규칙이 그 글이 쓰지 않은 지수·기간에서도 보이는가. |
 | 2026-12-05 | PREREGISTERED | us | [rut-dip-dca-explore-prereg-2026-12.md](rut-dip-dca-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "소형주 지수를 적립할 때, 하락 조건(고점 대비 낙폭·VIX)에서 몰아 사면 매일 사는 것보다 10년 뒤 평가액이 큰가". 놀이터(researc… |
 | 2026-12-05 | PREREGISTERED | us | [lev2-ma200-explore-prereg-2026-12.md](lev2-ma200-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "2배 레버리지를 200일선 위에서만 들고 아래에선 현금으로 두면, 1배 보유보다 수익이 높고 최대낙폭은 작은가(미국 지수)". 놀이터(resea… |
 | 2026-11-28 | PREREGISTERED | kr | [letf-launch-did-explore-prereg-2026-11.md](letf-launch-did-explore-prereg-2026-11.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "2026-05-27 단일종목 LETF 상장 뒤, 하이닉스·삼성전자의 'SMH ±3% 다음 날 반전'이 상장 전보다, 그리고 통제 종목보다 커졌는… |
@@ -576,10 +578,11 @@
 | 2026-09-19 | PREREGISTERED | kr | [futures-intraday-signal-preregistration-2026-09.md](futures-intraday-signal-preregistration-2026-09.md) | 결과를 보기 전에 고정한 사전등록. 주식 장중 연구(오프닝 페이드·VWAP 회귀·ORB 방향·갭 리버설)가 전부 거래비용(주식 최소 드래그 60bp)에서 죽었으므로, 왕복비용이 ≈1.25bp 인 선… |
 | 2026-09-05 | PREREGISTERED | kr | [futures-leadlag-preregistration-2026-09.md](futures-leadlag-preregistration-2026-09.md) | 결과를 보기 전에 작성한 사전등록 문서다. 판정치는 없다. 정보 존재 여부(INFORMATION) · OOS 재현(ROBUST) · 경제적 유용성(ECONOMIC)을 분리하고, "정보는 있으나 거래… |
 
-## 정보·탐색 (55)
+## 정보·탐색 (56)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-12 | INFORMATION | multi | [quarter-slot-wti-expiry-explore-results-2026-12.md](quarter-slot-wti-expiry-explore-results-2026-12.md) | 신호: 있음(12칸 중 코스닥 만기 창 1칸) · 경제성: 통과(2일 숏 net +44bp, 사후 점검상 원인이 원유 만기인지는 못 가림). 분기 월 위치 규칙 9칸은 전부 REJECT. |
 | 2026-11-24 | INFORMATION | us | [true-bottom-explore2-results-2026-11.md](true-bottom-explore2-results-2026-11.md) | 신호: 탐색 통과(사후·소표본) 2칸 · 경제성: 통과(비용 5bp 대비 효과 큼, 단 n 5~6). 애플 252일 낙폭 ≤ −22% ∧ 50일선 위 비율 ≤ 40%(n=6) 63일 +11.42% … |
 | 2026-11-24 | INFORMATION | us-kr | [tom-index-explore-results-2026-11.md](tom-index-explore-results-2026-11.md) | 신호: 국내 탐색 통과(사후) · 미국 없음 · 경제성: 국내 TOM 4일 묶음 net 월 +0.66~0.69%(ETF 5bp, 기록). 코스피 TOM 일평균 +18.3bp vs 나머지 +0.7bp… |
 | 2026-11-24 | INFORMATION | us-kr | [holiday-index-explore-results-2026-11.md](holiday-index-explore-results-2026-11.md) | 신호: 코스닥만 탐색 통과(사후) · 경제성: 통과(사건당 net +0.72%, 기록). 긴 연휴(평일 휴장 ≥2) 직전 거래일 코스닥 +0.77% vs 평소 +0.01%(t 3.98, BH 0.0… |
