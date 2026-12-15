@@ -3,9 +3,17 @@
   "ticker": "082270",
   "listingStatus": "NORMAL",
   "tradingState": "HALTED",
-  "riskStates": [],
-  "activeMeta": [],
-  "lastSortKey": "20261130:20261130901132:00",
-  "lastEventId": "dart:20261130901132#0",
-  "updatedAt": "2026-11-30T00:00:00+09:00"
+  "riskStates": [
+    "RIGHTS_OFFERING_ACTIVE"
+  ],
+  "activeMeta": [
+    {
+      "code": "RIGHTS_OFFERING_ACTIVE",
+      "activatedAt": "2026-12-14T00:00:00+09:00",
+      "ttlDays": 30
+    }
+  ],
+  "lastSortKey": "20261214:20261214000318:00",
+  "lastEventId": "dart:20261214000318#0",
+  "updatedAt": "2026-12-14T00:00:00+09:00"
 }
