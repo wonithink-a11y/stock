@@ -1,0 +1,21 @@
+{
+ "headline": "오라클이 실적으로 10% 올랐지만 엔비디아 약세와 끈질긴 물가 부담에 S&P 500 −1.30%, 다우 −1.62%로 마감했다.",
+ "causes": [
+  {"title": "엔비디아 약세·AI 투자 불안", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-16T06:11", "source": "Yahoo Finance", "text": "엔비디아 3% 하락, 10월 고점 대비 시총 50% 증발", "url": ""}],
+   "reaction": "엔비디아 −3.56%, 나스닥 −0.87%, 기술 −0.78%",
+   "counter": "필라델피아 반도체 −0.52%, 브로드컴 +0.53% — 반도체 전체가 아니라 엔비디아 쏠림"},
+  {"title": "물가(PPI) 부담", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-16T03:29", "source": "Nacionale", "text": "뜨거운 도매물가와 엔비디아 신저점이 다우를 끌어내림", "url": ""}],
+   "reaction": "다우 −1.62%",
+   "counter": "10년물 −2bp·2년물 −5bp로 금리는 내림. 매체 간 PPI 해석 엇갈림"},
+  {"title": "에너지·소재 낙폭", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-16T06:26", "source": "Reuters", "text": "오라클 급등에도 미 증시 하락, 에너지주가 부담", "url": ""}],
+   "reaction": "XLE −2.26%, WTI −1.81%",
+   "counter": "11개 섹터 중 10개 하락 — 에너지만의 문제가 아님"}
+ ],
+ "afterClose": [{"timeKST": "2026-12-16T07:03", "text": "노드슨(NDSN) 실적 발표 후 시간외 +1.23%"}],
+ "events": [{"timeKST": "2026-12-17T21:30", "text": "미국 소매판매"}],
+ "watch": ["엔비디아 약세가 다른 반도체로 번지는지", "EWY 배당락 영향 제외 후 한국 반도체 반응", "VIX 25선 유지 여부"],
+ "researchNotes": []
+}
