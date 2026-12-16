@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T03:52:54.498Z",
+  "updatedAt": "2026-12-16T19:05:40.173Z",
   "marketRegime": "neutral",
   "holdings": [
     {
@@ -7,12 +7,12 @@
       "name": "삼성전자",
       "quantity": 10,
       "avgPrice": 70000,
-      "currentPrice": 173100,
-      "currentValue": 1731000,
+      "currentPrice": 174800,
+      "currentValue": 1748000,
       "investedValue": 700000,
-      "unrealizedPnL": 1031000,
-      "unrealizedPnLPct": 147.29,
-      "stockScore": 72.6,
+      "unrealizedPnL": 1048000,
+      "unrealizedPnLPct": 149.71,
+      "stockScore": 74.9,
       "stockGrade": "B (긍정적)",
       "stockWarnings": [],
       "marketRegime": "neutral",
@@ -60,7 +60,7 @@
           }
         },
         "valuation": {
-          "score": 80.3,
+          "score": 79.8,
           "detail": {
             "perRelative": {
               "label": "PER (업종평균 대비 배율)",
@@ -69,23 +69,23 @@
             },
             "pbr": {
               "label": "PBR",
-              "raw": 1.86,
-              "score": 34.46153846153845
+              "raw": 1.88,
+              "score": 33.38461538461539
             },
             "peg": {
               "label": "PEG (피터 린치)",
-              "peg": 0.16287425149700602,
+              "peg": 0.16467065868263472,
               "score": 100
             },
             "marginOfSafety": {
               "label": "안전마진 (벤저민 그레이엄)",
-              "marginOfSafety": 0.32939828014933725,
-              "score": 89.4097420224006
+              "marginOfSafety": 0.3220947296594048,
+              "score": 88.31420944891072
             }
           }
         },
         "technical": {
-          "score": 42.5,
+          "score": 55,
           "detail": {
             "movingAverageCross": {
               "label": "이동평균선 골든/데드크로스",
@@ -94,13 +94,13 @@
             },
             "rsi": {
               "label": "RSI (상대강도지수)",
-              "value": 51.1,
+              "value": 52.2,
               "score": 70
             },
             "macd": {
               "label": "MACD",
-              "signal": "bearishCross",
-              "score": 0
+              "signal": "neutral",
+              "score": 50
             },
             "volumeConfirmation": {
               "label": "거래량 동반 여부",
