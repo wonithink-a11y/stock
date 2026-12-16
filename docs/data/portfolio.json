@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T04:47:37.541Z",
+  "updatedAt": "2026-12-16T03:52:54.498Z",
   "marketRegime": "neutral",
   "holdings": [
     {
@@ -7,12 +7,12 @@
       "name": "삼성전자",
       "quantity": 10,
       "avgPrice": 70000,
-      "currentPrice": 170500,
-      "currentValue": 1705000,
+      "currentPrice": 173100,
+      "currentValue": 1731000,
       "investedValue": 700000,
-      "unrealizedPnL": 1005000,
-      "unrealizedPnLPct": 143.57,
-      "stockScore": 75.3,
+      "unrealizedPnL": 1031000,
+      "unrealizedPnLPct": 147.29,
+      "stockScore": 72.6,
       "stockGrade": "B (긍정적)",
       "stockWarnings": [],
       "marketRegime": "neutral",
@@ -60,7 +60,7 @@
           }
         },
         "valuation": {
-          "score": 80.7,
+          "score": 80.3,
           "detail": {
             "perRelative": {
               "label": "PER (업종평균 대비 배율)",
@@ -69,23 +69,23 @@
             },
             "pbr": {
               "label": "PBR",
-              "raw": 1.84,
-              "score": 35.53846153846153
+              "raw": 1.86,
+              "score": 34.46153846153845
             },
             "peg": {
               "label": "PEG (피터 린치)",
-              "peg": 0.1604790419161677,
+              "peg": 0.16287425149700602,
               "score": 100
             },
             "marginOfSafety": {
               "label": "안전마진 (벤저민 그레이엄)",
-              "marginOfSafety": 0.3379358876295371,
-              "score": 90.69038314443056
+              "marginOfSafety": 0.32939828014933725,
+              "score": 89.4097420224006
             }
           }
         },
         "technical": {
-          "score": 55,
+          "score": 42.5,
           "detail": {
             "movingAverageCross": {
               "label": "이동평균선 골든/데드크로스",
@@ -94,13 +94,13 @@
             },
             "rsi": {
               "label": "RSI (상대강도지수)",
-              "value": 52.3,
+              "value": 51.1,
               "score": 70
             },
             "macd": {
               "label": "MACD",
-              "signal": "neutral",
-              "score": 50
+              "signal": "bearishCross",
+              "score": 0
             },
             "volumeConfirmation": {
               "label": "거래량 동반 여부",
@@ -110,7 +110,7 @@
           }
         },
         "supplyDemand": {
-          "score": 30,
+          "score": 48.7,
           "detail": {
             "foreignNetBuy5d": {
               "label": "외국인 5일 순매수 추세",
@@ -119,8 +119,8 @@
             },
             "institutionNetBuy5d": {
               "label": "기관 5일 순매수 추세",
-              "trend": "netSell",
-              "score": 30
+              "trend": "netBuy",
+              "score": 70
             },
             "largeShareholderChange": {
               "label": "대주주 지분율 변동",
