@@ -1,0 +1,24 @@
+{
+ "headline": "엔비디아가 러트닉 상무장관 청문회를 계기로 급등하며 반도체지수가 8.65% 뛰고 나스닥이 4.14% 올랐지만, 동일가중 RSP는 +1.73%에 그쳐 대형 기술주 쏠림 반등이었다.",
+ "causes": [
+  {"title":"엔비디아 중국 칩 불안 완화 → 반도체·기술주 급반등","confidence":"높음",
+   "evidence":[{"timeKST":"2026-12-18T01:38","source":"Yahoo Finance·Reuters","text":"러트닉, 엔비디아 칩 중국 직접 유입 가능성 낮다고 방어 / 베센트 중국 수출 확대 여지 언급","url":"https://finance.yahoo.com/markets/stocks/articles/nvidia-shares-jump-lutnick-testimony-163400916.html"}],
+   "reaction":"엔비디아 +11.75%, SOX +8.65%, XLK +5.71%, VIX −14.26%",
+   "counter":"러트닉 발언은 단서가 붙었고 동일가중 RSP는 +1.73%로 약했다"},
+  {"title":"마이크론 실적 기대(장 마감 후 발표)","confidence":"중간",
+   "evidence":[{"timeKST":"2026-12-18T05:25","source":"Globe and Mail","text":"마이크론 실적이 AI 랠리 지속을 가를 수 있다는 장 마감 전 보도","url":""}],
+   "reaction":"반도체 동반 상승, 마이크론 정규장 +7.24%",
+   "counter":"엔비디아 상승이 청문회 시각에 집중돼 마이크론 요인은 보조"},
+  {"title":"국채 금리 상승 속 주식 반등","confidence":"낮음",
+   "evidence":[{"timeKST":"2026-12-18T06:01","source":"Bloomberg","text":"주식 반등에 안전자산 수요 줄며 국채 약세(마감 뒤 해석)","url":""}],
+   "reaction":"10년물 +7.6bp, 2년물 +10bp",
+   "counter":"달러인덱스는 −0.52%"}
+ ],
+ "afterClose": [
+  {"timeKST":"2026-12-18T06:16","text":"마이크론 실적 예상 상회·가이던스 상회에도 시간외 −5.94%"},
+  {"timeKST":"2026-12-18T06:00","text":"나이키 실적 후 시간외 −2.15%"}
+ ],
+ "events": [{"timeKST":"2026-12-18","text":"카니발·다든 실적 발표(시각 미표기)"}],
+ "watch": ["마이크론 시간외 하락이 한국 반도체 시초가에 어떻게 반영되는지","금리(10년물 4.97%) 상승이 이어지는지","대형주 쏠림(RSP−SPY −1.57%p)이 이어지는지"],
+ "researchNotes": [{"condition":"밤사이 SOX z≥1 (z 2.56)","note":"한국 반도체는 시가에 갭 상승하지만 시가→종가는 평균 음(−0.2%대). 갭 추격 근거 아님","source":"research/strategy-lab/findings/sox-overnight-kr-semis-open-results-2026-10.md"}]
+}
