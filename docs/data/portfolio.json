@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T19:05:40.173Z",
+  "updatedAt": "2026-12-17T15:12:02.139Z",
   "marketRegime": "neutral",
   "holdings": [
     {
@@ -7,12 +7,12 @@
       "name": "삼성전자",
       "quantity": 10,
       "avgPrice": 70000,
-      "currentPrice": 174800,
-      "currentValue": 1748000,
+      "currentPrice": 180800,
+      "currentValue": 1808000,
       "investedValue": 700000,
-      "unrealizedPnL": 1048000,
-      "unrealizedPnLPct": 149.71,
-      "stockScore": 74.9,
+      "unrealizedPnL": 1108000,
+      "unrealizedPnLPct": 158.29,
+      "stockScore": 74.1,
       "stockGrade": "B (긍정적)",
       "stockWarnings": [],
       "marketRegime": "neutral",
@@ -60,7 +60,7 @@
           }
         },
         "valuation": {
-          "score": 79.8,
+          "score": 78.4,
           "detail": {
             "perRelative": {
               "label": "PER (업종평균 대비 배율)",
@@ -69,18 +69,18 @@
             },
             "pbr": {
               "label": "PBR",
-              "raw": 1.88,
-              "score": 33.38461538461539
+              "raw": 1.95,
+              "score": 29.615384615384617
             },
             "peg": {
               "label": "PEG (피터 린치)",
-              "peg": 0.16467065868263472,
+              "peg": 0.17005988023952096,
               "score": 100
             },
             "marginOfSafety": {
               "label": "안전마진 (벤저민 그레이엄)",
-              "marginOfSafety": 0.3220947296594048,
-              "score": 88.31420944891072
+              "marginOfSafety": 0.29838282043078035,
+              "score": 84.75742306461706
             }
           }
         },
@@ -94,7 +94,7 @@
             },
             "rsi": {
               "label": "RSI (상대강도지수)",
-              "value": 52.2,
+              "value": 50.9,
               "score": 70
             },
             "macd": {
@@ -110,12 +110,12 @@
           }
         },
         "supplyDemand": {
-          "score": 48.7,
+          "score": 32.7,
           "detail": {
             "foreignNetBuy5d": {
               "label": "외국인 5일 순매수 추세",
-              "trend": "netSell",
-              "score": 30
+              "trend": "consistentSell",
+              "score": 0
             },
             "institutionNetBuy5d": {
               "label": "기관 5일 순매수 추세",
