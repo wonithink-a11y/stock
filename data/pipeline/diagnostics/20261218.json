@@ -1,0 +1,42 @@
+{
+ "agents": {
+  "candidates": 0,
+  "noKey": false,
+  "skipped": true
+ },
+ "candidates": {
+  "asOf": "20261217",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 343,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 5,
+   "trade-not-allowed": 3
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-18T02:20:49+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 82,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [
+   {
+    "name": "팬오션",
+    "text": "최종 점수가 80.0점 아래로 내려간다.",
+    "ticker": "028670"
+   }
+  ],
+  "unknown": 0,
+  "written": 1
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 2,
+  "written": 2
+ }
+}
