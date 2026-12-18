@@ -1,0 +1,47 @@
+{
+ "agents": {
+  "candidates": 0,
+  "noKey": false,
+  "skipped": true
+ },
+ "candidates": {
+  "asOf": "20261218",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 343,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 5,
+   "trade-not-allowed": 3
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-19T01:55:52+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 81,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [
+   {
+    "name": "미래에셋증권",
+    "text": "최종 점수가 80점 아래로 내려가는 경우",
+    "ticker": "006800"
+   },
+   {
+    "name": "BNK금융지주",
+    "text": "3거래일 연속 점수 상위 후보에서 빠진다",
+    "ticker": "138930"
+   }
+  ],
+  "unknown": 0,
+  "written": 2
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 2,
+  "written": 2
+ }
+}
