@@ -12,7 +12,22 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS, UI = ROOT / "docs", ROOT / "ui"
 
 
+RR = ROOT / "reports" / "market-weekly-private" / "rr" / "reports.json"   # 종목 리포트 분석(gitignore, 개인 열람용) — VM 없이 PC 에서 본다
+
+
 class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if urlsplit(self.path).path == "/rr":                 # 대시보드 '종목 리포트' 탭이 부르는 주소(서버의 /rr 대용). 127.0.0.1 에서만 열린다
+            body = RR.read_bytes() if RR.exists() else b'{"items":[]}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
     def translate_path(self, path):
         p = unquote(urlsplit(path).path)
         if p == "/paper-trading":

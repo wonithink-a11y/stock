@@ -4886,7 +4886,8 @@ document.addEventListener('input', (e) => {
 // ---------- 종목 리포트 분석 (2026-10-26 사용자 요청) ----------
 // 학회·한국IR협의회 종목 리포트를 읽고 DART·SEC 공시와 대조한 기록. 남의 리포트 분석이라 저장소엔 없고 VM /rr 에서 키(X-Pin-Key)로만 받는다.
 // 맥락 전용 — 점수·매매 불사용(절대 규칙 1). 리포트의 의견·목표가는 판단 근거로 쓰지 않는다.
-const RR_URL = 'https://wonithink-stock.duckdns.org/rr';
+const RR_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);   // PC 미리보기(scripts/serve-site-preview.py)는 서버 없이 같은 주소의 /rr 로 읽는다
+const RR_URL = RR_LOCAL ? '/rr' : 'https://wonithink-stock.duckdns.org/rr';
 const rr = { data: null, err: null, src: '전체', open: {}, at: 0, loading: false };
 function rrLoad() {
   if (rr.loading) return;
@@ -4899,7 +4900,7 @@ function rrLoad() {
 }
 function rrNum(v) { return typeof v === 'number' ? v.toLocaleString('ko-KR') : esc(String(v)); }
 function renderRr() {
-  if (!lsGet('pinKey', '')) return '<div class="card empty">이 기기에 키가 없습니다. 텔레그램 1:1 방의 동기화 링크(#pinkey=…)를 한 번 열면 보입니다.</div>';
+  if (!RR_LOCAL && !lsGet('pinKey', '')) return '<div class="card empty">이 기기에 키가 없습니다. 텔레그램 1:1 방의 동기화 링크(#pinkey=…)를 한 번 열면 보입니다.</div>';
   if (rr.data === null || Date.now() - rr.at > 300000) rrLoad();
   if (rr.data === null) return '<div class="card empty">불러오는 중…</div>';
   if (rr.err && !rr.data.length) return `<div class="card empty">${rr.err === 401 ? '키가 맞지 않습니다. 텔레그램의 동기화 링크를 다시 여세요.' : '불러오지 못했습니다(' + esc(String(rr.err)) + '). 잠시 뒤 다시 열어 보세요.'}</div>`;
