@@ -1,0 +1,389 @@
+{
+ "prereg": "9fd54675",
+ "priorK": 817,
+ "judge": {
+  "G1": {
+   "months": 31,
+   "namesAvg": 273.7,
+   "mean": 0.0454,
+   "t": 2.7402838733418955,
+   "p": 0.005119143740411515,
+   "nw_t": 3.5103981565593187,
+   "trusted": true,
+   "top20MinusYBp": -24.5,
+   "bottom20MinusYBp": 13.4
+  },
+  "G2": {
+   "months": 31,
+   "namesAvg": 105.4,
+   "mean": 0.045,
+   "t": 1.4404123661480397,
+   "p": 0.08005322954815615,
+   "nw_t": 1.9064753874673137,
+   "trusted": true
+  },
+  "G3": {
+   "months": 31,
+   "namesAvg": 105.4,
+   "grossBp": 49.6,
+   "costBp": 6.7,
+   "netBp": 42.9,
+   "t": 0.4936519497399341,
+   "p": 0.3125734336341865,
+   "turnover": 0.208,
+   "breakevenBp": 238.5,
+   "nw_t": 0.5973465188777692,
+   "trusted": true,
+   "bottomMinusHBp": -53.1
+  },
+  "G4": {
+   "months": 31,
+   "namesAvg": 49.9,
+   "grossBp": -24.8,
+   "costBp": 4.5,
+   "netBp": -29.2,
+   "t": -0.5767287902708829,
+   "p": 0.7157873403925726,
+   "turnover": 0.138,
+   "breakevenBp": -179.9,
+   "nw_t": -0.6202937349776311,
+   "trusted": true
+  }
+ },
+ "untrusted": [],
+ "bh": {
+  "family": 821,
+  "adjP": {
+   "G1": 1.0,
+   "G2": 1.0,
+   "G3": 1.0,
+   "G4": 1.0
+  },
+  "pass": {
+   "G1": false,
+   "G2": false,
+   "G3": false,
+   "G4": false
+  }
+ },
+ "verdict": "REJECT",
+ "recordOnly": {
+  "seen_2016_2023": {
+   "G1": {
+    "months": 81,
+    "namesAvg": 232.6,
+    "mean": 0.0368,
+    "t": 4.358714974929503,
+    "p": 1.9271231948943643e-05,
+    "nw_t": 4.251478471765342,
+    "trusted": true,
+    "top20MinusYBp": 20.3,
+    "bottom20MinusYBp": -15.0
+   },
+   "G2": {
+    "months": 81,
+    "namesAvg": 110.6,
+    "mean": 0.04,
+    "t": 2.3145303248737457,
+    "p": 0.01160190545549228,
+    "nw_t": 2.1931639489192905,
+    "trusted": true
+   },
+   "G3": {
+    "months": 81,
+    "namesAvg": 110.6,
+    "grossBp": 96.5,
+    "costBp": 5.0,
+    "netBp": 91.6,
+    "t": 2.26305198585649,
+    "p": 0.013171348370794984,
+    "turnover": 0.15,
+    "breakevenBp": 644.8,
+    "nw_t": 2.1138108687778963,
+    "trusted": true,
+    "bottomMinusHBp": 15.8
+   },
+   "G4": {
+    "months": 81,
+    "namesAvg": 43.1,
+    "grossBp": 83.0,
+    "costBp": 3.3,
+    "netBp": 79.7,
+    "t": 2.131582272265327,
+    "p": 0.018055094478538616,
+    "turnover": 0.101,
+    "breakevenBp": 825.6,
+    "nw_t": 2.4152593699631915,
+    "trusted": true
+   }
+  },
+  "period_2024": {
+   "G1": {
+    "months": 12,
+    "namesAvg": 269.8,
+    "mean": 0.0329,
+    "t": 1.571954852062086,
+    "p": 0.07213107743317695,
+    "nw_t": 1.9953520884176026,
+    "trusted": false,
+    "top20MinusYBp": -28.9,
+    "bottom20MinusYBp": 50.7
+   },
+   "G2": {
+    "months": 12,
+    "namesAvg": 115.0,
+    "mean": 0.0708,
+    "t": 1.2315130476455916,
+    "p": 0.12190510668223593,
+    "nw_t": 2.0163367991434513,
+    "trusted": false
+   },
+   "G3": {
+    "months": 12,
+    "namesAvg": 115.0,
+    "grossBp": 219.8,
+    "costBp": 6.4,
+    "netBp": 213.4,
+    "t": 1.410025627802041,
+    "p": 0.09308793133521731,
+    "turnover": 0.208,
+    "breakevenBp": 1054.4,
+    "nw_t": 2.195895589975388,
+    "trusted": false,
+    "bottomMinusHBp": -82.0
+   },
+   "G4": {
+    "months": 12,
+    "namesAvg": 54.8,
+    "grossBp": -89.1,
+    "costBp": 3.7,
+    "netBp": -92.8,
+    "t": -1.677468274191481,
+    "p": 0.939197965443423,
+    "turnover": 0.121,
+    "breakevenBp": -737.5,
+    "nw_t": -2.458871649469598,
+    "trusted": false
+   }
+  },
+  "period_2025~": {
+   "G1": {
+    "months": 19,
+    "namesAvg": 276.1,
+    "mean": 0.0533,
+    "t": 2.2353733600935413,
+    "p": 0.019151450062692886,
+    "nw_t": 2.861080361581949,
+    "trusted": true,
+    "top20MinusYBp": -21.7,
+    "bottom20MinusYBp": -10.2
+   },
+   "G2": {
+    "months": 19,
+    "namesAvg": 99.3,
+    "mean": 0.0286,
+    "t": 0.7835805847556809,
+    "p": 0.2217376776981149,
+    "nw_t": 0.9846904842659491,
+    "trusted": true
+   },
+   "G3": {
+    "months": 19,
+    "namesAvg": 99.3,
+    "grossBp": -57.9,
+    "costBp": 6.6,
+    "netBp": -64.5,
+    "t": -0.6454410104368751,
+    "p": 0.7366079265915579,
+    "turnover": 0.208,
+    "breakevenBp": -279.0,
+    "nw_t": -0.923159926060268,
+    "trusted": true,
+    "bottomMinusHBp": -34.8
+   },
+   "G4": {
+    "months": 19,
+    "namesAvg": 46.8,
+    "grossBp": 15.9,
+    "costBp": 4.9,
+    "netBp": 11.0,
+    "t": 0.14711251711383225,
+    "p": 0.442339222955777,
+    "turnover": 0.154,
+    "breakevenBp": 102.9,
+    "nw_t": 0.15352631627685742,
+    "trusted": true
+   }
+  },
+  "judge_KOSPI": {
+   "G1": {
+    "months": 31,
+    "namesAvg": 47.9,
+    "mean": 0.0768,
+    "t": 2.3221878674389487,
+    "p": 0.013598119460434505,
+    "nw_t": 3.2727854621311843,
+    "trusted": true,
+    "top20MinusYBp": 70.0,
+    "bottom20MinusYBp": -8.9
+   },
+   "G2": {
+    "months": 3,
+    "namesAvg": 56.3,
+    "mean": 0.1359,
+    "t": 0.6206057633989558,
+    "p": 0.2990778472641296,
+    "nw_t": 1.0835592105376064,
+    "trusted": false
+   },
+   "G3": {
+    "months": 3,
+    "namesAvg": 56.3,
+    "grossBp": 200.0,
+    "costBp": 0.9,
+    "netBp": 199.1,
+    "t": 0.4817927282291635,
+    "p": 0.33876064062437194,
+    "turnover": 0.042,
+    "breakevenBp": 4800.4,
+    "nw_t": 0.8363312882481578,
+    "trusted": false,
+    "bottomMinusHBp": -24.1
+   },
+   "G4": {
+    "months": 31,
+    "namesAvg": 10.6,
+    "grossBp": -44.9,
+    "costBp": 3.5,
+    "netBp": -48.4,
+    "t": -0.40135182635848654,
+    "p": 0.6544971047653185,
+    "turnover": 0.107,
+    "breakevenBp": -417.5,
+    "nw_t": -0.42979008133929925,
+    "trusted": true
+   }
+  },
+  "judge_KOSDAQ": {
+   "G1": {
+    "months": 31,
+    "namesAvg": 225.7,
+    "mean": 0.0318,
+    "t": 2.0109044054150567,
+    "p": 0.026698713606991657,
+    "nw_t": 2.102933072419844,
+    "trusted": true,
+    "top20MinusYBp": -56.2,
+    "bottom20MinusYBp": -14.9
+   },
+   "G2": {
+    "months": 31,
+    "namesAvg": 82.3,
+    "mean": 0.042,
+    "t": 1.426451244148138,
+    "p": 0.082031419379942,
+    "nw_t": 1.9231853830143795,
+    "trusted": true
+   },
+   "G3": {
+    "months": 31,
+    "namesAvg": 82.3,
+    "grossBp": -1.5,
+    "costBp": 7.6,
+    "netBp": -9.1,
+    "t": -0.1189520260525793,
+    "p": 0.5469468349020303,
+    "turnover": 0.235,
+    "breakevenBp": -6.2,
+    "nw_t": -0.153439411325993,
+    "trusted": true,
+    "bottomMinusHBp": -47.3
+   },
+   "G4": {
+    "months": 31,
+    "namesAvg": 39.3,
+    "grossBp": -24.6,
+    "costBp": 4.7,
+    "netBp": -29.3,
+    "t": -0.5703292256219782,
+    "p": 0.713649206461217,
+    "turnover": 0.144,
+    "breakevenBp": -170.7,
+    "nw_t": -0.6726049364343117,
+    "trusted": true
+   }
+  },
+  "judge_exSemis": {
+   "G1": {
+    "months": 31,
+    "namesAvg": 259.1,
+    "mean": 0.0482,
+    "t": 2.8808124247998523,
+    "p": 0.0036284476214612864,
+    "nw_t": 3.7823454790387148,
+    "trusted": true,
+    "top20MinusYBp": -25.2,
+    "bottom20MinusYBp": 0.8
+   },
+   "G2": {
+    "months": 31,
+    "namesAvg": 96.9,
+    "mean": 0.0553,
+    "t": 1.8426790604658976,
+    "p": 0.03763916487097469,
+    "nw_t": 2.826638453557785,
+    "trusted": true
+   },
+   "G3": {
+    "months": 31,
+    "namesAvg": 96.9,
+    "grossBp": 79.1,
+    "costBp": 6.5,
+    "netBp": 72.6,
+    "t": 0.8166381981372278,
+    "p": 0.21028651309455193,
+    "turnover": 0.201,
+    "breakevenBp": 394.3,
+    "nw_t": 1.1373570943118456,
+    "trusted": true,
+    "bottomMinusHBp": -20.4
+   },
+   "G4": {
+    "months": 31,
+    "namesAvg": 45.8,
+    "grossBp": -32.7,
+    "costBp": 4.4,
+    "netBp": -37.1,
+    "t": -0.6690375450758795,
+    "p": 0.7457061132406246,
+    "turnover": 0.135,
+    "breakevenBp": -241.2,
+    "nw_t": -0.7525645312167786,
+    "trusted": true
+   }
+  },
+  "judge_cross_Y_lowpsr": {
+   "months": 31,
+   "namesAvg": 256.3,
+   "mean": 0.0434,
+   "t": 1.9049082339848256,
+   "p": 0.03320921071064992,
+   "nw_t": 1.6203493798115622,
+   "trusted": true
+  },
+  "judge_cross_H_rule40": {
+   "months": 31,
+   "namesAvg": 248.4,
+   "mean": 0.0236,
+   "t": 2.135252439079658,
+   "p": 0.020511380219375052,
+   "nw_t": 4.433947832995466,
+   "trusted": true
+  },
+  "judge_avg_sizes": {
+   "Y": 368.2,
+   "H": 248.4,
+   "turn_in_H": 49.9
+  }
+ }
+}

@@ -8,8 +8,8 @@
 |---|---:|
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
-| 기각 | 187 |
-| 사전등록 문서(결과는 별도 파일) | 275 |
+| 기각 | 188 |
+| 사전등록 문서(결과는 별도 파일) | 277 |
 | 정보·탐색 | 59 |
 | 미분류 | 252 |
 
@@ -117,10 +117,11 @@
 | 2026-08-26 | HOLD | kr | [pbr-combined-invvol-weighting-2026-08.md](pbr-combined-invvol-weighting-2026-08.md) | 역변동성 가중이 동일비중 대비 CAGR -0.19%p·MDD 소폭 개선·Sharpe +0.0002로 사실상 무승부 - 단일 실행·단일 창 결과라 유효/무효 어느 쪽도 결론 보류 |
 | 2026-08-23 | HOLD | kr | [pbr-sizing-macro-continuous-2026-08.md](pbr-sizing-macro-continuous-2026-08.md) | 미국10Y 연속 비중축소가 이진 필터 대비 MDD·Calmar 개선이나 Sharpe 개선이 오차범위(+0.0047) - 채택할 만큼 명확한 개선은 아니어서 연구 후보로 남기고 production 결… |
 
-## 기각 (187)
+## 기각 (188)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-21 | REJECT | kr | [growth-candidates-explore-results-2026-12.md](growth-candidates-explore-results-2026-12.md) | 신호: 약함(BH 미달) · 경제성: 미달. G1 신생 안 40규칙 IC +.045(t 2.74, p .005)는 놀이터(.037)와 같은 방향·크기로 다시 나왔지만 가족 821 의 BH 문턱(p … |
 | 2026-12-19 | REJECT | kr | [gst-score-explore-results-2026-12.md](gst-score-explore-results-2026-12.md) | 신호: 없음 · 경제성: 미달. D1(품질 필터가 PBR 정렬에 더하는 것) gross +4.8bp/월(t 0.26), net −2.2bp(t −0.11, BH 조정 p 1.0). D2(규칙 전체 … |
 | 2026-12-12 | REJECT | multi | [option-expiry-week-explore-results-2026-12.md](option-expiry-week-explore-results-2026-12.md) | 신호: 없음(9칸 BH 통과 0) · 경제성: 미달. 국내 만기 약세 주장은 방향이 반대였다. |
 | 2026-12-05 | REJECT | us | [rut-dip-dca-explore-results-2026-12.md](rut-dip-dca-explore-results-2026-12.md) | >- |
@@ -309,13 +310,15 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (275)
+## 사전등록 문서(결과는 별도 파일) (277)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
 | 2026-12-20 | PREREGISTERED | kr | [score-evaluation-contract-preregistration-2026-12.md](score-evaluation-contract-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 아님 — 어떤 점수(기존·신규)든 같은 잣대로 재기 위한 평가 계약이다. 이 문서는 지표·지평·구간·비용·영분포 문턱·판정 매핑을 결과 전에 고정한다… |
 | 2026-12-20 | PREREGISTERED | kr+us | [score-engine-v2-forward-preregistration-2026-12.md](score-engine-v2-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: 해당 없음. 질문 — "현재 점수(v1, latest.json totalScore)와 v2 엔진(2.1.1, latest-v2.json finalScore)의 상위 2… |
 | 2026-12-20 | PREREGISTERED | kr | [insider-owner-explore-prereg-2026-12.md](insider-owner-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 요청(2026-12-19~20) — 임원·주요주주 장내매수 보고가 접수일 뒤 20·60거래일 동안 대조 종목보다 더 오르는가. 2026-08 정찰(… |
+| 2026-12-20 | PREREGISTERED | kr | [growth-candidates-explore-prereg-2026-12.md](growth-candidates-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 놀이터 growth-finder-kr-2026-12(2016-01~2023-11)에서 본 세 모양 — 신생 기업 안 '40 규칙'(성장%+영업이익률%), … |
+| 2026-12-20 | PREREGISTERED | kr | [four-cluster-combo-forward-preregistration-2026-12.md](four-cluster-combo-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (판정 안 함 — IC 칸). E 탐색(four-cluster-combo-explore-results-2026-12)에서 통과한 K1(C4 IC .128, BH .00… |
 | 2026-12-20 | PREREGISTERED | kr | [four-cluster-combo-explore-prereg-2026-12.md](four-cluster-combo-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 서로 거의 안 겹치는 네 무리(가치·수익성·저위험·단기 반전)의 대표를 같은 비중으로 합치면, 가치(저PSR) 하나만 쓸 때보다 다음 달 수익률 순위를 더… |
 | 2026-12-20 | PREREGISTERED | kr | [decline-revgrowth-forward-preregistration-2026-12.md](decline-revgrowth-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (판정 안 함 — IC 칸). E 탐색(decline-revgrowth-explore-results-2026-12, C1 IC .073 t 4.71 BH .021)에서… |
 | 2026-12-20 | PREREGISTERED | kr | [decline-revgrowth-explore-prereg-2026-12.md](decline-revgrowth-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 매출이 2년 연속 줄어든 종목들 안에서, 최근 매출 전년비가 덜 나쁘거나 되돌아온 종목이 다음 달 더 오르는가. 근거는 놀이터 표(research/sand… |
