@@ -1,0 +1,205 @@
+{
+ "verdict": "SANDBOX",
+ "end": "2023-12-01",
+ "sizes": {
+  "U(신생∪고성장)": 42744,
+  "신생 5년": 27749,
+  "매출 +30%": 19834
+ },
+ "ic": {
+  "U(신생∪고성장)": {
+   "g0": {
+    "months": 80,
+    "ic": -0.0052,
+    "t": -0.67,
+    "top20_minus_U_bp": 9.8,
+    "top20_t": 0.46
+   },
+   "accel": {
+    "months": 68,
+    "ic": -0.0147,
+    "t": -1.56,
+    "top20_minus_U_bp": -16.3,
+    "top20_t": -0.64
+   },
+   "rule40": {
+    "months": 80,
+    "ic": 0.0103,
+    "t": 1.26,
+    "top20_minus_U_bp": 17.4,
+    "top20_t": 0.79
+   },
+   "op_margin": {
+    "months": 92,
+    "ic": 0.0224,
+    "t": 2.5,
+    "top20_minus_U_bp": -16.9,
+    "top20_t": -0.9
+   },
+   "psr": {
+    "months": 92,
+    "ic": 0.053,
+    "t": 3.81,
+    "top20_minus_U_bp": 64.1,
+    "top20_t": 2.35
+   },
+   "mom12m": {
+    "months": 82,
+    "ic": -0.0346,
+    "t": -2.22,
+    "top20_minus_U_bp": -24.2,
+    "top20_t": -0.74
+   }
+  },
+  "신생 5년": {
+   "g0": {
+    "months": 80,
+    "ic": 0.0207,
+    "t": 2.29,
+    "top20_minus_U_bp": 38.5,
+    "top20_t": 1.52
+   },
+   "accel": {
+    "months": 68,
+    "ic": 0.0057,
+    "t": 0.49,
+    "top20_minus_U_bp": 20.9,
+    "top20_t": 0.58
+   },
+   "rule40": {
+    "months": 80,
+    "ic": 0.0373,
+    "t": 4.37,
+    "top20_minus_U_bp": 23.0,
+    "top20_t": 1.03
+   },
+   "op_margin": {
+    "months": 92,
+    "ic": 0.0214,
+    "t": 2.27,
+    "top20_minus_U_bp": -28.4,
+    "top20_t": -1.49
+   },
+   "psr": {
+    "months": 92,
+    "ic": 0.0497,
+    "t": 3.43,
+    "top20_minus_U_bp": 43.8,
+    "top20_t": 1.49
+   },
+   "mom12m": {
+    "months": 82,
+    "ic": -0.0327,
+    "t": -1.99,
+    "top20_minus_U_bp": -17.2,
+    "top20_t": -0.48
+   }
+  },
+  "매출 +30%": {
+   "g0": {
+    "months": 80,
+    "ic": -0.0251,
+    "t": -2.85,
+    "top20_minus_U_bp": 0.2,
+    "top20_t": 0.01
+   },
+   "accel": {
+    "months": 68,
+    "ic": -0.0212,
+    "t": -2.4,
+    "top20_minus_U_bp": -8.1,
+    "top20_t": -0.29
+   },
+   "rule40": {
+    "months": 80,
+    "ic": -0.0002,
+    "t": -0.02,
+    "top20_minus_U_bp": 27.2,
+    "top20_t": 0.91
+   },
+   "op_margin": {
+    "months": 80,
+    "ic": 0.0305,
+    "t": 2.45,
+    "top20_minus_U_bp": 1.9,
+    "top20_t": 0.06
+   },
+   "psr": {
+    "months": 80,
+    "ic": 0.0423,
+    "t": 2.44,
+    "top20_minus_U_bp": 101.2,
+    "top20_t": 2.48
+   },
+   "mom12m": {
+    "months": 80,
+    "ic": -0.0257,
+    "t": -1.57,
+    "top20_minus_U_bp": -3.9,
+    "top20_t": -0.1
+   }
+  }
+ },
+ "flags": {
+  "U(신생∪고성장)": {
+   "turn": {
+    "months": 80,
+    "avg_flagged": 48.0,
+    "diff_bp": 61.3,
+    "t": 2.17
+   },
+   "sust": {
+    "months": 68,
+    "avg_flagged": 59.8,
+    "diff_bp": -23.2,
+    "t": -0.91
+   },
+   "loss_grow": {
+    "months": 80,
+    "avg_flagged": 55.8,
+    "diff_bp": 2.3,
+    "t": 0.06
+   }
+  },
+  "신생 5년": {
+   "turn": {
+    "months": 80,
+    "avg_flagged": 18.4,
+    "diff_bp": 44.8,
+    "t": 1.25
+   },
+   "sust": {
+    "months": 68,
+    "avg_flagged": 16.5,
+    "diff_bp": -13.1,
+    "t": -0.29
+   },
+   "loss_grow": {
+    "months": 79,
+    "avg_flagged": 13.9,
+    "diff_bp": 41.2,
+    "t": 0.76
+   }
+  },
+  "매출 +30%": {
+   "turn": {
+    "months": 80,
+    "avg_flagged": 42.9,
+    "diff_bp": 82.1,
+    "t": 2.16
+   },
+   "sust": {
+    "months": 68,
+    "avg_flagged": 62.9,
+    "diff_bp": -4.8,
+    "t": -0.16
+   },
+   "loss_grow": {
+    "months": 80,
+    "avg_flagged": 64.2,
+    "diff_bp": -7.1,
+    "t": -0.18
+   }
+  }
+ }
+}
