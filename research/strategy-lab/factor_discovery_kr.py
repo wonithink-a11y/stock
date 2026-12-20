@@ -384,7 +384,7 @@ def load_kospi():
     return df
 
 
-def main(max_tickers=None):
+def main(max_tickers=None, return_base=False):
     t0 = time.time()
     os.makedirs(OUT_DIR, exist_ok=True)
     print("loading A4 ...", flush=True)
@@ -542,6 +542,8 @@ def main(max_tickers=None):
     base["per"] = base["per"].where(base["per"] > 0)
     base = base.drop(columns=["shares"])
     print(f"  base columns ready ({time.time()-t0:.0f}s)", flush=True)
+    if return_base:  # sandbox reuse (research/sandbox/type_criteria_ic.py)
+        return base, REV, NI, EQ
 
     # ---- per-factor decile analysis ----
     print("=== decile analysis ===", flush=True)

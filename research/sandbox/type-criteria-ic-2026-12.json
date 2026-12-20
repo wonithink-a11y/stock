@@ -1,0 +1,1376 @@
+{
+ "verdict": "SANDBOX",
+ "end": "2023-12-01",
+ "sizes": {
+  "전체": 167111,
+  "신생": 23001,
+  "적자": 43471,
+  "고성장흑자": 28528,
+  "성숙흑자": 76799,
+  "쇠퇴": 28528
+ },
+ "overlap": {
+  "신생∩적자": 4989,
+  "신생∩고성장흑자": 3108,
+  "신생∩성숙흑자": 9209,
+  "신생∩쇠퇴": 694,
+  "적자∩고성장흑자": 0,
+  "적자∩성숙흑자": 0,
+  "적자∩쇠퇴": 9912,
+  "고성장흑자∩성숙흑자": 0,
+  "고성장흑자∩쇠퇴": 2243,
+  "성숙흑자∩쇠퇴": 16057
+ },
+ "rows": [
+  {
+   "type": "전체",
+   "criterion": "pbr",
+   "months": 92,
+   "namesAvg": 830.6,
+   "icMean": -0.0665,
+   "t": -5.52,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "per",
+   "months": 92,
+   "namesAvg": 641.6,
+   "icMean": -0.0492,
+   "t": -5.14,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "earnings_yield",
+   "months": 92,
+   "namesAvg": 641.6,
+   "icMean": 0.0492,
+   "t": 5.14,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "roe",
+   "months": 92,
+   "namesAvg": 1629.2,
+   "icMean": 0.031,
+   "t": 4.27,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "op_margin",
+   "months": 92,
+   "namesAvg": 1606.7,
+   "icMean": 0.032,
+   "t": 4.39,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "net_margin",
+   "months": 92,
+   "namesAvg": 1603.7,
+   "icMean": 0.0309,
+   "t": 4.53,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "retention",
+   "months": 92,
+   "namesAvg": 1101.3,
+   "icMean": -0.0279,
+   "t": -3.34,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "debt_ratio",
+   "months": 92,
+   "namesAvg": 1643.7,
+   "icMean": -0.0031,
+   "t": -0.51,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "current_ratio",
+   "months": 92,
+   "namesAvg": 1620.0,
+   "icMean": 0.002,
+   "t": 0.33,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "roe_consistency",
+   "months": 92,
+   "namesAvg": 1643.1,
+   "icMean": 0.0357,
+   "t": 5.15,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "op_margin_trend",
+   "months": 80,
+   "namesAvg": 1547.5,
+   "icMean": 0.0088,
+   "t": 1.88,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "dv20_log",
+   "months": 94,
+   "namesAvg": 1777.8,
+   "icMean": -0.09,
+   "t": -8.93,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "vv20_log",
+   "months": 94,
+   "namesAvg": 1777.8,
+   "icMean": -0.0863,
+   "t": -9.47,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "turnover_ratio_pct",
+   "months": 94,
+   "namesAvg": 1699.8,
+   "icMean": -0.0979,
+   "t": -8.1,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "rv20_pct",
+   "months": 94,
+   "namesAvg": 1777.8,
+   "icMean": -0.0932,
+   "t": -7.91,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "rv60_pct",
+   "months": 94,
+   "namesAvg": 1777.8,
+   "icMean": -0.1059,
+   "t": -8.18,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "beta12m",
+   "months": 89,
+   "namesAvg": 1763.1,
+   "icMean": -0.0102,
+   "t": -0.71,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "equity_growth",
+   "months": 80,
+   "namesAvg": 1556.5,
+   "icMean": 0.0038,
+   "t": 0.64,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "rev1m",
+   "months": 93,
+   "namesAvg": 1780.7,
+   "icMean": -0.0505,
+   "t": -4.51,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "mom3m",
+   "months": 91,
+   "namesAvg": 1775.0,
+   "icMean": -0.0597,
+   "t": -4.95,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "mom6m",
+   "months": 88,
+   "namesAvg": 1764.8,
+   "icMean": -0.0528,
+   "t": -4.27,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "mom12m",
+   "months": 82,
+   "namesAvg": 1744.2,
+   "icMean": -0.044,
+   "t": -3.19,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "mom12m_skip1m",
+   "months": 82,
+   "namesAvg": 1744.2,
+   "icMean": -0.0262,
+   "t": -2.16,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "psr",
+   "months": 92,
+   "namesAvg": 810.3,
+   "icMean": -0.05,
+   "t": -4.27,
+   "trusted": true
+  },
+  {
+   "type": "전체",
+   "criterion": "rev_growth",
+   "months": 80,
+   "namesAvg": 1536.7,
+   "icMean": 0.0083,
+   "t": 1.18,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "pbr",
+   "months": 92,
+   "namesAvg": 105.5,
+   "icMean": -0.0588,
+   "t": -3.69,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "per",
+   "months": 92,
+   "namesAvg": 79.0,
+   "icMean": -0.0474,
+   "t": -3.38,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "earnings_yield",
+   "months": 92,
+   "namesAvg": 79.0,
+   "icMean": 0.0474,
+   "t": 3.38,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "roe",
+   "months": 92,
+   "namesAvg": 191.3,
+   "icMean": 0.0166,
+   "t": 1.45,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "op_margin",
+   "months": 92,
+   "namesAvg": 179.7,
+   "icMean": 0.0135,
+   "t": 1.16,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "net_margin",
+   "months": 92,
+   "namesAvg": 178.4,
+   "icMean": 0.0133,
+   "t": 1.18,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "retention",
+   "months": 92,
+   "namesAvg": 125.6,
+   "icMean": -0.0198,
+   "t": -1.59,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "debt_ratio",
+   "months": 92,
+   "namesAvg": 194.4,
+   "icMean": 0.0232,
+   "t": 2.33,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "current_ratio",
+   "months": 92,
+   "namesAvg": 189.6,
+   "icMean": -0.0204,
+   "t": -2.0,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "roe_consistency",
+   "months": 92,
+   "namesAvg": 192.2,
+   "icMean": 0.0115,
+   "t": 1.03,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "op_margin_trend",
+   "months": 80,
+   "namesAvg": 113.0,
+   "icMean": 0.0209,
+   "t": 1.7,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "dv20_log",
+   "months": 94,
+   "namesAvg": 244.7,
+   "icMean": -0.0864,
+   "t": -6.43,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "vv20_log",
+   "months": 94,
+   "namesAvg": 244.7,
+   "icMean": -0.0757,
+   "t": -7.49,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "turnover_ratio_pct",
+   "months": 94,
+   "namesAvg": 220.2,
+   "icMean": -0.0777,
+   "t": -5.93,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "rv20_pct",
+   "months": 94,
+   "namesAvg": 244.7,
+   "icMean": -0.0818,
+   "t": -6.43,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "rv60_pct",
+   "months": 94,
+   "namesAvg": 244.7,
+   "icMean": -0.0858,
+   "t": -6.34,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "beta12m",
+   "months": 89,
+   "namesAvg": 217.6,
+   "icMean": 0.0041,
+   "t": 0.32,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "equity_growth",
+   "months": 80,
+   "namesAvg": 120.2,
+   "icMean": 0.0089,
+   "t": 0.78,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "rev1m",
+   "months": 93,
+   "namesAvg": 244.8,
+   "icMean": -0.059,
+   "t": -4.52,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "mom3m",
+   "months": 91,
+   "namesAvg": 233.5,
+   "icMean": -0.0548,
+   "t": -3.73,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "mom6m",
+   "months": 88,
+   "namesAvg": 216.2,
+   "icMean": -0.0358,
+   "t": -2.6,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "mom12m",
+   "months": 82,
+   "namesAvg": 180.1,
+   "icMean": -0.0261,
+   "t": -1.56,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "mom12m_skip1m",
+   "months": 82,
+   "namesAvg": 180.1,
+   "icMean": -0.0095,
+   "t": -0.64,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "psr",
+   "months": 92,
+   "namesAvg": 98.1,
+   "icMean": -0.0517,
+   "t": -3.35,
+   "trusted": true
+  },
+  {
+   "type": "신생",
+   "criterion": "rev_growth",
+   "months": 80,
+   "namesAvg": 111.4,
+   "icMean": 0.013,
+   "t": 1.12,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "pbr",
+   "months": 92,
+   "namesAvg": 177.6,
+   "icMean": -0.0649,
+   "t": -4.41,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "per",
+   "months": 0,
+   "namesAvg": 0,
+   "icMean": null,
+   "t": null,
+   "trusted": false
+  },
+  {
+   "type": "적자",
+   "criterion": "earnings_yield",
+   "months": 0,
+   "namesAvg": 0,
+   "icMean": null,
+   "t": null,
+   "trusted": false
+  },
+  {
+   "type": "적자",
+   "criterion": "roe",
+   "months": 92,
+   "namesAvg": 467.7,
+   "icMean": 0.0364,
+   "t": 5.14,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "op_margin",
+   "months": 92,
+   "namesAvg": 465.4,
+   "icMean": 0.0298,
+   "t": 3.4,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "net_margin",
+   "months": 92,
+   "namesAvg": 465.5,
+   "icMean": 0.0434,
+   "t": 4.48,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "retention",
+   "months": 0,
+   "namesAvg": 0,
+   "icMean": null,
+   "t": null,
+   "trusted": false
+  },
+  {
+   "type": "적자",
+   "criterion": "debt_ratio",
+   "months": 92,
+   "namesAvg": 470.8,
+   "icMean": 0.0089,
+   "t": 1.1,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "current_ratio",
+   "months": 92,
+   "namesAvg": 472.0,
+   "icMean": -0.0059,
+   "t": -0.73,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "roe_consistency",
+   "months": 92,
+   "namesAvg": 472.1,
+   "icMean": 0.0395,
+   "t": 5.19,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "op_margin_trend",
+   "months": 80,
+   "namesAvg": 444.8,
+   "icMean": 0.0094,
+   "t": 1.74,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "dv20_log",
+   "months": 92,
+   "namesAvg": 472.5,
+   "icMean": -0.1064,
+   "t": -9.29,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "vv20_log",
+   "months": 92,
+   "namesAvg": 472.5,
+   "icMean": -0.0977,
+   "t": -10.8,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "turnover_ratio_pct",
+   "months": 92,
+   "namesAvg": 471.8,
+   "icMean": -0.1089,
+   "t": -10.58,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "rv20_pct",
+   "months": 92,
+   "namesAvg": 472.5,
+   "icMean": -0.0948,
+   "t": -9.53,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "rv60_pct",
+   "months": 92,
+   "namesAvg": 472.5,
+   "icMean": -0.1138,
+   "t": -10.85,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "beta12m",
+   "months": 89,
+   "namesAvg": 476.8,
+   "icMean": -0.0003,
+   "t": -0.03,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "equity_growth",
+   "months": 80,
+   "namesAvg": 457.2,
+   "icMean": -0.0026,
+   "t": -0.37,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "rev1m",
+   "months": 92,
+   "namesAvg": 472.5,
+   "icMean": -0.0478,
+   "t": -4.11,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "mom3m",
+   "months": 91,
+   "namesAvg": 474.6,
+   "icMean": -0.0559,
+   "t": -4.8,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "mom6m",
+   "months": 88,
+   "namesAvg": 478.7,
+   "icMean": -0.0455,
+   "t": -3.74,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "mom12m",
+   "months": 82,
+   "namesAvg": 483.1,
+   "icMean": -0.0431,
+   "t": -3.65,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "mom12m_skip1m",
+   "months": 82,
+   "namesAvg": 483.1,
+   "icMean": -0.0252,
+   "t": -2.54,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "psr",
+   "months": 92,
+   "namesAvg": 174.7,
+   "icMean": -0.0511,
+   "t": -3.26,
+   "trusted": true
+  },
+  {
+   "type": "적자",
+   "criterion": "rev_growth",
+   "months": 80,
+   "namesAvg": 447.3,
+   "icMean": 0.006,
+   "t": 0.82,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "pbr",
+   "months": 80,
+   "namesAvg": 186.8,
+   "icMean": -0.0514,
+   "t": -3.51,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "per",
+   "months": 80,
+   "namesAvg": 184.8,
+   "icMean": -0.0339,
+   "t": -2.92,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "earnings_yield",
+   "months": 80,
+   "namesAvg": 184.8,
+   "icMean": 0.0339,
+   "t": 2.92,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "roe",
+   "months": 80,
+   "namesAvg": 352.7,
+   "icMean": -0.0041,
+   "t": -0.39,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "op_margin",
+   "months": 80,
+   "namesAvg": 356.4,
+   "icMean": 0.0061,
+   "t": 0.52,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "net_margin",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": 0.0044,
+   "t": 0.39,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "retention",
+   "months": 80,
+   "namesAvg": 338.4,
+   "icMean": -0.0339,
+   "t": -4.14,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "debt_ratio",
+   "months": 80,
+   "namesAvg": 355.3,
+   "icMean": -0.0021,
+   "t": -0.24,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "current_ratio",
+   "months": 80,
+   "namesAvg": 356.4,
+   "icMean": 0.0015,
+   "t": 0.17,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "roe_consistency",
+   "months": 80,
+   "namesAvg": 356.4,
+   "icMean": 0.0183,
+   "t": 2.06,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "op_margin_trend",
+   "months": 80,
+   "namesAvg": 352.8,
+   "icMean": -0.0088,
+   "t": -1.04,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "dv20_log",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0671,
+   "t": -4.6,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "vv20_log",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0741,
+   "t": -6.31,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "turnover_ratio_pct",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0824,
+   "t": -5.7,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "rv20_pct",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.066,
+   "t": -4.57,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "rv60_pct",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0818,
+   "t": -5.54,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "beta12m",
+   "months": 80,
+   "namesAvg": 356.5,
+   "icMean": -0.0201,
+   "t": -1.08,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "equity_growth",
+   "months": 80,
+   "namesAvg": 356.1,
+   "icMean": -0.0239,
+   "t": -2.42,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "rev1m",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0367,
+   "t": -2.5,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "mom3m",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0512,
+   "t": -3.52,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "mom6m",
+   "months": 80,
+   "namesAvg": 356.5,
+   "icMean": -0.0511,
+   "t": -3.23,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "mom12m",
+   "months": 80,
+   "namesAvg": 356.2,
+   "icMean": -0.0444,
+   "t": -2.65,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "mom12m_skip1m",
+   "months": 80,
+   "namesAvg": 356.2,
+   "icMean": -0.0291,
+   "t": -1.87,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "psr",
+   "months": 80,
+   "namesAvg": 186.8,
+   "icMean": -0.0362,
+   "t": -2.43,
+   "trusted": true
+  },
+  {
+   "type": "고성장흑자",
+   "criterion": "rev_growth",
+   "months": 80,
+   "namesAvg": 356.6,
+   "icMean": -0.0232,
+   "t": -2.78,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "pbr",
+   "months": 92,
+   "namesAvg": 473.7,
+   "icMean": -0.0665,
+   "t": -5.33,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "per",
+   "months": 92,
+   "namesAvg": 469.6,
+   "icMean": -0.055,
+   "t": -5.49,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "earnings_yield",
+   "months": 92,
+   "namesAvg": 469.6,
+   "icMean": 0.055,
+   "t": 5.49,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "roe",
+   "months": 92,
+   "namesAvg": 828.0,
+   "icMean": 0.0017,
+   "t": 0.27,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "op_margin",
+   "months": 92,
+   "namesAvg": 827.4,
+   "icMean": 0.0109,
+   "t": 1.43,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "net_margin",
+   "months": 92,
+   "namesAvg": 828.1,
+   "icMean": -0.0023,
+   "t": -0.3,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "retention",
+   "months": 92,
+   "namesAvg": 792.8,
+   "icMean": -0.0274,
+   "t": -3.04,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "debt_ratio",
+   "months": 92,
+   "namesAvg": 832.2,
+   "icMean": 0.001,
+   "t": 0.15,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "current_ratio",
+   "months": 92,
+   "namesAvg": 833.4,
+   "icMean": -0.0018,
+   "t": -0.28,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "roe_consistency",
+   "months": 92,
+   "namesAvg": 833.5,
+   "icMean": 0.0082,
+   "t": 1.15,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "op_margin_trend",
+   "months": 80,
+   "namesAvg": 725.7,
+   "icMean": 0.0003,
+   "t": 0.06,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "dv20_log",
+   "months": 92,
+   "namesAvg": 834.8,
+   "icMean": -0.088,
+   "t": -7.96,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "vv20_log",
+   "months": 92,
+   "namesAvg": 834.8,
+   "icMean": -0.0803,
+   "t": -6.77,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "turnover_ratio_pct",
+   "months": 92,
+   "namesAvg": 832.5,
+   "icMean": -0.0896,
+   "t": -5.84,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "rv20_pct",
+   "months": 92,
+   "namesAvg": 834.8,
+   "icMean": -0.0883,
+   "t": -6.14,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "rv60_pct",
+   "months": 92,
+   "namesAvg": 834.8,
+   "icMean": -0.0982,
+   "t": -6.19,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "beta12m",
+   "months": 89,
+   "namesAvg": 829.4,
+   "icMean": -0.0112,
+   "t": -0.66,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "equity_growth",
+   "months": 80,
+   "namesAvg": 741.5,
+   "icMean": -0.0074,
+   "t": -1.07,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "rev1m",
+   "months": 92,
+   "namesAvg": 834.7,
+   "icMean": -0.0548,
+   "t": -4.41,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "mom3m",
+   "months": 91,
+   "namesAvg": 834.5,
+   "icMean": -0.0715,
+   "t": -5.32,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "mom6m",
+   "months": 88,
+   "namesAvg": 827.2,
+   "icMean": -0.0632,
+   "t": -4.72,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "mom12m",
+   "months": 82,
+   "namesAvg": 795.0,
+   "icMean": -0.0561,
+   "t": -3.68,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "mom12m_skip1m",
+   "months": 82,
+   "namesAvg": 795.0,
+   "icMean": -0.0367,
+   "t": -2.74,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "psr",
+   "months": 92,
+   "namesAvg": 471.0,
+   "icMean": -0.0488,
+   "t": -4.31,
+   "trusted": true
+  },
+  {
+   "type": "성숙흑자",
+   "criterion": "rev_growth",
+   "months": 80,
+   "namesAvg": 731.2,
+   "icMean": 0.0085,
+   "t": 1.39,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "pbr",
+   "months": 92,
+   "namesAvg": 221.7,
+   "icMean": -0.037,
+   "t": -3.4,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "per",
+   "months": 92,
+   "namesAvg": 162.1,
+   "icMean": -0.0293,
+   "t": -2.54,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "earnings_yield",
+   "months": 92,
+   "namesAvg": 162.1,
+   "icMean": 0.0293,
+   "t": 2.54,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "roe",
+   "months": 92,
+   "namesAvg": 307.2,
+   "icMean": 0.0364,
+   "t": 3.77,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "op_margin",
+   "months": 92,
+   "namesAvg": 306.8,
+   "icMean": 0.0321,
+   "t": 3.2,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "net_margin",
+   "months": 92,
+   "namesAvg": 306.5,
+   "icMean": 0.036,
+   "t": 3.84,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "retention",
+   "months": 92,
+   "namesAvg": 192.8,
+   "icMean": -0.0092,
+   "t": -0.87,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "debt_ratio",
+   "months": 92,
+   "namesAvg": 309.6,
+   "icMean": -0.013,
+   "t": -1.38,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "current_ratio",
+   "months": 92,
+   "namesAvg": 306.8,
+   "icMean": 0.0195,
+   "t": 2.34,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "roe_consistency",
+   "months": 92,
+   "namesAvg": 309.7,
+   "icMean": 0.0434,
+   "t": 4.22,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "op_margin_trend",
+   "months": 80,
+   "namesAvg": 326.8,
+   "icMean": 0.024,
+   "t": 3.1,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "dv20_log",
+   "months": 92,
+   "namesAvg": 310.0,
+   "icMean": -0.0896,
+   "t": -7.27,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "vv20_log",
+   "months": 92,
+   "namesAvg": 310.0,
+   "icMean": -0.0784,
+   "t": -5.83,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "turnover_ratio_pct",
+   "months": 92,
+   "namesAvg": 310.0,
+   "icMean": -0.0796,
+   "t": -5.21,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "rv20_pct",
+   "months": 92,
+   "namesAvg": 310.0,
+   "icMean": -0.0849,
+   "t": -5.97,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "rv60_pct",
+   "months": 92,
+   "namesAvg": 310.0,
+   "icMean": -0.0953,
+   "t": -6.11,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "beta12m",
+   "months": 89,
+   "namesAvg": 316.3,
+   "icMean": -0.0159,
+   "t": -0.93,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "equity_growth",
+   "months": 80,
+   "namesAvg": 328.2,
+   "icMean": 0.017,
+   "t": 2.29,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "rev1m",
+   "months": 92,
+   "namesAvg": 310.0,
+   "icMean": -0.0452,
+   "t": -3.55,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "mom3m",
+   "months": 91,
+   "namesAvg": 312.2,
+   "icMean": -0.0702,
+   "t": -5.84,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "mom6m",
+   "months": 88,
+   "namesAvg": 318.4,
+   "icMean": -0.0614,
+   "t": -4.94,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "mom12m",
+   "months": 82,
+   "namesAvg": 330.9,
+   "icMean": -0.0411,
+   "t": -3.0,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "mom12m_skip1m",
+   "months": 82,
+   "namesAvg": 330.9,
+   "icMean": -0.0208,
+   "t": -1.74,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "psr",
+   "months": 92,
+   "namesAvg": 218.5,
+   "icMean": -0.0315,
+   "t": -3.22,
+   "trusted": true
+  },
+  {
+   "type": "쇠퇴",
+   "criterion": "rev_growth",
+   "months": 80,
+   "namesAvg": 326.7,
+   "icMean": 0.0574,
+   "t": 6.29,
+   "trusted": true
+  }
+ ]
+}
