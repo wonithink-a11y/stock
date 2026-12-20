@@ -29,6 +29,7 @@ REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "research" / "strategy-lab"))
 import run_quality_forward as qf  # noqa: E402
 from run_decline_revgrowth_forward import liquid  # noqa: E402
+import run_four_cluster_combo_forward as fc  # noqa: E402  (저PSR·ROE지속성·저변동60·1개월반전 원시 신호, 같은 PIT 식)
 
 KRX = REPO / "research" / "strategy-lab" / "data" / "krx-daily-ext"
 # 연도말 → (파일 꼬리, 포털 등록일). 2019 말은 '20201006' 파일(종목 행 1,093 — 2019-12-30 KRX 약칭 99% 연결로 2019 말로 본다).
@@ -93,6 +94,7 @@ def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else "C:/Users/User/stock-backup/nps"
     C, V = qf.load_prices(2017)
     years = {y: load_year(folder, y) for y in FILES}
+    a3, a3c = qf.load_a3(), fc.load_a3c()
     rows, meta = [], {}
     for y in sorted(FILES)[1:]:
         cur, miss, reg, sha, cap = years[y]
@@ -108,9 +110,21 @@ def main():
         kl = lvl.index.intersection(logcap.index)
         lres = lvl[kl] - np.polyval(np.polyfit(logcap[kl], lvl[kl], 1), logcap[kl])
         lcap = logcap[kl]
+        # 기존 무리 통제: 수준을 [log 시총, 저PSR·ROE지속성·저변동60·1개월반전 백분위 순위]에 OLS 회귀한 잔차 (네 신호 모두 있는 행만)
+        sd = C.index[C.index.searchsorted(reg, side="right") - 1]
+        raw, _ = fc.raw_signals(sd, C, V, a3, a3c)
+        R = pd.DataFrame.from_dict(raw, orient="index", columns=list(fc.SIGS), dtype=float).rank(pct=True)
+        X = pd.concat([lcap.rename("cap"), R], axis=1, join="inner").dropna()
+        X = X[X.index.isin(lvl.index)]
+        A = np.column_stack([np.ones(len(X)), X.values])
+        beta = np.linalg.lstsq(A, lvl[X.index].values, rcond=None)[0]
+        cres = pd.Series(lvl[X.index].values - A @ beta, index=X.index)
+        c4 = fc.scores(raw).c4
+        corr_c4 = sp(lvl[X.index], c4)
         fr, entry = fwd_returns(C, list(liq), reg)
         meta[y] = {"reg": reg, "entry": entry, "sha": sha, "matched": len(cur), "unmatched": len(miss),
-                   "both_liquid": len(both), "new": len(new), "gone": len(gone)}
+                   "both_liquid": len(both), "new": len(new), "gone": len(gone), "ctrl_rows": len(X),
+                   "ctrl_beta": dict(zip(["const", "cap"] + list(fc.SIGS), np.round(beta, 4).tolist())), "corr_level_c4": corr_c4}
         for h, rr in fr.items():
             r = pd.Series(rr, dtype=float)
             # 크기 통제: Δ지분율을 log 시총에 회귀한 잔차
@@ -119,7 +133,7 @@ def main():
             q = pd.qcut(dlt.rank(method="first"), 5, labels=False)
             rb = r.reindex(both)
             rows.append({"year": y, "h": h, "n": int(rb.notna().sum()),
-                         "ic_delta": sp(dlt, r), "ic_delta_sizeres": sp(res, r), "ic_level": sp(lvl, r), "ic_level_sizeres": sp(lres, r), "ic_logcap": sp(lcap, r),
+                         "ic_delta": sp(dlt, r), "ic_delta_sizeres": sp(res, r), "ic_level": sp(lvl, r), "ic_level_sizeres": sp(lres, r), "ic_logcap": sp(lcap, r), "ic_level_ctrl": sp(cres, r), "ic_level_same_rows": sp(lvl[X.index], r), "ic_c4_same_rows": sp(c4.reindex(X.index).dropna(), r),
                          "q5_minus_q1": float(rb[q == 4].mean() - rb[q == 0].mean()),
                          "new_minus_rest": float(r.reindex(new).mean() - r.reindex(rest).mean()) if new else None,
                          "gone_minus_rest": float(r.reindex(gone).mean() - r.reindex(rest).mean()) if gone else None})
@@ -130,8 +144,9 @@ def main():
         print(y, m)
     pd.set_option("display.width", 200)
     print(df.round(4).to_string(index=False))
-    g = df.groupby("h")[["ic_delta", "ic_delta_sizeres", "ic_level", "ic_level_sizeres", "ic_logcap", "q5_minus_q1", "new_minus_rest", "gone_minus_rest"]]
+    g = df.groupby("h")[["ic_delta", "ic_delta_sizeres", "ic_level", "ic_level_sizeres", "ic_logcap", "ic_level_same_rows", "ic_level_ctrl", "ic_c4_same_rows", "q5_minus_q1", "new_minus_rest", "gone_minus_rest"]]
     print("\n평균(연도 동일 가중)\n", g.mean().round(4).to_string())
+    print("\n통제 잔차 IC 양(+) 연도\n", df.assign(p=df.ic_level_ctrl > 0).groupby("h")["p"].agg(["sum", "count"]).to_string())
     print("\n양(+) 연도 수 / 전체\n", (df.assign(p=df.ic_delta > 0).groupby("h")["p"].agg(["sum", "count"])).to_string())
 
 
