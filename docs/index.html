@@ -1066,6 +1066,10 @@ function renderA5() {
     state.a5 = null;
     loadJson('a5-latest').then(x => { state.a5 = x || false; if (state.tab === 'a5') render(); });
   }
+  if (state.stype === undefined) {   // 실험 칸: 유형 라벨 + 유형 안 순위 (scripts/build-stock-type.py, 점수와 무관)
+    state.stype = null;
+    loadJson('stock-type').then(x => { state.stype = x || false; if (state.tab === 'a5') render(); });
+  }
   if (state.a5 === null) return '<div class="card empty">전 종목 점수를 불러오는 중...</div>';
   if (state.a5 === false) return '<div class="card empty">A5 점수 파일이 아직 없습니다.</div>';
   const d = state.a5, q = (state.a5Search || '').trim(), mk = state.a5Market || 'all', lim = state.a5Limit || 100;
@@ -1078,11 +1082,21 @@ function renderA5() {
   const bar = (v, max) => v == null ? '<span class="muted">—</span>'
     : `<span class="a5bar"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></i></span><span class="a5v">${v.toFixed(1)}</span>`;
   const chip = (val, text) => `<button class="chip ${mk === val ? 'active' : ''}" data-a5-market="${val}">${text}</button>`;
+  const st = state.stype && state.stype.byTicker;
+  const stCell = (t) => {
+    const v = st && st[t];
+    if (!v) return '<span class="muted">—</span>';
+    const name = state.stype.types[v[0]] || v[0];
+    if (v[2] == null) return `<span class="muted">${esc(name)}</span>`;
+    const tip = `${name} ${v[3]}종목 안 ${state.stype.metrics[v[1]] || v[1]} 상위 ${v[2]}%`;
+    return `<span title="${esc(tip)}">${esc(name)} <span class="muted">상위 ${Math.round(v[2])}%</span></span>`;
+  };
   const body = rows.slice(0, lim).map(x => `<tr>
       <td class="muted" title="${x.p == null ? '커버리지 60% 미만' : '상위 ' + x.p.toFixed(1) + '%'}">${x.r == null ? '유보' : x.r.toLocaleString() + '위'}</td>
       <td><strong>${esc(x.n || x.t)}</strong> <span class="muted">${esc(x.t)}</span>${mine.has(x.t) ? ' <span class="chip" style="padding:1px 6px;font-size:11px">관심</span>' : ''}</td>
       <td class="muted">${esc(x.m || '-')}</td>
       <td style="text-align:right"><strong>${x.f == null ? '-' : x.f.toFixed(1)}</strong></td>
+      ${st ? `<td style="white-space:nowrap">${stCell(x.t)}</td>` : ''}
       ${A5_AXES.map(([, max], i) => `<td>${bar(x.c[i], max)}</td>`).join('')}
       <td class="muted" style="text-align:right">${x.cov == null ? '-' : Math.round(x.cov) + '%'}</td>
       <td class="muted" style="white-space:normal;max-width:220px">${esc(x.s || '')}${x.fl.length ? ' · ' + x.fl.map(f => esc(A5_FLAG[f] || f)).join(' · ') : ''}</td>
@@ -1094,8 +1108,8 @@ function renderA5() {
       <span class="muted">기준일 ${esc(d.asOf)} · ${esc(d.criteria)} · ${rows.length.toLocaleString()}종목</span>
     </div>
     <div class="card" style="padding:0"><div class="table-wrap"><table class="a5-tbl">
-      <thead><tr><th>순위</th><th>종목</th><th>시장</th><th style="text-align:right">총점</th>${A5_AXES.map(([n, m]) => `<th>${n} /${m}</th>`).join('')}<th style="text-align:right">커버리지</th><th>업종 · 표시</th></tr></thead>
-      <tbody>${body || '<tr><td colspan="9" class="muted">검색 결과 없음</td></tr>'}</tbody>
+      <thead><tr><th>순위</th><th>종목</th><th>시장</th><th style="text-align:right">총점</th>${st ? `<th title="실험 표시 — 점수와 무관. 적자·신생 = PSR 낮은 순, 쇠퇴 = 매출 전년비 높은 순, 고성장·성숙 = 이익수익률 높은 순 (기준일 ${esc(state.stype.asOf)}, 연간 재무)">유형·순위 <span class="muted">실험</span></th>` : ''}${A5_AXES.map(([n, m]) => `<th>${n} /${m}</th>`).join('')}<th style="text-align:right">커버리지</th><th>업종 · 표시</th></tr></thead>
+      <tbody>${body || `<tr><td colspan="${st ? 10 : 9}" class="muted">검색 결과 없음</td></tr>`}</tbody>
     </table></div></div>
     ${rows.length > lim ? `<div style="text-align:center;margin-top:10px"><button class="chip" data-a5-more="1">더 보기 (${(rows.length - lim).toLocaleString()}종목 남음)</button></div>` : ''}`;
 }

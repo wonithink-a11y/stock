@@ -37,11 +37,17 @@ jobs:
       - name: Build
         run: python scripts/build-a5-latest.py
 
+      # 같은 표의 실험 칸(유형 라벨 + 유형 안 순위) — 표시 전용, 점수와 무관 (scripts/build-stock-type.py)
+      - name: Build stock type
+        run: |
+          python scripts/build-stock-type.py --selftest
+          python scripts/build-stock-type.py
+
       - name: Commit
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/data/a5-latest.json
+          git add docs/data/a5-latest.json docs/data/stock-type.json
           git diff --staged --quiet && exit 0
           git commit -m "chore: update docs/data/a5-latest.json (A5 전 종목 최신 주차)"
           for i in 1 2 3 4 5; do
