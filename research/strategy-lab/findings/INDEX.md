@@ -9,7 +9,7 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 187 |
-| 사전등록 문서(결과는 별도 파일) | 269 |
+| 사전등록 문서(결과는 별도 파일) | 271 |
 | 정보·탐색 | 56 |
 | 미분류 | 252 |
 
@@ -309,10 +309,12 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (269)
+## 사전등록 문서(결과는 별도 파일) (271)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-20 | PREREGISTERED | kr+us | [score-engine-v2-forward-preregistration-2026-12.md](score-engine-v2-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: 해당 없음. 질문 — "현재 점수(v1, latest.json totalScore)와 v2 엔진(2.1.1, latest-v2.json finalScore)의 상위 2… |
+| 2026-12-20 | PREREGISTERED | kr | [insider-owner-explore-prereg-2026-12.md](insider-owner-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 요청(2026-12-19~20) — 임원·주요주주 장내매수 보고가 접수일 뒤 20·60거래일 동안 대조 종목보다 더 오르는가. 2026-08 정찰(… |
 | 2026-12-19 | PREREGISTERED | kr | [gst-score-explore-prereg-2026-12.md](gst-score-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 요청(2026-12-19) — 슬기자산운용 송근용 CIO 의 공개 판단 순서 '좋은 기업 → 좋은 주식 → 좋은 매매' 를 수치 대리변수 두 칸(D… |
 | 2026-12-12 | PREREGISTERED | kr | [wti-expiry-kosdaq-forward-preregistration-2026-12.md](wti-expiry-kosdaq-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). WTI 만기 창의 코스닥 약세(탐색 통과)가 앞으로도 나타나는가. |
 | 2026-12-12 | PREREGISTERED | multi | [quarter-slot-wti-expiry-explore-preregistration-2026-12.md](quarter-slot-wti-expiry-explore-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 외부 글의 두 달력 규칙이 그 글이 쓰지 않은 지수·기간에서도 보이는가. |
