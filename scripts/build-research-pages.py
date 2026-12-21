@@ -492,12 +492,14 @@ def first_pick(day):
     return out
 
 
-def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now):
+def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0):
     x, dd = met.get(c, {}), det.get(c, {})
     whos = [w for w in ("claude", "gemini") if any(p["code"] == c for p in sel[w][k])]
     badges = "".join(f'<span class="badge {w}">{"Claude" if w == "claude" else "Gemini"}</span>' for w in whos)
     if len(whos) == 2:
         badges = '<span class="pill good">공동 추천</span>' + badges
+    if nth:
+        badges += f'<span class="pill">{"첫 선정" if nth == 1 else f"{nth}번째 선정"}</span>'
     chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
         ("매출 성장", signed(x.get("growth"), 0), x.get("growth"), True), ("영업이익률", f0(x.get("opm"), 1) + "%", None, False),
         ("ROE", f0(x.get("roe"), 1), None, False), ("PER", f0(x.get("per"), 1), None, False), ("PBR", f0(x.get("pbr"), 2), None, False))
@@ -541,24 +543,52 @@ def view_picks(day, text):
     first = first_pick(day.name)
     led = [json.loads(l) for l in (SRC / "picks" / "ledger.jsonl").read_text(encoding="utf-8").splitlines()] if (SRC / "picks" / "ledger.jsonl").exists() else []
     kosdaq_now = next((r["kosdaq"] for r in reversed(led) if r["date"] == day.name), None)
+    led = [r for r in led if r["date"] <= day.name]
+    nth = {}                                                  # 종목별 선정된 날 수(두 모델·세 갈래 합쳐 하루 1번)
+    for d, c in {(r["date"], r["code"]) for r in led}:
+        nth[c] = nth.get(c, 0) + 1
     body = hero(f"Claude vs Gemini 후보 비교 {day.name}", "같은 후보군에서 두 모델이 갈래마다 5개씩 따로 고른다 · 추적 관찰용")
     tabs, panes = "", ""
     for i, (k, cname) in enumerate(CATS.items()):
         a, b = [p["code"] for p in sel["claude"][k]], [p["code"] for p in sel["gemini"][k]]
         both = [c for c in a if c in b]
         codes = both + [c for c in dict.fromkeys(a + b) if c not in both]          # 공동 추천을 맨 앞에
-        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now) for c in codes)
+        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now, nth.get(c, 0)) for c in codes)
         tabs += (f'<button role="tab" id="t-{k}" aria-controls="p-{k}" aria-selected="{"true" if i == 0 else "false"}">'
                  f'{E(cname.split("(")[0])}<span class="tn">공동 {len(both)} · 전체 {len(codes)}</span></button>')
         panes += (f'<section role="tabpanel" id="p-{k}" aria-labelledby="t-{k}" class="tp"><h2 class="tph">{E(cname)}</h2>'
                   f'<p class="meta">{E(CAT_RULE.get(k, ""))}</p><div class="cards">{cards}</div></section>')
-    body += f'<div class="tabs" role="tablist">{tabs}</div>{panes}'
+    body += f'<div class="tabs" role="tablist">{tabs}</div>{panes}' + dropped(led, day.name, names, pool.get("prices", {}), kosdaq_now, first)
     m = re.search(r"\| 종목 \|.*?(?=\n\n)", text, re.S)
     if m:
         rows = [[c.strip() for c in r.strip("|").split("|")] for r in m.group().splitlines()[2:]]
         body += panel("추적 — 처음 고른 날 대비 코스닥 초과 수익", hbars([(f"{r[0]} · {r[1]}", num(r[4])) for r in rows], fmt=lambda v: f"{v:+.1f}%p", lw=200),
                       "며칠·몇 주로는 운과 구분이 안 된다 — 판단은 6개월 뒤")
     return body + full_report(text)
+
+
+def dropped(led, today, names, prices, kosdaq_now, first, n=5):
+    """직전 n번의 실행에서 뽑혔다가 오늘은 어느 모델도 안 고른 종목."""
+    runs = sorted({r["date"] for r in led if r["date"] < today})[-n:]
+    now = {r["code"] for r in led if r["date"] == today}
+    last = {}
+    for r in led:
+        if r["date"] in runs and r["code"] not in now:
+            x = last.setdefault(r["code"], {"date": r["date"], "who": set(), "cat": set()})
+            x["date"] = max(x["date"], r["date"]); x["who"].add(r["who"]); x["cat"].add(CATS.get(r["cat"], r["cat"]).split("(")[0])
+    if not now or not last:
+        return ""
+    rows = ""
+    for c, x in sorted(last.items(), key=lambda kv: kv[1]["date"], reverse=True):
+        f, p = first.get(c), prices.get(c)
+        r = (p / f[1] - 1) * 100 if f and f[1] and p else None
+        ex = r - (kosdaq_now / f[2] - 1) * 100 if r is not None and f[2] and kosdaq_now else None
+        who = " · ".join("Claude" if w == "claude" else "Gemini" for w in sorted(x["who"]))
+        rows += (f'<tr><td>{E(names.get(c, c))}</td><td>{E(x["date"][5:])}</td><td>{E(who)}<br><span class="meta">{E(", ".join(sorted(x["cat"])))}</span></td>'
+                 f'<td class="{dcls(r)}">{signed(r, 1) if r is not None else "-"}</td><td class="{dcls(ex)}">{signed(ex, 1, "%p") if ex is not None else "-"}</td></tr>')
+    return panel(f"최근 빠진 종목 {len(last)}", '<div class="tw"><table><thead><tr><th>종목</th><th>마지막 선정</th><th>고른 쪽</th>'
+                 '<th>처음 고른 날 이후</th><th>코스닥 대비</th></tr></thead><tbody>' + rows + "</tbody></table></div>",
+                 f"직전 {n}번의 실행에서 뽑혔다가 오늘은 빠진 종목 — 빠진 뒤에도 수익은 계속 잰다")
 
 
 CAT_RULE = {"unicorn": "후보군: 시총 1천억↑ · 매출 성장 30%↑ · 2년 연평균 25%↑",
