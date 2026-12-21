@@ -129,6 +129,22 @@ def derivatives():
             "미결제약정 USD(바이낸스 BTCUSDT)": round(o[-1]), "미결제약정 30일 변화%": round((o[-1] / o[0] - 1) * 100, 1)}
 
 
+def series(rows):
+    """차트용: 가격 2년(+200일선), MVRV Z·Puell 5년 주간, 두 지표의 역대 범위."""
+    r = [x for x in rows if x["PriceUSD"]]
+    px = [x["PriceUSD"] for x in r]
+    ma = [sum(px[i - 199:i + 1]) / 200 if i >= 199 else None for i in range(len(px))]
+    mc = [x["CapMrktCurUSD"] for x in r if x["CapMrktCurUSD"] and x["CapMVRVCur"]]
+    sd = statistics.pstdev(mc)
+    z = [(x["date"], (x["CapMrktCurUSD"] - x["CapMrktCurUSD"] / x["CapMVRVCur"]) / sd) for x in r if x["CapMrktCurUSD"] and x["CapMVRVCur"]]
+    iss = [(x["date"], x["IssTotUSD"]) for x in r if x["IssTotUSD"]]
+    pu = [(iss[i][0], iss[i][1] / (sum(v for _, v in iss[i - 364:i + 1]) / 365)) for i in range(364, len(iss))]
+    return {"price": [[x["date"], round(p), round(m) if m else None] for x, p, m in zip(r[-730:], px[-730:], ma[-730:])],
+            "mvrvZ": [[d, round(v, 2)] for d, v in z[-1825::7]], "puell": [[d, round(v, 2)] for d, v in pu[-1825::7]],
+            "mvrvZRange": [round(min(v for _, v in z), 2), round(max(v for _, v in z), 2), round(z[-1][1], 2)],
+            "puellRange": [round(min(v for _, v in pu), 2), round(max(v for _, v in pu), 2), round(pu[-1][1], 2)]}
+
+
 def table(d):
     return "\n".join(f"- {k}: {v}" for k, v in d.items())
 
@@ -142,26 +158,30 @@ def main():
         return selftest()
     rows = coinmetrics()
     px = [r["PriceUSD"] for r in rows if r["PriceUSD"]]
-    bt = []
+    bt, strat = [], []
     for y in (1, 3, 5):
         for name, (ret, dd, sh, so) in strategies(px[-365 * y - 1:]).items():
+            strat.append({"years": y, "name": name, "ret": round(ret, 1), "mdd": round(dd, 1), "sharpe": sh, "sortino": so})
             bt.append(f"- {y}년 · {name}: 수익 {ret:+.1f}% · MDD {dd:.1f}% · Sharpe {sh if sh is not None else '-'} · Sortino {so if so is not None else '-'}")
     macro = json.loads((ROOT / "docs/data/macro.json").read_text(encoding="utf-8"))["indicators"]
     now = dt.datetime.now(cr.KST)
-    evidence = (f"## 가격·온체인(CoinMetrics community, 코드 계산)\n{table(onchain(rows))}\n\n"
-                f"## 파생상품(바이낸스 선물 공개 API)\n{table(derivatives())}\n\n"
+    oc, dv = onchain(rows), derivatives()
+    evidence = (f"## 가격·온체인(CoinMetrics community, 코드 계산)\n{table(oc)}\n\n"
+                f"## 파생상품(바이낸스 선물 공개 API)\n{table(dv)}\n\n"
                 "## 전략 백테스트(코드 계산 · 일간 종가 · 수수료·세금 제외 · 적립식 수익은 투입금 대비, 적립식 Sharpe 는 현금흐름 때문에 산출 안 함)\n"
                 + "\n".join(bt)
                 + "\n\n## 매크로(docs/data/macro.json)\n" + "\n".join(f"- {i['key']}: {i.get('display')} ({i.get('asOf')})" for i in macro)
                 + "\n\n## 무료 소스가 없어 받지 못한 것\n- SOPR · 신규 주소 증가율 · 1,000 BTC 이상 고래 주소 수 · 채굴 난이도 · 주요 기관 목표가 · CPI/PPI 와의 상관 · 규제 입법 현황")
     user = (OUT / "prompts" / "btc.v1.txt").read_text(encoding="utf-8")
     full = cr.GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status="24시간 시장") + "\n" + user + f"\n\n[자료]\n{evidence}"
-    report, usage = cr.ask(full, a.model)
+    report, extras, usage = cr.ask(full, a.model)
     extra = cr.unsourced(report, evidence)
     tail = (f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): {', '.join(extra) or '없음'}"
             f"\n\n생성: {now:%Y-%m-%d %H:%M} KST · {a.model} · 프롬프트 btc.v1 · 토큰 {usage.get('totalTokenCount')} · 자료 CoinMetrics·바이낸스·macro.json")
     path = OUT / f"{now:%Y-%m-%d}-BTC.md"
     path.write_text("# 비트코인(BTC) 투자 분석\n\n" + report + tail + cr.appendix(evidence), encoding="utf-8")
+    cr.save_data(path, {"kind": "btc", "asOf": f"{now:%Y-%m-%d %H:%M}", "onchain": oc, "deriv": dv, "strat": strat,
+                        "unsourced": extra, **series(rows), **extras})
     print(path)
 
 

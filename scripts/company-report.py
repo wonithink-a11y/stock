@@ -34,7 +34,8 @@ GUARD = """[자료 사용 규칙 — 프롬프트보다 우선]
 - 프롬프트가 요구하는 기간(예: 5~10년 재무)이 자료보다 길면 있는 기간만 쓰고 그렇다고 밝힌다.
 - 목표 주가·매수 구간·손절 가격처럼 네가 계산하거나 추정한 값은 "(추정)"을 붙이고 계산 근거를 적는다.
 - 기준 시점: {now} KST, 시장 상태: {status}.
-- 출력은 마크다운 리포트 하나를 report 필드에 담는다.
+- 출력 필드: report(마크다운 리포트 전문) · summary(한 줄 결론) · stance(종합 판단 한 단어: 긍정/중립/신중/부정) ·
+  strengths(강점 3~5개, 각 한 문장, 자료의 숫자 근거 포함) · weaknesses(약점·위험 3~5개, 같은 형식).
 """
 
 
@@ -84,11 +85,15 @@ def table(rows):
 
 
 def finance(code, kind):
+    """→ {heads: ['2025.12.', '2026.12.(추정)'…], rows: {항목: [값 문자열…]}} — 표(자료)와 차트(JSON)가 같이 쓴다."""
     fi = get(f"https://m.stock.naver.com/api/stock/{code}/finance/{kind}")["financeInfo"]
     heads = fi["trTitleList"]
-    rows = [["항목"] + [h["title"] + ("(추정)" if h["isConsensus"] == "Y" else "") for h in heads]]
-    rows += [[r["title"]] + [r["columns"].get(h["key"], {}).get("value", "") for h in heads] for r in fi["rowList"]]
-    return table(rows)
+    return {"heads": [h["title"] + ("(추정)" if h["isConsensus"] == "Y" else "") for h in heads],
+            "rows": {r["title"]: [r["columns"].get(h["key"], {}).get("value", "") for h in heads] for r in fi["rowList"]}}
+
+
+def fin_table(f):
+    return table([["항목"] + f["heads"]] + [[k] + v for k, v in f["rows"].items()])
 
 
 def collect(code):
@@ -102,6 +107,7 @@ def collect(code):
     news = [i for g in get(f"https://m.stock.naver.com/api/news/stock/{code}?pageSize=20&page=1") for i in g["items"]]
     disc = get(f"https://m.stock.naver.com/api/stock/{code}/disclosure?pageSize=15&page=1")
     status = basic.get("marketStatus", "")
+    annual, quarter = finance(code, "annual"), finance(code, "quarter")
     # 장중이면 오늘 봉은 미완성이다 — 직전 거래일·지표에서 뺀다(첫 실행: 모델이 오늘 누적을 '직전 거래일 거래량'으로 적었다)
     done = bars[:-1] if status != "CLOSE" and bars[-1]["localDate"] == f"{now:%Y%m%d}" else bars
     sec = {
@@ -119,22 +125,40 @@ def collect(code):
         "투자자별 순매수 수량 10일(날짜·외국인·기관·개인·외인보유율·종가)": table(
             [[t["bizdate"], t["foreignerPureBuyQuant"], t["organPureBuyQuant"], t["individualPureBuyQuant"],
               t["foreignerHoldRatio"], t["closePrice"]] for t in trend]),
-        "연간 재무(억원·%, 네이버 finance/annual)": finance(code, "annual"),
-        "분기 재무(억원·%, 네이버 finance/quarter)": finance(code, "quarter"),
+        "연간 재무(억원·%, 네이버 finance/annual)": fin_table(annual),
+        "분기 재무(억원·%, 네이버 finance/quarter)": fin_table(quarter),
         "뉴스(네이버 금융 종목 뉴스)": "\n".join(
             f"[N{n}] {i['datetime'][:4]}-{i['datetime'][4:6]}-{i['datetime'][6:8]} {i['officeName']} — {i.get('titleFull') or i['title']} :: {i.get('body', '')} "
             f"({i.get('mobileNewsUrl', '')})" for n, i in enumerate(news, 1)),
         "공시(KOSCOM 경유, 네이버)": "\n".join(
             f"[D{n}] {d['datetime'][:10]} {d['title']}" for n, d in enumerate(disc, 1)),
     }
-    return now, status, sec, news
+    raw = {"price": basic["closePrice"], "change": basic["compareToPreviousClosePrice"], "pct": basic["fluctuationsRatio"],
+           "status": status, "tradedAt": basic.get("localTradedAt", ""),
+           "infos": {t["key"]: t["value"] for t in integ["totalInfos"]}, "ind": indicators(done),
+           "bars": [[b["localDate"], b["closePrice"], b["accumulatedTradingVolume"]] for b in bars[-260:]],
+           "trend": [[t["bizdate"], t["foreignerPureBuyQuant"], t["organPureBuyQuant"], t["individualPureBuyQuant"]] for t in trend],
+           "annual": annual, "quarter": quarter,
+           "news": [[i["datetime"][:8], i["officeName"], i.get("titleFull") or i["title"], i.get("mobileNewsUrl", "")] for i in news],
+           "disc": [[d["datetime"][:10], d["title"]] for d in disc]}
+    return now, status, sec, news, raw
 
 
-REPORT_SCHEMA = {"type": "OBJECT", "required": ["report"], "properties": {"report": {"type": "STRING"}}}
+_LIST = {"type": "ARRAY", "items": {"type": "STRING"}}
+REPORT_SCHEMA = {"type": "OBJECT", "required": ["report", "summary", "stance", "strengths", "weaknesses"], "properties": {
+    "report": {"type": "STRING"}, "summary": {"type": "STRING"}, "stance": {"type": "STRING", "enum": ["긍정", "중립", "신중", "부정"]},
+    "strengths": _LIST, "weaknesses": _LIST}}
+DATA = HERE / "data"
+
+
+def save_data(md_path, data):
+    """웹페이지 차트용 구조화 자료 — research/company-reports/data/<리포트 파일 이름>.json"""
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / f"{md_path.stem}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
 def ask(full, model):
-    """Gemini → 마크다운 리포트. 줄바꿈이 거의 없으면(제목·표가 한 줄로 뭉침 — 보안주 섹터 첫 실행) 한 번 다시 요청한다."""
+    """Gemini → (마크다운 리포트, {summary·stance·strengths·weaknesses}, usage). 줄바꿈이 거의 없으면(제목·표가 한 줄로 뭉침 — 보안주 섹터 첫 실행) 한 번 다시 요청한다."""
     key = dg.load_env().get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY 없음(.env)")
     for attempt in range(2):
         extra = "" if attempt == 0 else "\n\n[형식 재요청] 직전 응답이 줄바꿈 없이 한 줄이었다. 제목·표 행·목록 항목마다 실제 줄바꿈을 넣어라."
@@ -142,7 +166,7 @@ def ask(full, model):
         report = re.sub(r"\\+(?=\n|$)", "", out["report"]).strip()   # 모델이 줄 끝에 \ 를 붙여 보낸다(첫 aitas 실행)
         if report.count("\n") >= 10:
             break
-    return report, usage
+    return report, {k: out.get(k) for k in ("summary", "stance", "strengths", "weaknesses")}, usage
 
 
 def appendix(evidence):
@@ -174,12 +198,12 @@ def main():
     if not a.company:
         ap.error("회사명을 넣는다")
     code, name, market = find_stock(a.company)
-    now, status, sec, news = collect(code)
+    now, status, sec, news, raw = collect(code)
     evidence = "\n\n".join(f"## {k}\n{v}" for k, v in sec.items())
     user = (HERE / "prompts" / f"{a.prompt}.v1.txt").read_text(encoding="utf-8").replace("{사용자가 입력한 회사명}", a.company)
     full = (GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status=status) + "\n" + user
             + f"\n\n[분석 대상] {a.company} → {name} ({code}, {market})\n\n[자료]\n{evidence}")
-    report, usage = ask(full, a.model)
+    report, extras, usage = ask(full, a.model)
     extra = unsourced(report, evidence)
     tail = (f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): "
             + (", ".join(extra) if extra else "없음")
@@ -188,6 +212,8 @@ def main():
     HERE.mkdir(parents=True, exist_ok=True)
     path = HERE / f"{now:%Y-%m-%d}-{name}-{a.prompt}.md"
     path.write_text(f"# {name} ({code}) — {a.prompt}\n\n" + report + tail + appendix(evidence), encoding="utf-8")
+    save_data(path, {"kind": "company", "name": name, "code": code, "market": market, "prompt": a.prompt,
+                     "asOf": f"{now:%Y-%m-%d %H:%M}", "unsourced": extra, **extras, **raw})
     print(path)
 
 

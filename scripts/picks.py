@@ -152,10 +152,12 @@ def cmd_pool():
     lines = [f"# 후보군 {today()} — 전 종목 {len(u)} · 재무 있음 {len(m)}", "",
              "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 매출(억, 기준연도) · 매출 성장% · 2년 연평균% · 영업이익률%(전년) · "
              "ROE · PER · PBR · 부채비율 · 60일% · 1년% · 1년 고점 대비%", ""]
+    met = {}
     for k, codes in pools.items():
         lines += [f"## {k} — {CATS[k]} ({len(codes)}개)", ""]
         for c in codes:
             x, s, p = m[c], u[c], price_ctx(c)
+            met[c] = {**x, **p, "cap": s["cap"], "market": s["market"]}      # 웹페이지 카드용
             lines.append(f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
                          f"{fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · {fmt(x['opm'], 1)}({fmt(x['opm_prev'], 1)}) · "
                          f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · "
@@ -164,7 +166,7 @@ def cmd_pool():
         lines.append("")
     (out / "pool.md").write_text("\n".join(lines), encoding="utf-8")
     (out / "pool.json").write_text(json.dumps({"pools": pools, "prices": {c: u[c]["price"] for c in u},
-                                               "names": {c: u[c]["name"] for c in u}}, ensure_ascii=False), encoding="utf-8")
+                                               "names": {c: u[c]["name"] for c in u}, "metrics": met}, ensure_ascii=False), encoding="utf-8")
     print(out / "pool.md", {k: len(v) for k, v in pools.items()})
 
 

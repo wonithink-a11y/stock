@@ -1,19 +1,62 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>리서치 리포트</title><link rel="stylesheet" href="../design/tokens.css"><style>
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text-1);font:400 var(--fs-body,13px)/1.6 var(--font);}
-button,input{font:inherit}main{max-width:980px;margin:0 auto;padding:var(--s-5,24px) var(--s-4,16px) 64px}
-header.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
-header.top h1{font-size:var(--fs-page,20px);font-weight:700;margin:0}.meta{color:var(--text-2);font-size:var(--fs-meta,12px)}
-a{color:var(--accent)}h2{font-size:16px;font-weight:700;margin:28px 0 8px}h3{font-size:14px;font-weight:600;margin:20px 0 6px}
-h4,h5,h6{font-size:13px;font-weight:600;margin:16px 0 4px}p{margin:6px 0}ul{margin:6px 0;padding-left:18px}li{margin:2px 0}
-.tw{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:var(--r-md,8px);background:var(--surface-1)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text-1);font:400 var(--fs-body,13px)/1.6 var(--font)}
+button,input{font:inherit}main{max-width:1040px;margin:0 auto;padding:20px 14px 64px}a{color:var(--accent)}
+.hero{padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}.hero h1{font-size:22px;font-weight:700;margin:4px 0}
+.meta,.pm,.tag,.ax,.note{color:var(--text-2)}.meta,.tag{font-size:12px}.pm{font-size:12px;font-weight:400;margin-left:auto}
+.price{margin:6px 0}.big{font-size:28px;font-weight:700}.sum{font-size:14px;margin:10px 0 0}
+.up{color:var(--up)}.down{color:var(--down)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-1);margin:4px 6px 0 0}
+.pill.good{background:var(--good-wash);color:var(--good)}.pill.warn{background:var(--warn-wash);color:var(--warn)}.pill.crit{background:var(--crit-wash);color:var(--crit)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tl{font-size:12px;color:var(--text-2)}.tv{font-size:20px;font-weight:700;margin:2px 0}.ts{font-size:11px;color:var(--text-2)}.ts.up{color:var(--up)}.ts.down{color:var(--down)}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--surface-1);margin:12px 0}
+.panel h2{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.pb{padding:10px 14px}.chart{position:relative}.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.ct{font-size:12px;font-weight:600;color:var(--text-2);margin:6px 0 2px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid{stroke:var(--line);stroke-width:1}.base{stroke:var(--line-strong,var(--text-3));stroke-width:1}
+.ax{font-size:11px;fill:var(--text-2)}.lb{font-size:12px;fill:var(--text-1)}.vl{font-size:11px;font-weight:600;fill:var(--text-1);font-variant-numeric:tabular-nums}
+.ln{fill:none;stroke:var(--accent);stroke-width:2}.ref{fill:none;stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:4 3}
+.dot{fill:var(--accent);stroke:var(--surface-1);stroke-width:2}.track{fill:var(--surface-3)}
+.b.up{fill:var(--up)}.b.down{fill:var(--down)}.b.dim{opacity:.45}.b{fill:var(--text-3)}
+.bub{fill:var(--accent);fill-opacity:.35;stroke:var(--accent);stroke-width:1.5}
+.xh{stroke:var(--text-3);stroke-width:1}.tip{position:absolute;display:none;pointer-events:none;background:var(--surface-2);border:1px solid var(--line);
+border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.swg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.sw{border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.sw.good{background:var(--good-wash)}.sw.crit{background:var(--crit-wash)}.sw h3{margin:0 0 4px;font-size:13px}.sw.good h3{color:var(--good)}.sw.crit h3{color:var(--crit)}
+.sw ul{margin:0;padding-left:18px}.sw li{margin:4px 0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.card header{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.card .pill{margin:0 0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums}
+.mdl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.mn{font-size:12px;font-weight:700;color:var(--text-2)}.mdl .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
+.kill{font-size:12px;color:var(--text-2)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text-1)}
+.row:last-child{border-bottom:0}.list .row{padding:10px 14px}.row:hover{background:var(--surface-2)}.tag{white-space:nowrap}
+.tw{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12.5px}
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--text-2);font-weight:600;background:var(--surface-2)}
-tr:last-child td{border-bottom:0}hr{border:0;border-top:1px solid var(--line);margin:20px 0}code{font-family:var(--font-mono);font-size:12px}
-details{margin-top:28px;border:1px solid var(--line);border-radius:var(--r-md,8px);background:var(--surface-1);padding:4px 14px}
+td.n,th.n{text-align:right;white-space:nowrap}td:first-child,th{white-space:nowrap}tr:last-child td{border-bottom:0}
+h2{font-size:16px;font-weight:700;margin:24px 0 8px}h3{font-size:14px;font-weight:600;margin:18px 0 6px}h4,h5,h6{font-size:13px;font-weight:600;margin:14px 0 4px}
+p{margin:6px 0}ul{margin:6px 0;padding-left:18px}hr{border:0;border-top:1px solid var(--line);margin:18px 0}code{font-family:var(--font-mono);font-size:12px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-1);padding:2px 14px}
 details>summary{cursor:pointer;font-weight:600;padding:10px 0}details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
-.panel{border:1px solid var(--line);border-radius:var(--r-md,8px);background:var(--surface-1);margin:12px 0}
-.panel h2{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px}
-.row{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text-1)}
-.row:last-child{border-bottom:0}.row:hover{background:var(--surface-2)}.tag{color:var(--text-2);font-size:12px;white-space:nowrap}
-.note{color:var(--text-2);font-size:12px;margin-top:20px}
-</style></head><body><main><header class="top"><h1>리서치 리포트</h1><span class="meta">Gemini 리포트 · 매일 Claude vs Gemini 후보 비교 · 원자료는 각 리포트 끝 부록</span></header><section class="panel"><h2>매일 후보 비교 (유니콘·텐배거·가치)</h2><a class="row" href="r/report-2026-12-21.html"><span>Claude vs Gemini 후보 비교 2026-12-21</span><span class="tag">Claude vs Gemini · 2026-12-21</span></a></section><section class="panel"><h2>종목 · 섹터 · 비트코인 리포트</h2><a class="row" href="r/2026-12-21-BTC.html"><span>비트코인(BTC) 투자 분석</span><span class="tag">비트코인 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-루닛-aitas.html"><span>루닛 (328130) — aitas</span><span class="tag">AITAS-EQ · 2026-12-21</span></a><a class="row" href="r/2026-12-21-루닛-quick.html"><span>루닛 (328130) — quick</span><span class="tag">빠른 리포트 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-샌즈랩-quick.html"><span>샌즈랩 (411080) — quick</span><span class="tag">빠른 리포트 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-섹터-보안주(정보).html"><span>섹터: 보안주(정보)</span><span class="tag">섹터 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-섹터-의료AI.html"><span>섹터: 의료AI</span><span class="tag">섹터 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-파이오링크-quick.html"><span>파이오링크 (170790) — quick</span><span class="tag">빠른 리포트 · 2026-12-21</span></a></section><p class="note">조회·기록 전용 리서치 메모입니다. 매수·매도 권유가 아니며, 모델이 쓴 문장과 추정값은 검증되지 않았습니다.</p></main></body></html>
+.note{font-size:12px;margin-top:16px}
+@media (max-width:760px){.ax{font-size:17px}.lb,.vl{font-size:19px}.tiles{grid-template-columns:1fr 1fr}.duo,.trio,.swg,.cards{grid-template-columns:1fr}.big{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main><header class="hero"><h1>리서치 리포트</h1><div class="meta">그림으로 먼저 보고, 전문·원자료는 각 페이지 아래 접힌 칸에</div></header><section class="panel list"><h2>매일 후보 비교 (유니콘·텐배거·가치)</h2><a class="row" href="r/report-2026-12-21.html"><span><b>Claude vs Gemini 후보 비교 2026-12-21</b></span><span class="tag">Claude vs Gemini · 2026-12-21</span></a></section><section class="panel list"><h2>종목 · 섹터 · 비트코인 리포트</h2><a class="row" href="r/2026-12-21-BTC.html"><span><b>비트코인(BTC) 투자 분석</b><br><span class="meta">온체인 밸류에이션(MVRV 0.93)상 역사적 저평가 구간이나 200일선 하회 및 고금리 환경을 감안할 때 모멘텀 전략 중심의 신중한 접근이 유효합니다.</span></span><span class="tag"><span class="pill warn">신중</span>비트코인 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-루닛-aitas.html"><span><b>루닛 (328130) — aitas</b><br><span class="meta">루닛은 글로벌 의료 AI 시장에서의 매출 성장과 적자 축소 흐름을 바탕으로 매수 관점이 유효하며, 중기 목표가는 24,500원(추정)으로 제시됨.</span></span><span class="tag"><span class="pill good">긍정</span>AITAS-EQ · 2026-12-21</span></a><a class="row" href="r/2026-12-21-루닛-quick.html"><span><b>루닛 (328130) — quick</b><br><span class="meta">루닛은 글로벌 파트너십 및 유방암 AI 임상 참여 소식에 힘입어 2만 원대에서 완만한 상승세를 보이고 있으나, 실적 턴어라운드와 FDA 승인 추이를 신중히 지켜봐야 합니다.</span></span><span class="tag"><span class="pill warn">신중</span>빠른 리포트 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-샌즈랩-quick.html"><span><b>샌즈랩 (411080) — quick</b><br><span class="meta">샌즈랩은 금융권 해킹 이슈와 보안 테마에 힘입어 상승 흐름을 보이고 있으나, 지속되는 영업적자 속에서 신중한 접근이 필요한 종목입니다.</span></span><span class="tag"><span class="pill warn">신중</span>빠른 리포트 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-섹터-보안주(정보).html"><span><b>섹터: 보안주(정보)</b><br><span class="meta">보안주 섹터는 38/53개 흑자 기업과 양호한 성장세를 보이나 변동성 고려 시 중립 의견 및 우량주 중심 선별 접근이 타당합니다.</span></span><span class="tag"><span class="pill ">중립</span>섹터 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-섹터-의료AI.html"><span><b>섹터: 의료AI</b><br><span class="meta">의료AI 섹터는 일부 기업의 고성장과 오늘 8.35% 급등에도 불구하고 낮은 흑자 기업 비중과 높은 밸류에이션 부담으로 중립 의견을 유지합니다.</span></span><span class="tag"><span class="pill ">중립</span>섹터 · 2026-12-21</span></a><a class="row" href="r/2026-12-21-파이오링크-quick.html"><span><b>파이오링크 (170790) — quick</b><br><span class="meta">파이오링크는 AI 보안 테마 확산과 솔루션 혁신 기술 지정으로 강세를 보이고 있으나, 단기 급등에 따른 투자 경고 및 변동성에 신중한 접근이 필요합니다.</span></span><span class="tag"><span class="pill warn">신중</span>빠른 리포트 · 2026-12-21</span></a></section><p class="note">조회·기록 전용 리서치 메모입니다. 매수·매도 권유가 아니며, 모델이 쓴 문장과 추정값은 검증되지 않았습니다.</p></main><script>
+document.querySelectorAll('.lc').forEach(function(el){
+  var d=JSON.parse(el.dataset.d), m=JSON.parse(el.dataset.m), svg=el.querySelector('svg'), xh=el.querySelector('.xh'), tip=el.querySelector('.tip');
+  function show(ev){
+    var pt=svg.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; var p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    var i=Math.round((p.x-m.L)/(m.R-m.L)*(m.n-1)); if(i<0||i>=m.n){hide();return}
+    var x=m.L+(m.R-m.L)*i/(m.n-1); xh.setAttribute('x1',x); xh.setAttribute('x2',x);
+    var r=d[i], f=function(v){return v==null?'-':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:2})};
+    tip.textContent=r[0]+' · '+f(r[1])+(m.ref&&r[2]!=null?' · '+m.ref+' '+f(r[2]):'');
+    tip.style.display='block'; var b=el.getBoundingClientRect(), left=ev.clientX-b.left+12;
+    if(left+tip.offsetWidth>b.width) left=ev.clientX-b.left-tip.offsetWidth-12; tip.style.left=left+'px'; tip.style.top='4px';
+  }
+  function hide(){tip.style.display='none'; xh.setAttribute('x1',-10); xh.setAttribute('x2',-10)}
+  svg.addEventListener('pointermove',show); svg.addEventListener('pointerleave',hide);
+});
+</script></body></html>

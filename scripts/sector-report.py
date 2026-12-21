@@ -95,12 +95,16 @@ def main():
     user = (pk.BASE / "prompts" / "sector.v1.txt").read_text(encoding="utf-8")
     guard = cr.GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status="") + "- 최선호주는 [자료]의 소속 종목 안에서만 고른다.\n"
     full = guard + "\n" + user + f"\n\n[분석 대상 섹터] {gname} (네이버 {'테마' if kind == 'theme' else '업종'})\n\n[자료]\n{evidence}"
-    report, usage = cr.ask(full, a.model)
+    report, extras, usage = cr.ask(full, a.model)
     extra = cr.unsourced(report, evidence)
     tail = (f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): {', '.join(extra) or '없음'}"
             f"\n\n생성: {now:%Y-%m-%d %H:%M} KST · {a.model} · 프롬프트 sector.v1 · 토큰 {usage.get('totalTokenCount')} · 자료 네이버 금융")
     path = pk.BASE / f"{now:%Y-%m-%d}-섹터-{gname.replace('/', '·')}.md"
     path.write_text(f"# 섹터: {gname}\n\n" + report + tail + cr.appendix(evidence), encoding="utf-8")
+    keep = ("rev", "growth", "cagr2", "opm", "opm_prev", "roe", "per", "pbr", "debt", "year")
+    cr.save_data(path, {"kind": "sector", "name": gname, "asOf": f"{now:%Y-%m-%d %H:%M}", "sectorChg": gchg, "unsourced": extra,
+                        "members": [{"code": c, **s, **{k: m.get(c, {}).get(k) for k in keep}}
+                                    for c, s in sorted(mem.items(), key=lambda kv: -(kv[1]["cap"] or 0))], **extras})
     print(path)
 
 
