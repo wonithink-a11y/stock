@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import html
 import json
 import math
@@ -615,6 +616,9 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums}
 .mdl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.mn{font-size:12px;font-weight:700;color:var(--text-2)}.mdl .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
 .kill{font-size:12px;color:var(--text-2)}
+.li{justify-content:flex-start;align-items:center;gap:10px;padding:10px 14px}.li b{margin-right:auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .pill{margin:0 0 0 auto;flex:none}.kd{flex:none;width:64px;font-size:11.5px;color:var(--text-2)}
+.tabs.dates button{flex:0 0 auto;min-width:76px}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
@@ -704,17 +708,26 @@ def build():
         (OUT / "r" / f"{stem}.html").write_text(doc, encoding="utf-8")
         items.append((src.parent.name, kind(stem), title, f"r/{stem}.html", {}))
 
-    def rows(xs):
-        return "".join(
-            f'<a class="row" href="{E(h)}"><span><b>{inline(t)}</b>'
-            + (f'<br><span class="meta">{E(dd.get("summary", ""))}</span>' if dd.get("summary") else "")
-            + f'</span><span class="tag">{(f"""<span class="pill {STANCE.get(dd["stance"], "")}">{E(dd["stance"])}</span>""" if dd.get("stance") else "")}{k} · {d}</span></a>'
-            for d, k, t, h, dd in sorted(xs, key=lambda x: x[0], reverse=True))
-    daily = [i for i in items if i[1] == "Claude vs Gemini"]
-    rest = [i for i in items if i[1] != "Claude vs Gemini"]
-    body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta"><a href="../">← 대시보드</a> · 그림으로 먼저 보고, 전문·원자료는 각 페이지 아래 접힌 칸에</div></header>'
-            f'<section class="panel list"><h2>매일 후보 비교 (유니콘·텐배거·가치)</h2>{rows(daily) or "<p class=row>아직 없음</p>"}</section>'
-            f'<section class="panel list"><h2>종목 · 섹터 · 비트코인 리포트</h2>{rows(rest) or "<p class=row>아직 없음</p>"}</section>')
+    order = {"Claude vs Gemini": 0, "섹터": 2, "비트코인": 3}
+    short = lambda t, dd, k: ("유니콘·텐배거·가치 후보" if k == "Claude vs Gemini" else
+                              dd.get("name") or ("비트코인" if k == "비트코인" else t.split(" — ")[0]))
+
+    def row(d, k, t, h, dd):
+        pill = f'<span class="pill {STANCE.get(dd["stance"], "")}">{E(dd["stance"])}</span>' if dd.get("stance") else ""
+        lab = "후보 비교" if k == "Claude vs Gemini" else k
+        return f'<a class="row li" href="{E(h)}"><span class="kd">{E(lab)}</span><b>{E(short(t, dd, k))}</b>{pill}</a>'
+
+    days = sorted({i[0] for i in items}, reverse=True)
+    wk = "월화수목금토일"
+    tabs, panes = "", ""
+    for n, day in enumerate(days):
+        xs = sorted((i for i in items if i[0] == day), key=lambda x: (order.get(x[1], 1), x[2]))
+        dlab = f"{day[5:7]}.{day[8:10]}({wk[dt.date.fromisoformat(day).weekday()]})"
+        tabs += (f'<button role="tab" id="t-{day}" aria-controls="p-{day}" aria-selected="{"true" if n == 0 else "false"}">'
+                 f'{dlab}<span class="tn">{len(xs)}건</span></button>')
+        panes += f'<section role="tabpanel" id="p-{day}" aria-labelledby="t-{day}" class="tp panel list">{"".join(row(*x) for x in xs)}</section>'
+    body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta"><a href="../">← 대시보드</a> · 날짜를 고르면 그날 만든 리포트</div></header>'
+            + (f'<div class="tabs dates" role="tablist">{tabs}</div>{panes}' if days else '<p class="meta">아직 없음</p>'))
     (OUT / "index.html").write_text(page("리서치 리포트", body, 0), encoding="utf-8")
     print(OUT / "index.html", len(items), "개")
 
