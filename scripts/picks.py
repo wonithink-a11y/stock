@@ -138,6 +138,43 @@ def price_ctx(code):
             "fromHigh": round((c[-1] / max(c) - 1) * 100, 1)}
 
 
+FIN_ROWS = ("매출액", "영업이익", "당기순이익", "영업이익률")
+
+
+def detail(code):
+    """카드용 추이 한 벌 — 주가(주간 표본 ~52점 + 기간 수익률·52주 범위), 연간·분기 매출/이익(추정치 표시)."""
+    a = (dt.datetime.now(KST) - dt.timedelta(days=380)).strftime("%Y%m%d")
+    bars = get(f"https://api.stock.naver.com/chart/domestic/item/{code}/day?startDateTime={a}0000"
+               f"&endDateTime={dt.datetime.now(KST):%Y%m%d}2359")
+    c = [b["closePrice"] for b in bars]
+    ret = lambda n: round((c[-1] / c[-1 - n] - 1) * 100, 1) if len(c) > n else None
+    out = {"spark": [[bars[i]["localDate"], c[i]] for i in list(range(len(c) - 1, -1, -5))[::-1]],
+           "ret": {"5일": ret(5), "20일": ret(20), "60일": ret(60), "1년": ret(len(c) - 1) if c else None},
+           "lo": min(c) if c else None, "hi": max(c) if c else None, "last": c[-1] if c else None}
+    for kind in ("annual", "quarter"):
+        fi = get(f"https://m.stock.naver.com/api/stock/{code}/finance/{kind}")["financeInfo"]
+        heads = fi["trTitleList"]
+        rows = {r["title"]: r for r in fi["rowList"]}
+        out[kind] = {"heads": [h["title"].rstrip(".") + ("(추정)" if h["isConsensus"] == "Y" else "") for h in heads],
+                     **{k: [num(rows[k]["columns"].get(h["key"], {}).get("value")) if k in rows else None for h in heads] for k in FIN_ROWS}}
+    return out
+
+
+def cmd_detail():
+    """오늘 두 모델이 고른 종목의 추이 → picks/<날짜>/detail.json (웹페이지 카드용)."""
+    d = PICKS / today()
+    pools = json.loads((d / "pool.json").read_text(encoding="utf-8"))["pools"]
+    codes = sorted({c for who in ("claude", "gemini") for c in sum(clean(json.loads((d / f"{who}.json").read_text(encoding="utf-8")), pools).values(), [])})
+    out = {}
+    for c in codes:
+        try:
+            out[c] = detail(c)
+        except Exception as e:                  # 한 종목 실패가 비교 전체를 막지 않는다 — 카드에 추이만 빠진다
+            print("detail 실패", c, e)
+    (d / "detail.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    print(d / "detail.json", len(out))
+
+
 def fmt(v, d=0):
     return "-" if v is None else f"{v:,.{d}f}"
 
@@ -228,6 +265,7 @@ def cmd_compare():
         ("#" + l if l.startswith("## ") else l) for l in (d / "pool.md").read_text(encoding="utf-8").splitlines()[1:]]
     (d / "report.md").write_text("\n".join(L), encoding="utf-8")
     print(d / "report.md")
+    cmd_detail()
 
 
 def track(rows, prices, kosdaq, names):
@@ -270,13 +308,13 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["pool", "gemini", "compare"])
+    ap.add_argument("cmd", nargs="?", choices=["pool", "gemini", "compare", "detail"])
     ap.add_argument("--model", default=dg.MODEL)
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest or not a.cmd:
         return selftest()
-    {"pool": cmd_pool, "gemini": lambda: cmd_gemini(a.model), "compare": cmd_compare}[a.cmd]()
+    {"pool": cmd_pool, "gemini": lambda: cmd_gemini(a.model), "compare": cmd_compare, "detail": cmd_detail}[a.cmd]()
 
 
 if __name__ == "__main__":

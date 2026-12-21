@@ -31,6 +31,18 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums}
 .mdl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.mn{font-size:12px;font-weight:700;color:var(--text-2)}.mdl .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
 .kill{font-size:12px;color:var(--text-2)}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
+.tn{display:block;font-size:11px;font-weight:400;color:var(--text-2)}.tph{margin:0 0 2px}
+.bdg{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.card .bdg .pill{margin:0}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-1)}
+.badge.claude::before{content:"C ";color:var(--text-2)}.badge.gemini::before{content:"G ";color:var(--text-2)}
+.since{font-size:12.5px;margin:4px 0 6px}.sub{font-size:12px;font-weight:700;color:var(--text-2);margin:12px 0 4px;border-top:1px solid var(--line);padding-top:8px}
+.rets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.ret{background:var(--surface-2);border-radius:6px;padding:3px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+.rl{color:var(--text-2);margin-right:4px}
+details.why{margin-top:8px;padding:0 10px;background:var(--surface-1)}details.why>summary{font-weight:400;font-size:12.5px;padding:8px 0}
+details.why .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
 .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text-1)}
 .row:last-child{border-bottom:0}.list .row{padding:10px 14px}.row:hover{background:var(--surface-2)}.tag{white-space:nowrap}
 .tw{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
@@ -189,6 +201,14 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0}details[open]>summ
 <li style="margin-left:0px">kospi200fut: 784.75 (근월물) (2026-12-17)</li>
 <li style="margin-left:0px">btc: 44147.3 (2026-12-18)</li>
 </ul></details><p class="note">자료에 없는 숫자 1개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): 71.7</p><p class="note">조회·기록 전용 리서치 메모입니다. 매수·매도 권유가 아니며, 모델이 쓴 문장과 추정값은 검증되지 않았습니다.</p></main><script>
+(function(){var tl=document.querySelector('.tabs'); if(!tl) return; var bs=[].slice.call(tl.querySelectorAll('[role=tab]'));
+  function pick(b){bs.forEach(function(x){var on=x===b; x.setAttribute('aria-selected',on); x.tabIndex=on?0:-1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden=!on}); history.replaceState(null,'','#'+b.id.slice(2))}
+  bs.forEach(function(b,i){b.addEventListener('click',function(){pick(b)}); b.addEventListener('keydown',function(e){
+    var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(d){var n=bs[(i+d+bs.length)%bs.length]; n.focus(); pick(n)}})});
+  function fromHash(){pick(bs.find(function(b){return '#'+b.id.slice(2)===location.hash})||bs[0])}
+  fromHash(); window.addEventListener('hashchange',fromHash);
+})();
 document.querySelectorAll('.lc').forEach(function(el){
   var d=JSON.parse(el.dataset.d), m=JSON.parse(el.dataset.m), svg=el.querySelector('svg'), xh=el.querySelector('.xh'), tip=el.querySelector('.tip');
   function show(ev){

@@ -439,41 +439,98 @@ def unsourced_note(d):
 CATS = {"unicorn": "유니콘(고성장)", "tenbagger": "텐배거(소형 고성장)", "value": "가치투자"}
 
 
+def mini_fin(f, key, unit=""):
+    """연간·분기 표의 한 항목 → 작은 막대. 추정치는 흐리게."""
+    if not f or not any(v is not None for v in f.get(key, [])):
+        return ""
+    items = [(h.replace("(추정)", "E")[2:], v, "(추정)" in h) for h, v in zip(f["heads"], f[key])]
+    items = [i for i in items if not (i[2] and i[1] is None)]          # 추정치가 없는 증권사 미커버 종목 — 빈 칸 대신 뺀다
+    return bar_chart(items, h=150, fmt=lambda v: f"{v:,.0f}" if abs(v) >= 100 else f"{v:,.1f}", unit=unit)
+
+
+def first_pick(day):
+    """ledger.jsonl → {종목: (처음 고른 날, 그날 가격, 그날 코스닥)} — 이 날짜까지만."""
+    led = SRC / "picks" / "ledger.jsonl"
+    out = {}
+    for line in (led.read_text(encoding="utf-8").splitlines() if led.exists() else []):
+        r = json.loads(line)
+        if r["date"] <= day and r["code"] not in out:
+            out[r["code"]] = (r["date"], r.get("price"), r.get("kosdaq"))
+    return out
+
+
+def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now):
+    x, dd = met.get(c, {}), det.get(c, {})
+    whos = [w for w in ("claude", "gemini") if any(p["code"] == c for p in sel[w][k])]
+    badges = "".join(f'<span class="badge {w}">{"Claude" if w == "claude" else "Gemini"}</span>' for w in whos)
+    if len(whos) == 2:
+        badges = '<span class="pill good">공동 추천</span>' + badges
+    chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
+        ("매출 성장", signed(x.get("growth"), 0), x.get("growth"), True), ("영업이익률", f0(x.get("opm"), 1) + "%", None, False),
+        ("ROE", f0(x.get("roe"), 1), None, False), ("PER", f0(x.get("per"), 1), None, False), ("PBR", f0(x.get("pbr"), 2), None, False))
+        if txt not in ("-", "-%"))
+    # 주가 변동
+    rets = dd.get("ret", {})
+    f0d = first.get(c)
+    since = ""
+    if f0d and f0d[1] and price_now:
+        r = (price_now / f0d[1] - 1) * 100
+        ex = r - ((kosdaq_now / f0d[2] - 1) * 100) if f0d[2] and kosdaq_now else None
+        since = (f'<div class="since">처음 고른 날 {f0d[0][5:]} 이후 <b class="{dcls(r)}">{signed(r, 1)}</b>'
+                 + (f' · 코스닥 대비 <b class="{dcls(ex)}">{signed(ex, 1, "%p")}</b>' if ex is not None else "") + "</div>")
+    price = ""
+    if dd.get("spark"):
+        price = ('<div class="sub">주가 1년</div>' + '<div class="rets">' + "".join(
+            f'<span class="ret"><span class="rl">{E(n)}</span><b class="{dcls(v)}">{signed(v, 1)}</b></span>' for n, v in rets.items()) + "</div>"
+                 + line_chart([(f"{d[2:4]}.{d[4:6]}", v) for d, v in dd["spark"]], h=130, fmt=lambda v: f"{v:,.0f}")
+                 + range_bar(dd.get("lo"), dd.get("hi"), dd.get("last"), f'52주 최저 {f0(dd.get("lo"))}', f'최고 {f0(dd.get("hi"))}', fmt=lambda v: f"{v:,.0f}"))
+    fin = ""
+    an, qu = dd.get("annual"), dd.get("quarter")
+    if an or qu:
+        fin = ('<div class="sub">실적 추이 (억원 · 흐린 막대 = 추정치)</div><div class="duo">'
+               + f'<div><div class="ct">연간 매출</div>{mini_fin(an, "매출액")}</div><div><div class="ct">연간 영업이익</div>{mini_fin(an, "영업이익")}</div>'
+               + f'<div><div class="ct">분기 매출</div>{mini_fin(qu, "매출액")}</div><div><div class="ct">분기 영업이익</div>{mini_fin(qu, "영업이익")}</div></div>')
+    why = ""
+    for w in whos:
+        p = next(p for p in sel[w][k] if p["code"] == c)
+        nm = "Claude" if w == "claude" else "Gemini"
+        why += (f'<details class="why"><summary><span class="badge {w}">{nm}</span> {inline(p.get("thesis", ""))}</summary>'
+                + sw(p.get("bull"), p.get("bear"), "상승 근거", "숏 논거") + f'<p class="kill">틀렸다고 볼 신호 · {inline(p.get("kill", ""))}</p></details>')
+    return (f'<article class="card"><header><b>{E(names.get(c, c))}</b><span class="meta">{c}</span><span class="bdg">{badges}</span></header>'
+            f'<div class="chips">{chips}</div>{since}{price}{fin}{why}</article>')
+
+
 def view_picks(day, text):
     J = lambda n: json.loads((day / n).read_text(encoding="utf-8")) if (day / n).exists() else {}
-    pool, raw = J("pool.json"), {w: J(f"{w}.json") for w in ("claude", "gemini")}
-    names, met = pool.get("names", {}), pool.get("metrics", {})
-    sel = {w: {k: [p for p in raw[w].get(k, []) if isinstance(p, dict) and p.get("code") in pool.get("pools", {}).get(k, [])][:5]
-               for k in CATS} for w in raw}
+    pool, raw, det = J("pool.json"), {w: J(f"{w}.json") for w in ("claude", "gemini")}, J("detail.json")
+    names, met, pools = pool.get("names", {}), pool.get("metrics", {}), pool.get("pools", {})
+    sel = {w: {k: [p for p in raw[w].get(k, []) if isinstance(p, dict) and p.get("code") in pools.get(k, [])][:5] for k in CATS} for w in raw}
+    first = first_pick(day.name)
+    led = [json.loads(l) for l in (SRC / "picks" / "ledger.jsonl").read_text(encoding="utf-8").splitlines()] if (SRC / "picks" / "ledger.jsonl").exists() else []
+    kosdaq_now = next((r["kosdaq"] for r in reversed(led) if r["date"] == day.name), None)
     body = hero(f"Claude vs Gemini 후보 비교 {day.name}", "같은 후보군에서 두 모델이 갈래마다 5개씩 따로 고른다 · 추적 관찰용")
-    for k, cname in CATS.items():
-        codes = list(dict.fromkeys([p["code"] for p in sel["claude"][k]] + [p["code"] for p in sel["gemini"][k]]))
-        both = {p["code"] for p in sel["claude"][k]} & {p["code"] for p in sel["gemini"][k]}
-        cards = ""
-        for c in codes:
-            x = met.get(c, {})
-            who = "둘 다" if c in both else ("Claude 만" if any(p["code"] == c for p in sel["claude"][k]) else "Gemini 만")
-            chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
-                ("매출 성장", signed(x.get("growth"), 0), x.get("growth"), True), ("영업이익률", f0(x.get("opm"), 1) + "%", None, False),
-                ("PER", f0(x.get("per"), 1), None, False), ("1년 고점 대비", signed(x.get("fromHigh"), 0), x.get("fromHigh"), True)) if txt not in ("-", "-%"))
-            blocks = ""
-            for w in ("claude", "gemini"):
-                p = next((p for p in sel[w][k] if p["code"] == c), None)
-                if not p:
-                    continue
-                blocks += (f'<div class="mdl"><div class="mn">{"Claude" if w == "claude" else "Gemini"}</div><p>{inline(p.get("thesis", ""))}</p>'
-                           + sw(p.get("bull"), p.get("bear"), "상승 근거", "숏 논거")
-                           + f'<p class="kill">틀렸다고 볼 신호 · {inline(p.get("kill", ""))}</p></div>')
-            cards += (f'<article class="card"><header><b>{E(names.get(c, c))}</b> <span class="meta">{c}</span>'
-                      f'<span class="pill {"good" if who == "둘 다" else ""}">{who}</span></header><div class="chips">{chips}</div>{blocks}</article>')
-        body += panel(cname, f'<div class="cards">{cards}</div>', f'둘 다 {len(both)} · 서로 다른 선택 {len(codes) - len(both)}')
-    led = SRC / "picks" / "ledger.jsonl"
+    tabs, panes = "", ""
+    for i, (k, cname) in enumerate(CATS.items()):
+        a, b = [p["code"] for p in sel["claude"][k]], [p["code"] for p in sel["gemini"][k]]
+        both = [c for c in a if c in b]
+        codes = both + [c for c in dict.fromkeys(a + b) if c not in both]          # 공동 추천을 맨 앞에
+        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now) for c in codes)
+        tabs += (f'<button role="tab" id="t-{k}" aria-controls="p-{k}" aria-selected="{"true" if i == 0 else "false"}">'
+                 f'{E(cname.split("(")[0])}<span class="tn">공동 {len(both)} · 전체 {len(codes)}</span></button>')
+        panes += (f'<section role="tabpanel" id="p-{k}" aria-labelledby="t-{k}" class="tp"><h2 class="tph">{E(cname)}</h2>'
+                  f'<p class="meta">{E(CAT_RULE.get(k, ""))}</p><div class="cards">{cards}</div></section>')
+    body += f'<div class="tabs" role="tablist">{tabs}</div>{panes}'
     m = re.search(r"\| 종목 \|.*?(?=\n\n)", text, re.S)
     if m:
         rows = [[c.strip() for c in r.strip("|").split("|")] for r in m.group().splitlines()[2:]]
         body += panel("추적 — 처음 고른 날 대비 코스닥 초과 수익", hbars([(f"{r[0]} · {r[1]}", num(r[4])) for r in rows], fmt=lambda v: f"{v:+.1f}%p", lw=200),
                       "며칠·몇 주로는 운과 구분이 안 된다 — 판단은 6개월 뒤")
-    return body + full_report(text) if led else body
+    return body + full_report(text)
+
+
+CAT_RULE = {"unicorn": "후보군: 시총 1천억↑ · 매출 성장 30%↑ · 2년 연평균 25%↑",
+            "tenbagger": "후보군: 시총 300억~5천억 · 매출 성장 20%↑ · 영업이익률 개선(흑자)",
+            "value": "후보군: PER 3~10 · PBR 1 이하 · ROE 8%↑ · 부채비율 150% 이하 · 흑자"}
 
 
 def kind_name(p):
@@ -526,6 +583,18 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums}
 .mdl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.mn{font-size:12px;font-weight:700;color:var(--text-2)}.mdl .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
 .kill{font-size:12px;color:var(--text-2)}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
+.tn{display:block;font-size:11px;font-weight:400;color:var(--text-2)}.tph{margin:0 0 2px}
+.bdg{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.card .bdg .pill{margin:0}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-1)}
+.badge.claude::before{content:"C ";color:var(--text-2)}.badge.gemini::before{content:"G ";color:var(--text-2)}
+.since{font-size:12.5px;margin:4px 0 6px}.sub{font-size:12px;font-weight:700;color:var(--text-2);margin:12px 0 4px;border-top:1px solid var(--line);padding-top:8px}
+.rets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.ret{background:var(--surface-2);border-radius:6px;padding:3px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+.rl{color:var(--text-2);margin-right:4px}
+details.why{margin-top:8px;padding:0 10px;background:var(--surface-1)}details.why>summary{font-weight:400;font-size:12.5px;padding:8px 0}
+details.why .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
 .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text-1)}
 .row:last-child{border-bottom:0}.list .row{padding:10px 14px}.row:hover{background:var(--surface-2)}.tag{white-space:nowrap}
 .tw{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
@@ -542,6 +611,14 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0}details[open]>summ
 """
 
 JS = """
+(function(){var tl=document.querySelector('.tabs'); if(!tl) return; var bs=[].slice.call(tl.querySelectorAll('[role=tab]'));
+  function pick(b){bs.forEach(function(x){var on=x===b; x.setAttribute('aria-selected',on); x.tabIndex=on?0:-1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden=!on}); history.replaceState(null,'','#'+b.id.slice(2))}
+  bs.forEach(function(b,i){b.addEventListener('click',function(){pick(b)}); b.addEventListener('keydown',function(e){
+    var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(d){var n=bs[(i+d+bs.length)%bs.length]; n.focus(); pick(n)}})});
+  function fromHash(){pick(bs.find(function(b){return '#'+b.id.slice(2)===location.hash})||bs[0])}
+  fromHash(); window.addEventListener('hashchange',fromHash);
+})();
 document.querySelectorAll('.lc').forEach(function(el){
   var d=JSON.parse(el.dataset.d), m=JSON.parse(el.dataset.m), svg=el.querySelector('svg'), xh=el.querySelector('.xh'), tip=el.querySelector('.tip');
   function show(ev){
