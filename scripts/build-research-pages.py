@@ -618,7 +618,7 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .kill{font-size:12px;color:var(--text-2)}
 .li{justify-content:flex-start;align-items:center;gap:10px;padding:10px 14px}.li b{margin-right:auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .pill{margin:0 0 0 auto;flex:none}.kd{flex:none;width:64px;font-size:11.5px;color:var(--text-2)}
-.tabs.dates button{flex:0 0 auto;min-width:76px}
+.tabs.dates button{flex:0 0 auto;min-width:76px}\n.mon{margin:8px 0}.mon summary{cursor:pointer;padding:12px 14px;border:1px solid var(--line);background:var(--surface-1);border-radius:8px;font-weight:600;display:flex;gap:10px;align-items:center}.mon[open] summary{margin-bottom:6px}.dh{padding:8px 14px 2px;font-size:12px;color:var(--text-2)}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
@@ -719,15 +719,24 @@ def build():
 
     days = sorted({i[0] for i in items}, reverse=True)
     wk = "월화수목금토일"
+    dlab = lambda day: f"{day[5:7]}.{day[8:10]}({wk[dt.date.fromisoformat(day).weekday()]})"
+    of = lambda day: sorted((i for i in items if i[0] == day), key=lambda x: (order.get(x[1], 1), x[2]))
+    cur = [d for d in days if d[:7] == days[0][:7]] if days else []     # 최근 달은 날짜 탭, 지난 달은 달별로 접는다
     tabs, panes = "", ""
-    for n, day in enumerate(days):
-        xs = sorted((i for i in items if i[0] == day), key=lambda x: (order.get(x[1], 1), x[2]))
-        dlab = f"{day[5:7]}.{day[8:10]}({wk[dt.date.fromisoformat(day).weekday()]})"
+    for n, day in enumerate(cur):
+        xs = of(day)
         tabs += (f'<button role="tab" id="t-{day}" aria-controls="p-{day}" aria-selected="{"true" if n == 0 else "false"}">'
-                 f'{dlab}<span class="tn">{len(xs)}건</span></button>')
+                 f'{dlab(day)}<span class="tn">{len(xs)}건</span></button>')
         panes += f'<section role="tabpanel" id="p-{day}" aria-labelledby="t-{day}" class="tp panel list">{"".join(row(*x) for x in xs)}</section>'
+    old = ""
+    for mon in sorted({d[:7] for d in days[len(cur):]}, reverse=True):
+        ds = [d for d in days if d[:7] == mon]
+        inner = "".join(f'<div class="dh" id="{d}">{dlab(d)}</div>' + "".join(row(*x) for x in of(d)) for d in ds)
+        cnt = sum(len(of(d)) for d in ds)
+        old += f'<details class="mon"><summary>{mon[:4]}.{mon[5:]}<span class="tn">{len(ds)}일 · {cnt}건</span></summary><div class="panel list">{inner}</div></details>'
     body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta"><a href="../">← 대시보드</a> · 날짜를 고르면 그날 만든 리포트</div></header>'
-            + (f'<div class="tabs dates" role="tablist">{tabs}</div>{panes}' if days else '<p class="meta">아직 없음</p>'))
+            + (f'<div class="tabs dates" role="tablist">{tabs}</div>{panes}' if days else '<p class="meta">아직 없음</p>')
+            + (f'<h2 class="sub">지난 달</h2>{old}' if old else ""))
     (OUT / "index.html").write_text(page("리서치 리포트", body, 0), encoding="utf-8")
     print(OUT / "index.html", len(items), "개")
 
