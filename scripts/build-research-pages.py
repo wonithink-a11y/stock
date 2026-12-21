@@ -603,7 +603,7 @@ def build():
             for d, k, t, h, dd in sorted(xs, key=lambda x: x[0], reverse=True))
     daily = [i for i in items if i[1] == "Claude vs Gemini"]
     rest = [i for i in items if i[1] != "Claude vs Gemini"]
-    body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta">그림으로 먼저 보고, 전문·원자료는 각 페이지 아래 접힌 칸에</div></header>'
+    body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta"><a href="../">← 대시보드</a> · 그림으로 먼저 보고, 전문·원자료는 각 페이지 아래 접힌 칸에</div></header>'
             f'<section class="panel list"><h2>매일 후보 비교 (유니콘·텐배거·가치)</h2>{rows(daily) or "<p class=row>아직 없음</p>"}</section>'
             f'<section class="panel list"><h2>종목 · 섹터 · 비트코인 리포트</h2>{rows(rest) or "<p class=row>아직 없음</p>"}</section>')
     (OUT / "index.html").write_text(page("리서치 리포트", body, 0), encoding="utf-8")
