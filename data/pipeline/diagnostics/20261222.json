@@ -1,0 +1,47 @@
+{
+ "agents": {
+  "candidates": 0,
+  "noKey": false,
+  "skipped": true
+ },
+ "candidates": {
+  "asOf": "20261221",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 342,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 6,
+   "trade-not-allowed": 3
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-22T05:28:04+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 79,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [
+   {
+    "name": "NH투자증권",
+    "text": "최종 점수가 80.0 아래로 내려갑니다.",
+    "ticker": "005940"
+   },
+   {
+    "name": "솔브레인홀딩스",
+    "text": "최종 점수가 80.0 아래로 내려간다",
+    "ticker": "036830"
+   }
+  ],
+  "unknown": 0,
+  "written": 2
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 5,
+  "written": 5
+ }
+}
