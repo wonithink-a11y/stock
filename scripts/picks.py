@@ -215,11 +215,15 @@ def cmd_compare():
               f"- Claude 만: {', '.join(names[c] for c in sel['claude'][k] if c not in b) or '없음'}",
               f"- Gemini 만: {', '.join(names[c] for c in sel['gemini'][k] if c not in a) or '없음'}", ""]
         for who in ("claude", "gemini"):
+            L += [f"### {who} 의 선택 — {CATS[k]}", ""]
             for c in sel[who][k]:
                 p = why.get((who, k, c), {})
-                L.append(f"  - [{who}] {names[c]}({c}): {p.get('thesis', '')} / 무효 신호: {p.get('kill', '')}")
-        L.append("")
+                L += [f"#### {names[c]} ({c})", "", f"**투자 아이디어**: {p.get('thesis', '')}", "", "**상승 근거**"]
+                L += [f"- {b}" for b in p.get("bull", [])] + ["", "**숏 논거**"] + [f"- {b}" for b in p.get("bear", [])]
+                L += ["", f"**틀렸다고 볼 신호**: {p.get('kill', '')}", ""]
     L += track(rows, prices, kosdaq, names)
+    L += ["", "## 부록: 조사 자료 (두 모델이 본 후보군 원자료)", ""] + [
+        ("#" + l if l.startswith("## ") else l) for l in (d / "pool.md").read_text(encoding="utf-8").splitlines()[1:]]
     (d / "report.md").write_text("\n".join(L), encoding="utf-8")
     print(d / "report.md")
 
@@ -232,7 +236,7 @@ def track(rows, prices, kosdaq, names):
     by = {}
     for (who, c), r in first.items():
         by.setdefault(c, {})[who] = r
-    out = ["## 추적(처음 고른 날 대비, 코스닥 차감)", "", "종목 | 고른 쪽 | 첫날 | 수익% | 코스닥 대비 %p", "---|---|---|---|---"]
+    out = ["## 추적(처음 고른 날 대비, 코스닥 차감)", "", "| 종목 | 고른 쪽 | 첫날 | 수익% | 코스닥 대비 %p |", "|---|---|---|---|---|"]
     sums = {}
     for c, d in sorted(by.items(), key=lambda kv: min(r["date"] for r in kv[1].values())):
         for who, r in d.items():
@@ -242,7 +246,7 @@ def track(rows, prices, kosdaq, names):
             ex = ret - (kosdaq / r["kosdaq"] - 1) * 100
             sums.setdefault(who, []).append(ex)
             tag = "둘 다" if len(d) == 2 else who + " 만"
-            out.append(f"{names.get(c, c)} | {tag} | {r['date']} | {ret:+.1f} | {ex:+.1f}")
+            out.append(f"| {names.get(c, c)} | {tag} | {r['date']} | {ret:+.1f} | {ex:+.1f} |")
     out += ["", "모델별 평균 코스닥 대비: " + " · ".join(f"{w} {sum(v) / len(v):+.2f}%p ({len(v)}종목)" for w, v in sums.items()),
             "(며칠·몇 주로는 운과 구분이 안 된다 — 판단은 최소 6개월 뒤)"]
     return out

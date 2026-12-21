@@ -95,16 +95,12 @@ def main():
     user = (pk.BASE / "prompts" / "sector.v1.txt").read_text(encoding="utf-8")
     guard = cr.GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status="") + "- 최선호주는 [자료]의 소속 종목 안에서만 고른다.\n"
     full = guard + "\n" + user + f"\n\n[분석 대상 섹터] {gname} (네이버 {'테마' if kind == 'theme' else '업종'})\n\n[자료]\n{evidence}"
-    out, usage = dg.gemini(full, dg.load_env()["GEMINI_API_KEY"], a.model,
-                           schema={"type": "OBJECT", "required": ["report"], "properties": {"report": {"type": "STRING"}}},
-                           temperature=0.3)
-    import re
-    report = re.sub(r"\\+(?=\n|$)", "", out["report"]).strip()
+    report, usage = cr.ask(full, a.model)
     extra = cr.unsourced(report, evidence)
     tail = (f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): {', '.join(extra) or '없음'}"
             f"\n\n생성: {now:%Y-%m-%d %H:%M} KST · {a.model} · 프롬프트 sector.v1 · 토큰 {usage.get('totalTokenCount')} · 자료 네이버 금융")
     path = pk.BASE / f"{now:%Y-%m-%d}-섹터-{gname.replace('/', '·')}.md"
-    path.write_text(f"# 섹터: {gname}\n\n" + report + tail + "\n", encoding="utf-8")
+    path.write_text(f"# 섹터: {gname}\n\n" + report + tail + cr.appendix(evidence), encoding="utf-8")
     print(path)
 
 

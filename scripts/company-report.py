@@ -130,6 +130,26 @@ def collect(code):
     return now, status, sec, news
 
 
+REPORT_SCHEMA = {"type": "OBJECT", "required": ["report"], "properties": {"report": {"type": "STRING"}}}
+
+
+def ask(full, model):
+    """Gemini → 마크다운 리포트. 줄바꿈이 거의 없으면(제목·표가 한 줄로 뭉침 — 보안주 섹터 첫 실행) 한 번 다시 요청한다."""
+    key = dg.load_env().get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY 없음(.env)")
+    for attempt in range(2):
+        extra = "" if attempt == 0 else "\n\n[형식 재요청] 직전 응답이 줄바꿈 없이 한 줄이었다. 제목·표 행·목록 항목마다 실제 줄바꿈을 넣어라."
+        out, usage = dg.gemini(full + extra, key, model, schema=REPORT_SCHEMA, temperature=0.3)
+        report = re.sub(r"\\+(?=\n|$)", "", out["report"]).strip()   # 모델이 줄 끝에 \ 를 붙여 보낸다(첫 aitas 실행)
+        if report.count("\n") >= 10:
+            break
+    return report, usage
+
+
+def appendix(evidence):
+    """리포트 끝 부록 — 모델이 본 원자료 그대로. 웹페이지(build-research-pages.py)가 접어서 보여준다."""
+    return "\n\n## 부록: 조사 자료 (리포트가 근거로 쓴 원자료)\n" + ("\n" + evidence).replace("\n## ", "\n### ") + "\n"
+
+
 def unsourced(report, evidence):
     """리포트 숫자 중 자료에 글자로 없는 것 — 모델이 계산·추정했거나 틀린 값."""
     have = {n.replace(",", "") for n in dg.numbers(evidence)}
@@ -153,16 +173,13 @@ def main():
         return selftest()
     if not a.company:
         ap.error("회사명을 넣는다")
-    key = dg.load_env().get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY 없음(.env)")
     code, name, market = find_stock(a.company)
     now, status, sec, news = collect(code)
     evidence = "\n\n".join(f"## {k}\n{v}" for k, v in sec.items())
     user = (HERE / "prompts" / f"{a.prompt}.v1.txt").read_text(encoding="utf-8").replace("{사용자가 입력한 회사명}", a.company)
     full = (GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status=status) + "\n" + user
             + f"\n\n[분석 대상] {a.company} → {name} ({code}, {market})\n\n[자료]\n{evidence}")
-    out, usage = dg.gemini(full, key, a.model, schema={"type": "OBJECT", "required": ["report"],
-                                                        "properties": {"report": {"type": "STRING"}}}, temperature=0.3)
-    report = re.sub(r"\\+(?=\n|$)", "", out["report"]).strip()   # 모델이 줄 끝에 \ 를 붙여 보낸다(첫 aitas 실행)
+    report, usage = ask(full, a.model)
     extra = unsourced(report, evidence)
     tail = (f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): "
             + (", ".join(extra) if extra else "없음")
@@ -170,7 +187,7 @@ def main():
             + " · 자료 네이버 금융(뉴스 " + str(len(news)) + "건)")
     HERE.mkdir(parents=True, exist_ok=True)
     path = HERE / f"{now:%Y-%m-%d}-{name}-{a.prompt}.md"
-    path.write_text(f"# {name} ({code}) — {a.prompt}\n\n" + report + tail + "\n", encoding="utf-8")
+    path.write_text(f"# {name} ({code}) — {a.prompt}\n\n" + report + tail + appendix(evidence), encoding="utf-8")
     print(path)
 
 
