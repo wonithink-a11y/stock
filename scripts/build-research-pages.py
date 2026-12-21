@@ -207,7 +207,7 @@ def bar_chart(items, h=170, fmt=short, unit=""):
         cls = ("up" if v > 0 else "down") + (" dim" if dim else "")
         out += (f'<rect x="{cx - bw / 2:.1f}" y="{y0:.1f}" width="{bw:.1f}" height="{max(y1 - y0, 1):.1f}" rx="3" class="b {cls}">'
                 f'<title>{E(lab)}: {E(fmt(v))}{unit}</title></rect>'
-                f'<text x="{cx:.1f}" y="{(y0 - 6) if v >= 0 else (y1 + 14):.1f}" class="vl" text-anchor="middle">{E(fmt(v))}{unit}</text>')
+                f'<text x="{cx:.1f}" y="{(y0 - 6) if v >= 0 else (Y(0) - 6):.1f}" class="vl" text-anchor="middle">{E(fmt(v))}{unit}</text>')
     return f'<div class="chart"><svg viewBox="0 0 {W} {h}" role="img">{out}</svg></div>'
 
 
@@ -310,9 +310,35 @@ def sw(strengths, weaknesses, a="강점", b="약점·위험"):
     return f'<div class="swg">{col(strengths, "good", "✓", a)}{col(weaknesses, "crit", "⚠", b)}</div>'
 
 
-def full_report(text):
+def T(tid, label):
+    """탭 경계 표식 — tabify 가 잘라 탭으로 만든다."""
+    return f"\x00{tid}\x01{label}\x00"
+
+
+def tabify(body):
+    """hero 는 탭 위에 두고, 표식마다 탭 하나. JS 가 없으면 전부 펼쳐 보인다."""
+    parts = body.split("\x00")
+    head, rest = parts[0], parts[1:]
+    tabs, panes = "", ""
+    for i in range(0, len(rest) - 1, 2):
+        tid, label = rest[i].split("\x01")
+        tabs += f'<button role="tab" id="t-{tid}" aria-controls="p-{tid}" aria-selected="{"true" if i == 0 else "false"}">{E(label)}</button>'
+        panes += f'<section role="tabpanel" id="p-{tid}" aria-labelledby="t-{tid}" class="tp">{rest[i + 1]}</section>'
+    return f'{head}<div class="tabs" role="tablist">{tabs}</div>{panes}'
+
+
+def fin_table_html(f, title):
+    if not f or not f.get("rows"):
+        return ""
+    return (f'<details><summary>{E(title)} (표)</summary><div class="tw"><table><thead><tr><th>항목</th>'
+            + "".join(f'<th class="n">{E(h)}</th>' for h in f["heads"]) + "</tr></thead><tbody>"
+            + "".join(f'<tr><td>{E(k)}</td>' + "".join(f'<td class="n">{E(str(v))}</td>' for v in vs) + "</tr>" for k, vs in f["rows"].items())
+            + "</tbody></table></div></details>")
+
+
+def full_report(text, tab=False):
     main, sep, appx = text.partition("\n## 부록:")
-    out = f'<details><summary>전체 리포트 읽기 (모델이 쓴 글)</summary>{md(main)}</details>'
+    out = md(main) if tab else f'<details><summary>전체 리포트 읽기 (모델이 쓴 글)</summary>{md(main)}</details>'
     if sep:
         head, _, tail = appx.partition("\n")
         out += f'<details><summary>부록:{inline(head)}</summary>{md(tail)}</details>'
@@ -336,29 +362,34 @@ def view_company(d, text):
     status = {"OPEN": "장중", "CLOSE": "장마감"}.get(d.get("status"), d.get("status", ""))
     body = hero(f'{d["name"]} ({d["code"]})', f'{d.get("market", "")} · {kind_name(d.get("prompt"))} · {d.get("asOf")} 기준 · {status}',
                 f"{f0(price)}원", (chg, f"{signed(chg, 0, '원')} ({signed(pct, 2)})"), d.get("stance"), d.get("summary"))
-    body += tiles([("시가총액", inf.get("시총", "-"), "", None), ("PER", inf.get("PER", "-"), inf.get("추정PER", "") and f"추정 {inf.get('추정PER')}", None),
+    body += T("sum", "요약") + tiles([("시가총액", inf.get("시총", "-"), "", None), ("PER", inf.get("PER", "-"), inf.get("추정PER", "") and f"추정 {inf.get('추정PER')}", None),
                    ("PBR", inf.get("PBR", "-"), "", None), ("외국인 소진율", inf.get("외인소진율", "-"), "", None),
                    ("RSI(14일)", f0(ind.get("RSI14"), 1), "70↑ 과열 · 30↓ 침체", None),
                    ("거래량 / 20일 평균", f'{f0(ind.get("직전 거래일 거래량 / 20일 평균"), 2)}배', "직전 거래일", None),
                    ("60거래일 수익", signed(ind.get("60거래일 수익률%"), 1), "", ind.get("60거래일 수익률%")),
                    ("120거래일 수익", signed(ind.get("120거래일 수익률%"), 1), "", ind.get("120거래일 수익률%"))])
+    body += sw(d.get("strengths"), d.get("weaknesses"))
     body += panel("52주 범위", range_bar(num(inf.get("52주 최저")), num(inf.get("52주 최고")), price,
                                        f'최저 {inf.get("52주 최저", "")}', f'최고 {inf.get("52주 최고", "")}'), "수정주가 기준")
-    body += sw(d.get("strengths"), d.get("weaknesses"))
-    body += panel("주가 1년", line_chart([(f"{b[0][2:4]}.{b[0][4:6]}", b[1]) for b in bars[-250:]], ma60[-250:], "60일 평균",
+    body += T("px", "주가·수급") + panel("주가 1년", line_chart([(f"{b[0][2:4]}.{b[0][4:6]}", b[1]) for b in bars[-250:]], ma60[-250:], "60일 평균",
                                        fmt=lambda v: f"{v:,.0f}"), "일봉 종가 · 회색 점선 = 60일 평균")
-    body += panel("연간 실적 (억원)", '<div class="duo">' + bar_chart(fin_bars(an, "매출액"), fmt=lambda v: f"{v:,.0f}") .replace('<div class="chart">', '<div class="chart"><div class="ct">매출액</div>', 1)
-                  + bar_chart(fin_bars(an, "영업이익"), fmt=lambda v: f"{v:,.0f}").replace('<div class="chart">', '<div class="chart"><div class="ct">영업이익</div>', 1) + "</div>",
-                  "흐린 막대 = 증권사 추정치")
-    body += panel("분기 영업이익률 (%)", bar_chart(fin_bars(qu, "영업이익률"), fmt=lambda v: f"{v:,.1f}", unit="%"), "흑자 ▲빨강 · 적자 ▼파랑")
     body += panel("투자자별 순매수 (최근 10거래일 합계, 주)", hbars(flows, fmt=lambda v: f"{v:+,.0f}주", lw=70),
                   f'{tr[-1][0] if tr else ""}~{tr[0][0] if tr else ""}')
+    body += T("fin", "실적") + panel("연간 실적 (억원)", '<div class="duo">' + bar_chart(fin_bars(an, "매출액"), fmt=lambda v: f"{v:,.0f}") .replace('<div class="chart">', '<div class="chart"><div class="ct">매출액</div>', 1)
+                  + bar_chart(fin_bars(an, "영업이익"), fmt=lambda v: f"{v:,.0f}").replace('<div class="chart">', '<div class="chart"><div class="ct">영업이익</div>', 1) + "</div>",
+                  "흐린 막대 = 증권사 추정치")
+    body += panel("분기 매출 (억원)", bar_chart(fin_bars(qu, "매출액"), fmt=lambda v: f"{v:,.0f}"), "흐린 막대 = 추정치")
+    body += panel("분기 영업이익률 (%)", bar_chart(fin_bars(qu, "영업이익률"), fmt=lambda v: f"{v:,.1f}", unit="%"), "흑자 ▲빨강 · 적자 ▼파랑")
+    body += fin_table_html(an, "연간 재무 전체") + fin_table_html(qu, "분기 재무 전체")
     news = d.get("news") or []
     if news:
-        body += panel("최근 뉴스", '<div class="news">' + "".join(
+        body += T("news", f"뉴스 {len(news)}") + panel("최근 뉴스", '<div class="news">' + "".join(
             f'<a class="row" href="{E(u)}" rel="noopener"><span>{E(t)}</span><span class="tag">{E(o)} · {n[4:6]}.{n[6:8]}</span></a>'
-            for n, o, t, u in news[:8]) + "</div>", f"{len(news)}건 중 8건")
-    return body + full_report(text) + unsourced_note(d)
+            for n, o, t, u in news) + "</div>", f"{len(news)}건")
+        disc = d.get("disc") or []
+        if disc:
+            body += panel("최근 공시", "".join(f'<div class="row"><span>{E(t)}</span><span class="tag">{E(x[5:])}</span></div>' for x, t in disc), f"{len(disc)}건")
+    return tabify(body + T("full", "전체 리포트") + full_report(text, tab=True) + unsourced_note(d))
 
 
 def view_sector(d, text):
@@ -371,21 +402,21 @@ def view_sector(d, text):
     prof = sum(1 for x in o if x > 0)
     chg = num(d.get("sectorChg"))
     body = hero(f'섹터: {d["name"]}', f'{len(ms)}종목 · {d.get("asOf")} 기준', None, None, d.get("stance"), d.get("summary"))
-    body += tiles([("오늘 섹터 등락", signed(chg, 2), "", chg), ("흑자 기업", f"{prof}/{len(o)}", f"{prof / len(o) * 100:.0f}%" if o else "", None),
+    body += T("sum", "요약") + tiles([("오늘 섹터 등락", signed(chg, 2), "", chg), ("흑자 기업", f"{prof}/{len(o)}", f"{prof / len(o) * 100:.0f}%" if o else "", None),
                    ("매출 성장 중앙값", signed(med(g), 1), "최근 연도", med(g)), ("영업이익률 중앙값", f0(med(o), 1) + "%", "", None),
                    ("PER 중앙값", f0(med(pe), 1), "흑자 기업만", None), ("60일 수익 중앙값", signed(med(r60), 1), "", med(r60))])
     body += sw(d.get("strengths"), d.get("weaknesses"), "섹터 강점", "섹터 약점·위험")
     top = {m["code"] for m in ms[:8]}
-    body += panel("성장 vs 수익성 — 원 크기 = 시가총액",
+    body += T("map", "종목 지도") + panel("성장 vs 수익성 — 원 크기 = 시가총액",
                   scatter([(m.get("growth"), m.get("opm"), m.get("cap"), m["name"], m["code"] in top) for m in ms], "매출 성장 %", "영업이익률 %"),
                   "오른쪽 위 = 크면서 돈도 버는 회사 · 이름은 시총 상위 8개")
     body += panel("60일 수익률 (시총 상위 15)", hbars([(m["name"], m.get("ret60")) for m in ms[:15]], lw=130))
     rows = "".join(f'<tr><td>{E(m["name"])}</td><td class="n">{f0(m.get("cap"))}</td><td class="n {dcls(m.get("growth"))}">{signed(m.get("growth"), 1)}</td>'
                    f'<td class="n">{f0(m.get("opm"), 1)}</td><td class="n">{f0(m.get("per"), 1)}</td><td class="n {dcls(m.get("ret60"))}">{signed(m.get("ret60"), 1)}</td></tr>'
                    for m in ms)
-    body += panel("소속 종목", '<div class="tw"><table><thead><tr><th>종목</th><th class="n">시총(억)</th><th class="n">매출 성장</th>'
+    body += T("list", f"소속 종목 {len(ms)}") + panel("소속 종목", '<div class="tw"><table><thead><tr><th>종목</th><th class="n">시총(억)</th><th class="n">매출 성장</th>'
                   f'<th class="n">영업이익률%</th><th class="n">PER</th><th class="n">60일</th></tr></thead><tbody>{rows}</tbody></table></div>', "시총 순")
-    return body + full_report(text) + unsourced_note(d)
+    return tabify(body + T("full", "전체 리포트") + full_report(text, tab=True) + unsourced_note(d))
 
 
 def view_btc(d, text):
@@ -394,7 +425,7 @@ def view_btc(d, text):
     body = hero("비트코인 (BTC)", f'{d.get("asOf")} 기준 · CoinMetrics·바이낸스', f'${f0(oc.get("가격 USD"))}',
                 (p30, f"30일 {signed(p30, 1)}"), d.get("stance"), d.get("summary"))
     flow = oc.get("거래소 순유입 30일 USD(+ 유입 우세, CoinMetrics 추정치·최근 값은 잠정)")
-    body += tiles([("역대 고점 대비", signed(oc.get("역대 고점 대비%"), 1), f'고점 ${f0(oc.get("역대 고점 USD"))}', oc.get("역대 고점 대비%")),
+    body += T("sum", "요약") + tiles([("역대 고점 대비", signed(oc.get("역대 고점 대비%"), 1), f'고점 ${f0(oc.get("역대 고점 USD"))}', oc.get("역대 고점 대비%")),
                    ("가격 / 200일선", f0(oc.get("가격/200일선"), 2), "1 아래 = 장기 평균 아래", None),
                    ("MVRV", f0(oc.get("MVRV"), 2), "1 아래 = 평균 매입가보다 쌈", None),
                    ("Puell Multiple", f0(oc.get("Puell Multiple(일 발행액/365일 평균)"), 2), "채굴 수익 / 1년 평균", None),
@@ -402,14 +433,15 @@ def view_btc(d, text):
                    ("미결제약정 30일", signed(dv.get("미결제약정 30일 변화%"), 1), "바이낸스", dv.get("미결제약정 30일 변화%")),
                    ("거래소 순유입 30일", ("-" if flow is None else short(flow) + "$"), "− = 거래소에서 빠져나감(잠정)", None),
                    ("활성 주소 vs 1년 전", signed(oc.get("활성 주소 30일 평균 vs 1년 전 30일%"), 1), "30일 평균", None)])
+    body += sw(d.get("strengths"), d.get("weaknesses"), "강세 요인", "약세 요인·위험")
     zr, pr = d.get("mvrvZRange"), d.get("puellRange")
+    body += T("chain", "온체인")
     if zr:
         body += panel("MVRV Z-Score — 2015년 이후 범위 안 위치", range_bar(zr[0], zr[1], zr[2], f"최저 {zr[0]}", f"최고 {zr[1]}",
                                                                       fmt=lambda v: f"{v:.2f}"), "왼쪽 = 역사적 저평가 구간")
     if pr:
         body += panel("Puell Multiple — 역대 범위 안 위치", range_bar(pr[0], pr[1], pr[2], f"최저 {pr[0]}", f"최고 {pr[1]}",
                                                                  fmt=lambda v: f"{v:.2f}"), "왼쪽 = 채굴자 수익 바닥권")
-    body += sw(d.get("strengths"), d.get("weaknesses"), "강세 요인", "약세 요인·위험")
     pz = d.get("price") or []
     body += panel("가격 2년 (USD)", line_chart([(x[0][2:7], x[1]) for x in pz], [x[2] for x in pz], "200일선",
                                              fmt=lambda v: f"{v / 1000:,.0f}k"), "회색 점선 = 200일 이동평균")
@@ -425,10 +457,10 @@ def view_btc(d, text):
     tbl = "".join(f'<tr><td>{s["years"]}년</td><td>{E(s["name"])}</td><td class="n {dcls(s["ret"])}">{signed(s["ret"], 1)}</td>'
                   f'<td class="n">{s["mdd"]:.1f}%</td><td class="n">{f0(s["sharpe"], 2) if s["sharpe"] is not None else "-"}</td>'
                   f'<td class="n">{f0(s["sortino"], 2) if s["sortino"] is not None else "-"}</td></tr>' for s in st)
-    body += panel("전략 비교 (코드 계산 · 수수료·세금 제외)", f'<div class="trio">{duo}</div><div class="tw"><table><thead><tr><th>기간</th><th>전략</th>'
+    body += T("bt", "전략 비교") + panel("전략 비교 (코드 계산 · 수수료·세금 제외)", f'<div class="trio">{duo}</div><div class="tw"><table><thead><tr><th>기간</th><th>전략</th>'
                   f'<th class="n">수익</th><th class="n">MDD</th><th class="n">Sharpe</th><th class="n">Sortino</th></tr></thead><tbody>{tbl}</tbody></table></div>',
                   "적립식(DCA·VA)은 투입금 대비 수익")
-    return body + full_report(text) + unsourced_note(d)
+    return tabify(body + T("full", "전체 리포트") + full_report(text, tab=True) + unsourced_note(d))
 
 
 def unsourced_note(d):
@@ -584,7 +616,7 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .mdl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.mn{font-size:12px;font-weight:700;color:var(--text-2)}.mdl .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
 .kill{font-size:12px;color:var(--text-2)}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
-.tabs button{flex:1;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
 .tn{display:block;font-size:11px;font-weight:400;color:var(--text-2)}.tph{margin:0 0 2px}
 .bdg{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.card .bdg .pill{margin:0}
