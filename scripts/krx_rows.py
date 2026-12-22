@@ -32,25 +32,33 @@ FIELDS = {"ISU_NM": "itmsNm", "TDD_CLSPRC": "clpr", "CMPPREVDD_PRC": "vs", "FLUC
           "LIST_SHRS": "lstgStCnt", "NAV": "nav", "IDX_IND_NM": "bssIdxIdxNm", "OBJ_STKPRC_IDX": "bssIdxClpr",
           "SPOT_PRC": "sptPrc", "ACC_OPNINT_QTY": "opnint"}
 PAGE = 5000
+_reached = False      # 이 실행에서 한 번이라도 답을 받았는가
 
 
-def _call(func, params, tries=4):
+def _call(func, params, tries=6):
+    """GitHub 서버에서는 요청의 약 30%가 시간 초과되고, 12대 중 3대는 끝까지 안 된다(2026-12-22 실측).
+    그래서 짧게 여러 번 묻고, 한 번도 답을 못 받은 채 다 쓰면 작업을 끝낸다 — notify-failure.yml 이 다른 서버에서 다시 돌린다."""
+    global _reached
     key = urllib.parse.unquote(os.environ.get("DATA_GO_KR_API_KEY", "").strip())
     if not key:
         raise RuntimeError("DATA_GO_KR_API_KEY 가 없다")
     url = BASE + func + "?" + urllib.parse.urlencode({"serviceKey": key, "resultType": "json", **params})
     for k in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=40) as r:
+            with urllib.request.urlopen(url, timeout=20) as r:
                 res = json.loads(r.read().decode("utf-8"))["response"]
             if res["header"]["resultCode"] != "00":
                 raise ValueError("resultCode %s %s" % (res["header"]["resultCode"], res["header"].get("resultMsg")))
+            _reached = True
             return res["body"]
         except Exception as e:            # noqa: BLE001
             code = getattr(e, "code", None)
             if k == tries - 1 or code in (400, 401, 403):
-                raise RuntimeError("공공데이터 %s 실패: %s %s" % (func.split("/")[-1], type(e).__name__, code or e)) from None
-            time.sleep(3 * (k + 1))
+                msg = "공공데이터 %s 실패: %s %s" % (func.split("/")[-1], type(e).__name__, code or e)
+                if not _reached:
+                    raise SystemExit(msg) from None      # except Exception 에 묻혀 '성공'으로 끝나지 않게
+                raise RuntimeError(msg) from None
+            time.sleep(2 * (k + 1))
 
 
 def _num(v):
