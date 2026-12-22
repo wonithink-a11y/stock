@@ -32,8 +32,18 @@ def http_get(url, timeout=20):
 
 def fred(series):
     """FRED CSV -> [(YYYY-MM-DD, float), ...] (결측 '.' 제외)."""
-    txt = http_get(
-        "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + series)
+    url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + series
+    # 2026-12-22 새벽 실측: FRED 가 15분 넘게 간헐적으로 403 을 냈다(같은 실행에서 일부 계열만 실패).
+    # 끝까지 실패하면 예외를 그대로 올린다 — 빈 값으로 넘기지 않는다.
+    for wait in (5, 15, 30, None):
+        try:
+            txt = http_get(url)
+            break
+        except Exception as e:            # noqa: BLE001
+            if wait is None:
+                raise
+            print("FRED %s 재시도(%d초 뒤): %s" % (series, wait, e), flush=True)
+            time.sleep(wait)
     out = []
     for line in txt.splitlines()[1:]:
         p = line.split(",")
