@@ -1,6 +1,6 @@
 """ETF 일별 OHLC·NAV·기초지수 원본 수집 — ETF 횡단면 실험용(2026-09-22 사용자 수집 승인).
 
-소스: KRX Open API `etp/etf_bydd_trd`(기존 scripts/build-etf-price-history.py 와 같은 키·호출). 그 스크립트는 종가만
+소스: KRX Open API `etp/etf_bydd_trd`(KRX_OPENAPI_KEY). 그 스크립트는 종가만
 남기지만, 이 실험(종가→익일 시가 신호)은 **시가**가 필요하고 국내/해외 기초자산 분류에 **기초지수명(IDX_IND_NM)** 이
 필요해 응답 필드를 **전부** 그대로 저장한다.
 
@@ -17,11 +17,11 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import sys
 import time
+import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -30,9 +30,13 @@ OUT = REPO / "research" / "strategy-lab" / "data" / "etf-ohlc"
 CAL = REPO / "data" / "backfill" / "calendar.json"
 KST = timezone(timedelta(hours=9))
 
-_spec = importlib.util.spec_from_file_location("etfhist", REPO / "scripts" / "build-etf-price-history.py")
-_etf = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_etf)                          # krx_get 재사용(같은 키·같은 호출)
+
+def krx_get(key, path, bas_dd):
+    """KRX Open API — 2027-01-29 종료. 2020 이후 구간은 scripts/krx_rows.py(공공데이터포털)로도 받을 수 있다."""
+    req = urllib.request.Request("https://data-dbg.krx.co.kr/svc/apis/" + path + "?basDd=" + bas_dd,
+                                 headers={"AUTH_KEY": key, "User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
 
 
 def load_key() -> str:
@@ -87,7 +91,7 @@ def main() -> int:
     fails = 0
     for i, d in enumerate(todo, 1):
         try:
-            rows = _etf.krx_get(key, "etp/etf_bydd_trd", d.replace("-", ""))
+            rows = krx_get(key, "etp/etf_bydd_trd", d.replace("-", ""))
         except Exception as e:                          # noqa: BLE001
             fails += 1
             print(f"{d} 실패 {type(e).__name__}: {e}"[:160], flush=True)
