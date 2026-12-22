@@ -169,6 +169,8 @@ def main():
     total_days = sum(len(v) for v in year_cache.values())
     print(f"\n완료: 새로 받음 {done}일 · 이미 있어 건너뜀 {skipped}일 · 빈 응답 {empty}일 · 실패 {fail}일")
     print(f"연도별 파일: {sorted(year_cache.keys())}, 저장된 날짜 총 {total_days}일 (이번 실행 기준 캐시 반영분)")
+    if fail and not done:
+        sys.exit("새 자료를 하나도 못 받았다")
 
 
 if __name__ == "__main__":

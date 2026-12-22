@@ -57,6 +57,13 @@ on:
       - backfill-universe-a1a
       - backfill-universe-a1b
       - backfill-price-a2b
+      # 2026-12-22 — 공공데이터포털을 쓰는 작업. 실패하면 아래 rerun 이 먼저 다시 돌리고, 세 번째도 실패해야 알린다
+      - market-movers
+      - market-breadth
+      - rank-h5
+      - Build events calendar (D-day)
+      - Build ETF price history + returns (KRX Open API)
+      - Build ETN price history (KRX Open API backfill)
     types: [completed]
   workflow_dispatch:   # 채널 연결 확인용. 테스트 메시지 한 통을 보낸다
 
@@ -65,10 +72,27 @@ permissions:
   contents: read
 
 jobs:
-  notify:
+  # 공공데이터포털은 GitHub 서버에 따라 연결이 아예 안 된다(12대 중 3대, 2026-12-22 실측).
+  # 다시 돌리면 다른 서버를 받으므로 두 번까지 자동으로 다시 돌린다.
+  rerun:
     if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3 &&
+      contains(fromJSON('["market-movers", "market-breadth", "rank-h5", "Build events calendar (D-day)", "Update macro.json", "Build ETF price history + returns (KRX Open API)", "Build ETN price history (KRX Open API backfill)"]'), github.event.workflow_run.name)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh run rerun ${{ github.event.workflow_run.id }} --failed --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  notify:
+    needs: rerun
+    if: >-
+      always() && needs.rerun.result != 'success' && (
       github.event_name == 'workflow_dispatch' ||
-      contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion)
+      contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     steps:
       # 페이퍼 엔진은 10분마다 돈다. 한 번 깨지면 하루 144통이 오고, 그러면

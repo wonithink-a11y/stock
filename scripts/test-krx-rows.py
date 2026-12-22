@@ -42,4 +42,26 @@ fake([[S, S]], 3)
 assert fails("20261221"), "중간에 끊기면 부분 자료를 돌려주지 않는다"
 fake([[S]], 1)
 assert fails("20261222"), "다른 날의 답은 거부한다(교훈 81)"
+
+# 연결이 전혀 안 되면 except Exception 으로 못 삼키는 종료, 한 번이라도 됐으면 일반 예외. 키는 메시지에 없다
+import importlib  # noqa: E402
+import os  # noqa: E402
+
+k = importlib.reload(k)
+os.environ["DATA_GO_KR_API_KEY"] = "SECRETKEY"
+k.time.sleep = lambda s: None
+
+
+def down(url, timeout):
+    raise k.urllib.error.URLError("timed out")
+
+
+k.urllib.request.urlopen = down
+for reached, want in ((False, SystemExit), (True, RuntimeError)):
+    k._reached = reached
+    try:
+        k.krx_rows("sto/stk_bydd_trd", "20261221")
+        raise AssertionError("실패해야 한다")
+    except (SystemExit, RuntimeError) as e:
+        assert type(e) is want and "SECRETKEY" not in str(e), repr(e)
 print("krx_rows OK")
