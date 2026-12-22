@@ -29,7 +29,7 @@ jobs:
         run: pip install --quiet yfinance
       - name: Build events
         env:
-          KRX_OPENAPI_KEY: ${{ secrets.KRX_OPENAPI_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
         run: python scripts/build-events.py
       - name: Commit
         run: |

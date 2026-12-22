@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""build-etf-price-history.py — ETF 전종목 일별 가격 이력 백필 (KRX 공식 Open API)
+"""build-etf-price-history.py — ETF 전종목 일별 가격 이력 백필 (공공데이터포털, scripts/krx_rows.py)
 
 scripts/build-etn-price-history.py와 완전히 같은 패턴(같은 API·같은 이어받기
 방식), 대상만 ETN(`etp/etn_bydd_trd`) 대신 ETF(`etp/etf_bydd_trd`)다 - 이미
@@ -21,27 +21,28 @@ import gzip
 import io
 import json
 import os
-import ssl
 import sys
 import time
-import urllib.request
-from datetime import datetime, timezone
 from pathlib import Path
+
+from krx_rows import krx_rows
 
 REPO = Path(__file__).resolve().parent.parent
 CALENDAR_PATH = REPO / "data" / "backfill" / "calendar.json"
 OUT_DIR = REPO / "data" / "etf-etn" / "history-etf"
-UA = "Mozilla/5.0 (etf-history-fetch; +https://github.com)"
-CTX = ssl.create_default_context()
 DEFAULT_FROM_DATE = "20250701"  # 1년 수익률 계산에 필요한 폭 + 여유 버퍼
 
 
-def krx_get(key, path, bas_dd):
-    req = urllib.request.Request(
-        "https://data-dbg.krx.co.kr/svc/apis/" + path + "?basDd=" + bas_dd,
-        headers={"AUTH_KEY": key, "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20, context=CTX) as r:
-        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
+def idx_change(cur, prev, settled):
+    """기초지수 등락률(%). 새 소스에는 이 항목이 없어 전일 종가로 계산한다(KRX 값과 3일 3,543건 전부 일치).
+    가장 최근 날은 해외 지수가 아직 전날 값이라 0% 로 보인다(2026-12-21 460건) — 확정 전에 값이 그대로면 모르는 것으로 둔다."""
+    try:
+        c, p = float(cur), float(prev)
+    except (TypeError, ValueError):
+        return None
+    if not p or (not settled and c == p):
+        return None
+    return "%.2f" % ((c / p - 1) * 100)
 
 
 def row_to_record(date_iso, r):
@@ -62,6 +63,7 @@ def row_to_record(date_iso, r):
     }
 
 
+REFETCH_DAYS = 4    # 최근 이만큼의 거래일은 다시 받는다 — 해외 지수 종가가 하루 늦게 확정된다
 SCHEMA_KEY = "idx"  # 이 키가 없는 날짜 = 필드 확장 전 레코드 - 재수집 대상
 
 
@@ -103,17 +105,22 @@ def main():
         assert SCHEMA_KEY in rec and rec["nav"] is None, "필드 확장 - 응답에 없으면 None"
         rec_empty = row_to_record("2026-01-01", {"ISU_CD": "069500", "ISU_NM": "x", "TDD_CLSPRC": ""})
         assert rec_empty["close"] is None, rec_empty  # 휴장일 빈 문자열은 None으로 정직하게
+        assert idx_change("101", "100", False) == "1.00" and idx_change("100", "100", True) == "0.00"
+        assert idx_change("100", "100", False) is None and idx_change("", "100", True) is None, "모르면 None"
         print("selftest OK")
         return
 
-    key = os.environ.get("KRX_OPENAPI_KEY", "")
-    if not key:
-        print("KRX_OPENAPI_KEY not set", file=sys.stderr)
+    if not os.environ.get("DATA_GO_KR_API_KEY"):
+        print("DATA_GO_KR_API_KEY not set", file=sys.stderr)
         sys.exit(1)
 
     calendar = json.loads(CALENDAR_PATH.read_text(encoding="utf-8"))
     trading_days = [d for d in calendar["tradingDays"] if d.replace("-", "") >= args.from_date]
 
+    recent = set(trading_days[-REFETCH_DAYS:])
+    unsettled = set(trading_days[-2:])
+    prev_day = dict(zip(trading_days[1:], trading_days))
+    idx_close = {}   # 날짜 -> {종목: 기초지수 종가}
     year_cache = {}  # year(str) -> {date: [rec,...]}
     deadline = time.time() + args.budget_minutes * 60
     done, skipped, empty, fail = 0, 0, 0, 0
@@ -126,13 +133,19 @@ def main():
         if year not in year_cache:
             year_cache[year] = load_year(year)
         have = year_cache[year].get(date_iso)
-        if have is not None and (not have or SCHEMA_KEY in have[0]):  # 빈 날(휴장 확인) 또는 새 필드까지 있는 날
+        if have is not None and date_iso not in recent and (not have or SCHEMA_KEY in have[0]):  # 빈 날(휴장 확인) 또는 새 필드까지 있는 날
             skipped += 1
             continue
 
         bas_dd = date_iso.replace("-", "")
         try:
-            rows = krx_get(key, "etp/etf_bydd_trd", bas_dd)
+            rows = krx_rows("etp/etf_bydd_trd", bas_dd)
+            idx_close[date_iso] = {r["ISU_CD"]: r.get("OBJ_STKPRC_IDX") for r in rows}
+            pv = prev_day.get(date_iso)
+            if rows and pv and pv not in idx_close:
+                idx_close[pv] = {r["ISU_CD"]: r.get("OBJ_STKPRC_IDX") for r in krx_rows("etp/etf_bydd_trd", pv.replace("-", ""))}
+            for r in rows:
+                r["FLUC_RT_IDX"] = idx_change(r.get("OBJ_STKPRC_IDX"), idx_close.get(pv, {}).get(r["ISU_CD"]), date_iso not in unsettled)
         except Exception as e:  # noqa: BLE001
             print(f"  [실패] {date_iso}: {type(e).__name__}: {e}")
             fail += 1
@@ -141,7 +154,7 @@ def main():
 
         if not rows:
             empty += 1
-            year_cache[year][date_iso] = []  # 빈 응답도 "확인했다"로 기록(재조회 방지)
+            year_cache[year].setdefault(date_iso, [])  # 빈 응답도 "확인했다"로 기록(재조회 방지)
         else:
             recs = [row_to_record(date_iso, r) for r in rows]
             year_cache[year][date_iso] = recs

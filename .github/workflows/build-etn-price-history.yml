@@ -2,7 +2,7 @@ name: Build ETN price history (KRX Open API backfill)
 
 # ETN 375종목 일별 가격 이력 백필. pykrx엔 애초에 ETN 가격조회 함수가 없어서
 # (2026-09-01 확인, GitHub 최신까지) 이 프로젝트가 이미 쓰는 KRX 공식 Open API
-# (KRX_OPENAPI_KEY, fetch_krx_etf.py와 같은 키)로 대신한다. 날짜당 1콜로 그날
+# (DATA_GO_KR_API_KEY, fetch_krx_etf.py와 같은 키)로 대신한다. 날짜당 1콜로 그날
 # ETN 전종목이 나온다 - 이어받기 가능(scripts/build-etn-price-history.py).
 #
 # 2019-01-01~2026-08-31 전체 백필은 완료됨(2026-09-01, 수동 트리거 3회).
@@ -48,7 +48,7 @@ jobs:
 
       - name: Build ETN price history
         env:
-          KRX_OPENAPI_KEY: ${{ secrets.KRX_OPENAPI_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
         # schedule 트리거는 inputs가 비어있다 - 매일 증분(새 거래일 하루)이니
         # 5분이면 충분, from_date는 전체 이력 시작점 그대로(이미 있는 날짜는
         # 스크립트가 알아서 건너뛴다).

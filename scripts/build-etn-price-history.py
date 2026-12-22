@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""build-etn-price-history.py — ETN 전종목 일별 가격 이력 백필 (KRX 공식 Open API)
+"""build-etn-price-history.py — ETN 전종목 일별 가격 이력 백필 (공공데이터포털, scripts/krx_rows.py)
 
 배경: pykrx엔 ETN 가격조회 함수가 애초에 없다(GitHub 최신까지 확인, 2026-09-01) -
 과거에 있다가 없어진 게 아니라 원래 없었다. 대신 이 프로젝트가 이미 쓰고 있는
-KRX 공식 Open API(KRX_OPENAPI_KEY, fetch_krx_etf.py가 이미 etp/etn_bydd_trd로
+공식 시세 API(옛 KRX Open API, 2026-12 부터 scripts/krx_rows.py. fetch_krx_etf.py가 이미 etp/etn_bydd_trd로
 당일 스냅샷을 받고 있다)로 과거 날짜도 그대로 조회된다는 걸 실측 확인했다
 (2021-06-01까지 정상 데이터 확인, 그 이전은 미확인). 날짜 하나당 1콜로 그날의
 ETN 전종목(현재 373개)이 한 번에 나온다 - 종목별로 나눠 부를 필요가 없다.
@@ -28,27 +28,16 @@ import gzip
 import io
 import json
 import os
-import ssl
 import sys
 import time
-import urllib.request
-from datetime import datetime, timezone
 from pathlib import Path
+
+from krx_rows import krx_rows
 
 REPO = Path(__file__).resolve().parent.parent
 CALENDAR_PATH = REPO / "data" / "backfill" / "calendar.json"
 OUT_DIR = REPO / "data" / "etf-etn" / "history"
-UA = "Mozilla/5.0 (etn-history-fetch; +https://github.com)"
-CTX = ssl.create_default_context()
 DEFAULT_FROM_DATE = "20190101"  # 그 이전은 ETN 종목수가 극소수라 우선순위 낮음
-
-
-def krx_get(key, path, bas_dd):
-    req = urllib.request.Request(
-        "https://data-dbg.krx.co.kr/svc/apis/" + path + "?basDd=" + bas_dd,
-        headers={"AUTH_KEY": key, "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20, context=CTX) as r:
-        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
 
 
 def row_to_record(date_iso, r):
@@ -104,9 +93,8 @@ def main():
         print("selftest OK")
         return
 
-    key = os.environ.get("KRX_OPENAPI_KEY", "")
-    if not key:
-        print("KRX_OPENAPI_KEY not set", file=sys.stderr)
+    if not os.environ.get("DATA_GO_KR_API_KEY"):
+        print("DATA_GO_KR_API_KEY not set", file=sys.stderr)
         sys.exit(1)
 
     calendar = json.loads(CALENDAR_PATH.read_text(encoding="utf-8"))
@@ -129,7 +117,7 @@ def main():
 
         bas_dd = date_iso.replace("-", "")
         try:
-            rows = krx_get(key, "etp/etn_bydd_trd", bas_dd)
+            rows = krx_rows("etp/etn_bydd_trd", bas_dd)
         except Exception as e:  # noqa: BLE001
             print(f"  [실패] {date_iso}: {type(e).__name__}: {e}")
             fail += 1

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """시장 전체 일별 급등 군집 -> docs/data/market-movers.json
 
-KRX 공식 Open API(stk_bydd_trd·ksq_bydd_trd, KRX_OPENAPI_KEY)로 코스피·코스닥 전 종목의 마지막 영업일 종가를 받아
+공공데이터포털(scripts/krx_rows.py, 옛 KRX Open API stk_bydd_trd·ksq_bydd_trd, DATA_GO_KR_API_KEY)로 코스피·코스닥 전 종목의 마지막 영업일 종가를 받아
 업종 그룹(config/sectorGroups.json 롤업 = 섹터강도 탭과 같은 분류)별로 '전일 대비 +5% 이상' 종목 수를 센다.
 관심종목 352개만 보던 급등 군집 카드를 시장 전체로 넓히는 데이터다. 표시 전용 - 점수·추천과 무관.
 
@@ -23,10 +23,11 @@ import argparse
 import importlib.util
 import json
 import os
-import ssl
 import sys
-import urllib.request
 from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from krx_rows import krx_rows  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "data", "market-movers.json")
@@ -62,13 +63,10 @@ def is_spac(name):
     return "스팩" in name or "기업인수목적" in name
 
 
-def fetch_day(key, ymd):
+def fetch_day(ymd):
     rows = []
-    ctx = ssl.create_default_context()
     for mk, path in ENDPOINTS.items():
-        req = urllib.request.Request(f"https://data-dbg.krx.co.kr/svc/apis/sto/{path}?basDd={ymd}",
-                                     headers={"AUTH_KEY": key, "User-Agent": "Mozilla/5.0"})
-        got = json.loads(urllib.request.urlopen(req, timeout=40, context=ctx).read().decode()).get("OutBlock_1") or []
+        got = krx_rows("sto/" + path, ymd)
         for r in got:
             r["_mk"] = mk
         rows += got
@@ -154,20 +152,20 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    key = os.environ.get("KRX_OPENAPI_KEY", "")
+    key = os.environ.get("DATA_GO_KR_API_KEY", "")
     if not key:
-        print("KRX_OPENAPI_KEY 가 없다"); return 1
+        print("DATA_GO_KR_API_KEY 가 없다"); return 1
     day, rows = None, []
     d0 = datetime.strptime(a.date, "%Y%m%d") if a.date else datetime.now(KST).replace(tzinfo=None)
-    for i in range(0 if a.date else 9):
+    for i in range(1 if a.date else 9):
         d = d0 - timedelta(days=i)
         if d.weekday() >= 5:
             continue
-        rows = fetch_day(key, f"{d:%Y%m%d}")
+        rows = fetch_day(f"{d:%Y%m%d}")
         if rows:
             day = f"{d:%Y%m%d}"; break
     if not rows:
-        print("KRX 에서 가져온 행이 없다"); return 1
+        print("가져온 행이 없다(휴장일이거나 아직 안 올라왔다)"); return 1
     bss = _sector_mod()
     sectors = bss.load_sector_by_ticker(bss.load_rollup())
     out = build(rows, sectors, day)
