@@ -112,7 +112,7 @@ def collect():
     warn = read(pools[-1], {}).get("warn", {}) if pools else {}
     fin = {i: f for i, f in fin.items() if i in ids}
     out = {"updatedAt": dt.datetime.now(KST).isoformat(timespec="seconds"), "asOf": sec.get("asOf"), "usAsOf": max(us_as_of, default=None),
-           "note": cfg["note"], "benchmark": sec["benchmark"], "failed": failed, "fin": fin,
+           "note": cfg["note"], "findings": cfg.get("findings", []), "benchmark": sec["benchmark"], "failed": failed, "fin": fin,
            "maps": assemble(cfg, ret, fin, warn, sec["benchmark"])}
     if len([f for f in failed if f["what"] == "price"]) > len(ids) / 3:
         raise SystemExit(f"가격 실패가 너무 많다({len(failed)}) — 직전 산출물을 덮지 않는다")
