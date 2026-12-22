@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-"""코스피200 옵션 일별 전 기간 수집기 (KRX Open API drv/opt_bydd_trd) — 옵션 감마 연구 전용.
+"""코스피200 옵션 일별 전 기간 수집기 (공공데이터포털, scripts/krx_rows.py) — 옵션 감마 연구 전용.
 
 사전등록: findings/kospi200-option-gamma-preregistration-2026-09.md. .cache/ 아래(gitignore), production 무변경.
 - 남기는 상품: 코스피200 옵션 · 코스피200 위클리(월/목) 옵션 · 미니코스피200 옵션. 야간행은 버린다(주간 종가 기준).
-- 선물 수집기(collect_kospi200_daily_krx.py)와 같은 이어받기·휴장일 확정 규칙. 키·SSL 설정은 그 모듈 것을 쓴다.
-- ★ 같은 키를 RV20 09:05 선물 수집이 쓴다 — 전량 수집은 장 시작 전에 끝나게 밤에 돌린다.
+- 선물 수집기(collect_kospi200_daily_krx.py)와 같은 이어받기·휴장일 확정 규칙.
 
   python research/strategy-lab/collect_kospi200_options_krx.py [--start 2010-01-04] [--end 2026-09-28] [--max-calls N]
 """
@@ -12,11 +11,10 @@ import argparse
 import datetime as dt
 import json
 import time
-import urllib.request
 
 import pandas as pd
 
-from collect_kospi200_daily_krx import _CTX, ENV, EMPTY_SETTLE_DAYS, REPO, business_days
+from collect_kospi200_daily_krx import EMPTY_SETTLE_DAYS, REPO, business_days, krx_rows
 
 OUT_DIR = REPO / "research" / "strategy-lab" / ".cache" / "kospi200_options"
 STATE = OUT_DIR / "_state.json"
@@ -25,11 +23,7 @@ KEEP = ["BAS_DD", "PROD_NM", "RGHT_TP_NM", "ISU_CD", "ISU_NM", "TDD_CLSPRC", "IM
 
 
 def krx_options(date8):
-    req = urllib.request.Request(
-        "https://data-dbg.krx.co.kr/svc/apis/drv/opt_bydd_trd?basDd=" + date8,
-        headers={"AUTH_KEY": ENV["KRX_OPENAPI_KEY"], "User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=60, context=_CTX) as r:
-        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
+    return krx_rows("drv/opt_bydd_trd", date8)
 
 
 def keep_rows(rows):

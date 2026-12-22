@@ -22,7 +22,7 @@ forward 관측 약 20개를 한 번에 돌리는 절차다. 전부 **기록 전�
 
 | 재료 | 명령 | 쓰는 곳 |
 |---|---|---|
-| KRX 일별 확장 | `python research/strategy-lab/collect_krx_daily_ext.py <이번 달>` | 마감 약세, 업종 모멘텀, 규모 장세 |
+| KRX 일별 확장 | `python research/strategy-lab/collect_krx_daily_ext.py`(빠진 날만 받는다) | 마감 약세, 업종 모멘텀, 규모 장세 |
 | ETF OHLC | `python research/strategy-lab/collect_etf_ohlc_krx.py` | ETF 그림자, FB, 업종 ETF |
 | DART 공시 제목 | `python research/strategy-lab/collect_dart_event_titles.py --update` (≈3.4k콜, 한도 2만) | 업종 촉매, 뉴스 1분 |
 | 수출 | `python research/strategy-lab/collect_kcs_exports.py` | 업종 모멘텀 |
