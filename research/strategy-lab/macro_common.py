@@ -70,7 +70,7 @@ def fred(series):
             txt = http_get(url)
             break
         except Exception as e:            # noqa: BLE001
-            if wait is None:
+            if wait is None or getattr(e, "code", None) == 404:   # 404 = 폐지된 계열, 다시 물어도 같다
                 raise
             print("FRED %s 재시도(%d초 뒤): %s" % (series, wait, e), flush=True)
             time.sleep(wait)

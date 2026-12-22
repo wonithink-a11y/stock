@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """fred() 재시도 회귀 — 일시적 403 은 넘기고, 계속 실패하면 예외를 올린다(네트워크 없음)."""
 import importlib.util
+import urllib.error
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -30,4 +31,17 @@ for path in ("scripts/fetch_macro.py", "research/strategy-lab/macro_common.py"):
         assert len(calls) == 4, path
     else:
         raise AssertionError(f"{path}: 계속 실패하면 예외여야 한다")
+    calls.clear()
+
+    def gone(url):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+
+    m.http_get = gone
+    try:
+        m.fred("WILL5000IND")
+    except urllib.error.HTTPError:
+        assert len(calls) == 1, f"{path}: 404 는 재시도하지 않는다"
+    else:
+        raise AssertionError(path)
 print("fred 재시도 회귀 통과")
