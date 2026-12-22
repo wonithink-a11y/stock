@@ -1,0 +1,61 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>산업지도</title><link rel="stylesheet" href="../design/tokens.css"><style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text-1);font:400 var(--fs-body,13px)/1.55 var(--font)}
+button{font:inherit;color:inherit}main{max-width:760px;margin:0 auto;padding:20px 14px 64px}a{color:var(--accent)}
+h1{font-size:22px;font-weight:700;margin:4px 0}h2{font-size:16px;font-weight:700;margin:20px 0 6px}p{margin:4px 0}
+.meta{font-size:12px;color:var(--text-2)}.num{font-variant-numeric:tabular-nums}.up{color:var(--up)}.down{color:var(--down)}
+.seg{display:flex;gap:6px;margin:12px 0}.seg button,.tabs button{border:1px solid var(--line);background:var(--surface-1);border-radius:8px;min-height:40px;padding:6px 14px;cursor:pointer;font-weight:600;color:var(--text-2)}
+[aria-pressed=true],[aria-selected=true]{background:var(--surface-3)!important;color:var(--text-1)!important;border-color:var(--accent)!important}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ov{border:1px solid var(--line);border-radius:8px;background:var(--surface-1);overflow:hidden}
+.or{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 10px;text-align:left;cursor:pointer}
+.or:last-child{border-bottom:0}.or:hover{background:var(--surface-2)}.or b{font-weight:600}
+.cells{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.c{border-radius:4px;padding:3px 2px;text-align:center;font-size:11px;line-height:1.35;background:var(--surface-2);overflow:hidden}.c span{display:flex!important;align-items:center;justify-content:center;min-height:30px;color:var(--text-2);overflow-wrap:anywhere;word-break:keep-all}
+.c.up{background:var(--up-wash)}.c.down{background:var(--down-wash)}.c b{font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.tabs button{padding:6px 12px}
+.ly{border:1px solid var(--line);border-radius:8px;background:var(--surface-1);padding:10px 12px}
+.lh{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700}.lh svg{width:20px;height:20px;flex:none;color:var(--text-2)}
+.lh .no{margin-left:auto;font-size:12px;font-weight:600}
+details{border-top:1px solid var(--line);margin-top:8px}summary{display:flex;gap:8px;justify-content:space-between;padding:8px 0 4px;cursor:pointer;list-style:none;min-height:44px}
+summary::-webkit-details-marker{display:none}summary .n{font-weight:600}summary .n::before{content:"▸ ";color:var(--text-3)}details[open]>summary .n::before{content:"▾ "}
+.v{text-align:right;white-space:nowrap;font-weight:700}.v .meta{display:block;font-weight:400}
+.ar{display:flex;gap:6px;justify-content:center;align-items:center;font-size:12px;color:var(--text-2);padding:6px 0}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}th{font-weight:600;color:var(--text-2)}
+.warn{display:inline-block;font-size:11px;font-weight:600;color:var(--crit);background:var(--crit-wash);border-radius:4px;padding:1px 5px}
+.find{border-left:3px solid var(--line-strong);padding:2px 0 2px 10px;margin:12px 0}
+</style></head><body><main>
+<p class="meta"><a href="./">← 리서치</a></p><h1>산업지도</h1>
+<p class="meta">맨 위가 돈을 쓰는 고객이고, 돈은 아래층으로 내려갑니다.</p>
+<div class="seg" role="group" aria-label="기간"><button data-p="1w">1주</button><button data-p="1m">1개월</button><button data-p="3m">3개월</button><button data-p="6m">6개월</button></div>
+<div id="app"><p class="meta">불러오는 중</p></div>
+</main><script>
+(function(){
+var RAW='https://raw.githubusercontent.com/wonithink-a11y/stock/main/docs/data/industry-map.json', LOCAL='../data/industry-map.json';
+var IC={cloud:'M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z',chip:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',fab:'M3 21V10l6 4v-4l6 4V4h4v17zM8 17h.01M12 17h.01M16 17h.01',stack:'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',tool:'M14.5 6.5a4 4 0 0 1 5-1l-2.6 2.6 1.9 1.9 2.6-2.6a4 4 0 0 1-5.4 5L8 20.4 3.6 16 11.6 8a4 4 0 0 1 2.9-1.5z'};
+var P='1m',cur=null,D=null,app=document.getElementById('app');
+function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function cls(v){return v==null||Math.abs(v)<0.0005?'':v>0?'up':'down'}
+function pct(v,u){return v==null?'-':(v>=0.0005?'▲ ':v<=-0.0005?'▼ ':'')+Math.abs(v*100).toFixed(1)+(u||'%')}
+function overview(){return '<h2>한눈에 보기</h2><p class="meta">층별 국내 종목이 시장보다 얼마나 더 올랐는지(%p). 왼쪽이 고객 쪽입니다.</p><div class="ov">'+D.maps.map(function(m){
+ return '<button class="or" data-m="'+E(m.id)+'"><b>'+E(m.name)+'</b><span class="cells">'+m.layers.map(function(l){var v=l.ex[P];
+  return '<span class="c num '+cls(v)+'"><span style="display:block">'+E(l.name)+'</span><b>'+(v==null?'-':(v>0?'+':'')+(v*100).toFixed(0))+'</b></span>'}).join('')+'</span></button>'}).join('')+'</div>'}
+function stockTable(g){var kr=g.kr;return '<div class="tw"><table><thead><tr><th>종목</th><th>주가</th>'+(kr?'<th>매출(억)</th><th>매출 증감</th><th>영업이익률</th>':'')+'</tr></thead><tbody>'+g.stocks.map(function(s){var f=s.f||{};
+ return '<tr><td>'+E(s.n)+(s.warn!=null?' <span class="warn">매출 감소 경고</span>':'')+'</td><td class="num '+cls(s.r&&s.r[P])+'">'+pct(s.r&&s.r[P])+'</td>'+(kr?'<td class="num">'+(f.rev==null?'-':Math.round(f.rev).toLocaleString('ko-KR'))+'</td><td class="num '+cls(f.growth)+'">'+(f.growth==null?'-':pct(f.growth/100))+'</td><td class="num">'+(f.opm==null?'-':f.opm.toFixed(1)+'%')+'</td>':'')+'</tr>'}).join('')+'</tbody></table></div>'}
+function group(g){if(!g.stocks.length)return '<details><summary><span><span class="n">'+E(g.name)+'</span><span class="meta" style="display:block">'+E(g.note)+'</span></span></summary></details>';
+ var v=g.ret[P],x=g.ex[P];return '<details><summary><span><span class="n">'+E(g.name)+'</span><span class="meta" style="display:block">'+E(g.stocks.slice(0,3).map(function(s){return s.n}).join(' · '))+(g.stocks.length>3?' 외 '+(g.stocks.length-3):'')+'</span></span><span class="v num '+cls(v)+'">'+pct(v)+(x==null?'':'<span class="meta">시장 대비 '+(x>0?'+':'')+(x*100).toFixed(1)+'%p</span>')+'</span></summary>'+(g.note?'<p class="meta">'+E(g.note)+'</p>':'')+stockTable(g)+'</details>'}
+function map(m){return '<h2 id="m">'+E(m.name)+' 산업지도</h2>'+m.layers.map(function(l){return '<section class="ly"><div class="lh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+(IC[l.icon]||'')+'"/></svg>'+E(l.name)+'</div><p class="meta">'+E(l.earns)+'</p>'+l.groups.map(group).join('')+'</section>'+(l.next?'<div class="ar"><span aria-hidden="true">↓</span>'+E(l.next)+'</div>':'')}).join('')+(m.finding?'<div class="find"><b>연구로 확인한 것</b>'+m.finding.map(function(t){return '<p>'+E(t)+'</p>'}).join('')+'</div>':'')}
+function draw(){var open=[].map.call(app.querySelectorAll('details'),function(d){return d.open});
+ document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===P)});
+ var m=D.maps.find(function(x){return x.id===cur})||D.maps[0];cur=m.id;
+ app.innerHTML=overview()+'<h2>자세히 보기</h2><div class="tabs" role="tablist">'+D.maps.map(function(x){return '<button role="tab" data-m="'+E(x.id)+'" aria-selected="'+(x.id===cur)+'">'+E(x.name)+'</button>'}).join('')+'</div>'+map(m)+(D.findings?'<h2>돈의 흐름 연구</h2>'+D.findings.map(function(t){return '<div class="find"><b>'+E(t.title)+'</b><p>'+E(t.text)+'</p></div>'}).join(''):'')+
+ '<p class="meta" style="margin-top:16px">국내 '+E(String(D.asOf).replace(/(\d{4})(\d\d)(\d\d)/,'$1.$2.$3'))+' 종가 · 해외 '+E(String(D.usAsOf||'-').replace(/-/g,'.'))+' · 묶음 값은 종목 수익률의 중앙값 · 시장 중앙값 '+pct(D.benchmark[P])+'<br>층 구분은 사람이 정한 분류이며, 여러 사업을 하는 회사는 대표 층 하나에만 넣었습니다.</p>';
+ return open}
+app.addEventListener('click',function(e){var b=e.target.closest('[data-m]');if(!b)return;cur=b.dataset.m;history.replaceState(null,'','#'+cur);draw();if(b.classList.contains('or'))document.getElementById('m').scrollIntoView({block:'start'})});
+document.querySelector('.seg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;P=b.dataset.p;var o=draw();app.querySelectorAll('details').forEach(function(d,i){d.open=!!o[i]})});
+function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+var local=/^(localhost|127\.)/.test(location.hostname);
+get(local?LOCAL:RAW).catch(function(){return get(LOCAL)}).then(function(d){D=d;cur=location.hash.slice(1);draw()}).catch(function(){app.innerHTML='<p>자료를 불러오지 못했습니다. 잠시 뒤 새로 고침해 주세요.</p>'});
+})();
+</script></body></html>

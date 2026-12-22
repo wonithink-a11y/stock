@@ -781,6 +781,7 @@ def build():
         cnt = sum(len(of(d)) for d in ds)
         old += f'<details class="mon"><summary>{mon[:4]}.{mon[5:]}<span class="tn">{len(ds)}일 · {cnt}건</span></summary><div class="panel list">{inner}</div></details>'
     body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta"><a href="../">← 대시보드</a> · 날짜를 고르면 그날 만든 리포트</div></header>'
+            '<a class="row li panel" href="industry-map.html"><span class="kd">매일 갱신</span><b>산업지도 — 업종별 돈의 흐름</b></a>'
             + (f'<div class="tabs dates" role="tablist">{tabs}</div>{panes}' if days else '<p class="meta">아직 없음</p>')
             + (f'<h2 class="sub">지난 달</h2>{old}' if old else ""))
     (OUT / "index.html").write_text(page("리서치 리포트", body, 0), encoding="utf-8")
