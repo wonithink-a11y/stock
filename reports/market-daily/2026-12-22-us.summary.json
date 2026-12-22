@@ -1,0 +1,22 @@
+{
+ "headline": "의회가 대중 AI 반도체 수출통제법을 통과시킨 여파로 필라델피아 반도체가 −4.57% 급락해 나스닥 −1.08%, S&P 500은 4거래일 상승을 멈췄고, 에너지·필수소비 등 다른 업종은 오르거나 보합이었다.",
+ "causes": [
+  {"title": "대중 AI 반도체 수출통제법 의회 통과 → 반도체 매도", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-22T00:00", "source": "CNBC·NPR (하원 331-0 통과 12-21)", "text": "대중 AI 칩 수출 제한 법안 하원 통과, 대통령 서명 대기", "url": "https://www.cnbc.com/2026/12/21/house-ai-chip-export-control-nvidia.html"},
+    {"timeKST": "2026-12-23T03:22", "source": "Reuters", "text": "칩 수출 규제에 월가 후퇴", "url": ""}],
+   "reaction": "SOX −4.57%, XLK −2.28%, NVDA −4.60%, AVGO −2.71%",
+   "counter": "한국장은 12-22 낮에 이미 반영. 다우 −0.04%, 에너지·소비·금융은 상승"},
+  {"title": "엔비디아 S&P 신용등급 강등", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-23T06:07", "source": "Yahoo Finance", "text": "엔비디아 −4%, S&P 가 신용등급 강등", "url": ""}],
+   "reaction": "NVDA −4.60%",
+   "counter": "반도체 전체가 같은 폭으로 빠져 단독 원인으로 보기 어렵고 발표 시각 미확인"},
+  {"title": "유가 급등·금리 5% 위", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-23T04:42", "source": "Reuters", "text": "에너지發 물가 우려가 금리 끌어올림, 금 3주 저점", "url": ""}],
+   "reaction": "WTI +3.19%, XLE +1.49%, 금 −0.56%",
+   "counter": "10년물 변화 +0.1bp로 거의 없음"}
+ ],
+ "afterClose": [{"timeKST": "2026-12-23T06:30", "text": "시간외 특이 없음 (NVDA +0.53% 등 ±1% 미만), 페이첵스 실적 발표 후 시간외 +0.27%"}],
+ "events": [{"timeKST": "2026-12-23T22:30", "text": "미국 11월 PCE·3분기 GDP 3차·내구재·실업수당 (예상치는 2차 출처)"}],
+ "watch": ["대통령의 수출통제법 서명 여부와 중국 대응", "반도체 낙폭이 한국 시초가에 얼마나 반영되는지", "PCE 발표 후 10년물 5% 위 유지 여부"],
+ "researchNotes": []
+}
