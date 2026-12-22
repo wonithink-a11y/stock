@@ -67,6 +67,8 @@ def fetch_day(ymd):
     rows = []
     for mk, path in ENDPOINTS.items():
         got = krx_rows("sto/" + path, ymd)
+        if not got:
+            return []        # 한 시장만 먼저 올라온 날 — 반쪽을 받으면 누적 패널에 그대로 남는다
         for r in got:
             r["_mk"] = mk
         rows += got
@@ -118,6 +120,10 @@ def build(rows, sector_by_ticker, ymd):
 
 
 def selftest():
+    global krx_rows
+    real, krx_rows = krx_rows, lambda path, ymd: [{"ISU_CD": "1"}] if "stk" in path else []
+    assert fetch_day("20261221") == [], "한 시장만 있으면 빈 날로 본다"
+    krx_rows = real
     def ok(c, m):
         if not c:
             print("selftest 실패:", m); sys.exit(1)
