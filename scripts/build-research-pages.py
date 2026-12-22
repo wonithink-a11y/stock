@@ -469,7 +469,7 @@ def unsourced_note(d):
     return (f'<p class="note">자료에 없는 숫자 {len(u)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): {E(", ".join(u)) or "없음"}</p>')
 
 
-CATS = {"unicorn": "유니콘(고성장)", "tenbagger": "텐배거(소형 고성장)", "value": "가치투자"}
+CATS = {"unicorn": "유니콘(고성장)", "tenbagger": "텐배거(소형 고성장)", "value": "가치투자", "young": "신생기업(40 규칙)"}
 
 
 def mini_fin(f, key, unit=""):
@@ -492,7 +492,7 @@ def first_pick(day):
     return out
 
 
-def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0):
+def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, warn=None):
     x, dd = met.get(c, {}), det.get(c, {})
     whos = [w for w in ("claude", "gemini") if any(p["code"] == c for p in sel[w][k])]
     badges = "".join(f'<span class="badge {w}">{"Claude" if w == "claude" else "Gemini"}</span>' for w in whos)
@@ -500,6 +500,8 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0):
         badges = '<span class="pill good">공동 추천</span>' + badges
     if nth:
         badges += f'<span class="pill">{"첫 선정" if nth == 1 else f"{nth}번째 선정"}</span>'
+    if warn is not None:
+        badges = f'<span class="pill crit">매출 감소 경고 {signed(warn, 0)}</span>' + badges
     chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
         ("매출 성장", signed(x.get("growth"), 0), x.get("growth"), True), ("영업이익률", f0(x.get("opm"), 1) + "%", None, False),
         ("ROE", f0(x.get("roe"), 1), None, False), ("PER", f0(x.get("per"), 1), None, False), ("PBR", f0(x.get("pbr"), 2), None, False))
@@ -544,16 +546,19 @@ def view_picks(day, text):
     led = [json.loads(l) for l in (SRC / "picks" / "ledger.jsonl").read_text(encoding="utf-8").splitlines()] if (SRC / "picks" / "ledger.jsonl").exists() else []
     kosdaq_now = next((r["kosdaq"] for r in reversed(led) if r["date"] == day.name), None)
     led = [r for r in led if r["date"] <= day.name]
-    nth = {}                                                  # 종목별 선정된 날 수(두 모델·세 갈래 합쳐 하루 1번)
+    nth = {}                                                  # 종목별 선정된 날 수(두 모델·모든 갈래 합쳐 하루 1번)
     for d, c in {(r["date"], r["code"]) for r in led}:
         nth[c] = nth.get(c, 0) + 1
     body = hero(f"Claude vs Gemini 후보 비교 {day.name}", "같은 후보군에서 두 모델이 갈래마다 5개씩 따로 고른다 · 추적 관찰용")
     tabs, panes = "", ""
+    warn = pool.get("warn", {})
     for i, (k, cname) in enumerate(CATS.items()):
+        if k == "young" and k not in pools:                    # 갈래를 넣기 전 날짜
+            continue
         a, b = [p["code"] for p in sel["claude"][k]], [p["code"] for p in sel["gemini"][k]]
         both = [c for c in a if c in b]
         codes = both + [c for c in dict.fromkeys(a + b) if c not in both]          # 공동 추천을 맨 앞에
-        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now, nth.get(c, 0)) for c in codes)
+        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now, nth.get(c, 0), warn.get(c)) for c in codes)
         tabs += (f'<button role="tab" id="t-{k}" aria-controls="p-{k}" aria-selected="{"true" if i == 0 else "false"}">'
                  f'{E(cname.split("(")[0])}<span class="tn">공동 {len(both)} · 전체 {len(codes)}</span></button>')
         panes += (f'<section role="tabpanel" id="p-{k}" aria-labelledby="t-{k}" class="tp"><h2 class="tph">{E(cname)}</h2>'
@@ -564,7 +569,17 @@ def view_picks(day, text):
         rows = [[c.strip() for c in r.strip("|").split("|")] for r in m.group().splitlines()[2:]]
         body += panel("추적 — 처음 고른 날 대비 코스닥 초과 수익", hbars([(f"{r[0]} · {r[1]}", num(r[4])) for r in rows], fmt=lambda v: f"{v:+.1f}%p", lw=200),
                       "며칠·몇 주로는 운과 구분이 안 된다 — 판단은 6개월 뒤")
-    return body + full_report(text)
+    return body + warn_list(warn, names) + full_report(text)
+
+
+def warn_list(warn, names):
+    """매출 감소 경고 전체 — 고른 종목에는 드물어서 보유 종목을 찾아볼 수 있게 접어 둔다."""
+    if not warn:
+        return ""
+    rows = "".join(f'<tr><td>{E(names.get(c, c))}</td><td>{E(c)}</td><td class="{dcls(g)}">{signed(g, 1)}</td></tr>'
+                   for c, g in sorted(warn.items(), key=lambda kv: names.get(kv[0], kv[0])))
+    return (f'<details><summary>매출 감소 경고 {len(warn)}개 기업</summary><p class="meta">매출이 2년 연속 줄어든 기업 중 최근 감소 폭이 큰 20% · 가나다순</p>'
+            f'<div class="tw"><table><thead><tr><th>종목</th><th>코드</th><th>최근 매출 증감</th></tr></thead><tbody>{rows}</tbody></table></div></details>')
 
 
 def dropped(led, today, names, prices, kosdaq_now, first, n=5):
@@ -593,7 +608,8 @@ def dropped(led, today, names, prices, kosdaq_now, first, n=5):
 
 CAT_RULE = {"unicorn": "후보군: 시총 1천억↑ · 매출 성장 30%↑ · 2년 연평균 25%↑",
             "tenbagger": "후보군: 시총 300억~5천억 · 매출 성장 20%↑ · 영업이익률 개선(흑자)",
-            "value": "후보군: PER 3~10 · PBR 1 이하 · ROE 8%↑ · 부채비율 150% 이하 · 흑자"}
+            "value": "후보군: PER 3~10 · PBR 1 이하 · ROE 8%↑ · 부채비율 150% 이하 · 흑자",
+            "young": "후보군: 상장 5년 이내 · 매출 100억↑ · 매출 성장률+영업이익률 순 (12-23 시작)"}
 
 
 def kind_name(p):
@@ -781,6 +797,8 @@ def selftest():
     assert signed(-3.21) == "▼ 3.2%" and signed(0) == "― 0.0%"
     assert "rect" in bar_chart([("a", 5, False), ("b", -3, True), ("c", None, False)]) and "자료 없음" in bar_chart([("a", 1, False), ("c", None, False)])
     assert hbars([("x", None)]) == "" and range_bar(1, 1, 1) == "" and line_chart([("a", 1)]) == ""
+    w = warn_list({"1": -30.0}, {"1": "<가>"})
+    assert "1개 기업" in w and "&lt;가&gt;" in w and warn_list({}, {}) == ""
     print("selftest ok")
 
 

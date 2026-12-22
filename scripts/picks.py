@@ -10,7 +10,11 @@
   unicorn   시총 ≥ 1,000억 · 최근 매출 성장 ≥ 30% · 2년 연평균 ≥ 25%            → 매출 성장 순 25개
   tenbagger 시총 300억~5,000억 · 매출 성장 ≥ 20% · 영업이익률 흑자이면서 개선        → 매출 성장 순 25개
   value     3 ≤ PER ≤ 10 · PBR ≤ 1 · ROE ≥ 8 · 부채비율 ≤ 150 · 영업이익 흑자     → ROE/PER 순 25개
+  young     상장 5년 이내 · 매출 성장률 + 영업이익률('40 규칙') 순 25개 — 2026-12-23 추가. 앞 세 갈래의 입력이 바뀌지 않게
+            pool-young.md·prompts/picks-young.v1.txt 로 따로 묻고, 추적 평균도 따로 낸다
   공통      매출 ≥ 100억 · 최근 실적 연도가 낡지 않음 · 스팩·리츠·인프라·우선주 제외
+매출 감소 경고(표시만 — 후보 선정·모델 입력에 안 쓴다): 매출 2년 연속 감소 종목 가운데 감소율이 가장 큰 20%.
+  근거 research/strategy-lab/findings/decline-revgrowth-explore-results-2026-12.md (하위 회피는 사후 관찰, 확인 전)
 재무 캐시는 7일(research/company-reports/.cache/, gitignore). 첫 실행은 전 종목 재무를 받아 몇 분 걸린다.
 """
 from __future__ import annotations
@@ -29,7 +33,9 @@ BASE = ROOT / "research" / "company-reports"
 PICKS = BASE / "picks"
 CACHE = BASE / ".cache" / "finance.json"
 KST = dt.timezone(dt.timedelta(hours=9))
-CATS = {"unicorn": "유니콘(고성장)", "tenbagger": "텐배거(소형 고성장)", "value": "가치투자"}
+CATS = {"unicorn": "유니콘(고성장)", "tenbagger": "텐배거(소형 고성장)", "value": "가치투자", "young": "신생기업(40 규칙)"}
+CORE = ("unicorn", "tenbagger", "value")
+A1A = ROOT / "data" / "backfill" / "universe" / "a1a" / "current.jsonl"
 POOL_N, PICK_N, CACHE_DAYS = 25, 5, 7
 _spec = importlib.util.spec_from_file_location("company_report", ROOT / "scripts" / "company-report.py")
 cr = importlib.util.module_from_spec(_spec)
@@ -101,15 +107,43 @@ def metrics(f):
     cagr = ((r0 / r2) ** 0.5 - 1) * 100 if r0 and r2 and r2 > 0 and r0 > 0 else None
     return {"rev": r0, "growth": g(r0, r1), "cagr2": cagr, "opm": last(op), "opm_prev": last(op, -2),
             "roe": last(f.get("ROE") or []), "per": last(f.get("PER") or []), "pbr": last(f.get("PBR") or []),
-            "debt": last(f.get("부채비율") or []), "year": (f.get("years") or [None])[-1]}
+            "debt": last(f.get("부채비율") or []), "down2": None if None in (r0, r1, r2) else r0 < r1 < r2, "year": (f.get("years") or [None])[-1]}
+
+
+def fresh_year(now):
+    return f"{now.year - 1 if now.month > 3 else now.year - 2}12"      # 사업보고서는 3월 말 — 그 전엔 전전년도까지 받는다
+
+
+def rule40(x):
+    return None if x["growth"] is None or x["opm"] is None else x["growth"] + x["opm"]
+
+
+def listed_dates():
+    return {r["ticker"]: r["listedAt"] for r in map(json.loads, A1A.read_text(encoding="utf-8").splitlines()) if r.get("listedAt")}
+
+
+def screen_young(m, listed, now=None):
+    """상장 5년 이내를 40 규칙 순으로. A1a(전 상장사 목록)에 없는 코드는 그 목록 뒤에 상장한 신규 종목이다. 순수 함수."""
+    now = now or dt.datetime.now(KST)
+    cut = (now - dt.timedelta(days=5 * 365)).strftime("%Y-%m-%d")
+    ok = [c for c, x in m.items() if c.endswith("0") and listed.get(c, "9999") >= cut and (x["year"] or "") >= fresh_year(now)
+          and (x["rev"] or 0) >= 100 and rule40(x) is not None]        # 끝자리 0 = 보통주('우(전환)' 이 이름 필터를 지나간다)
+    return sorted(ok, key=lambda c: -rule40(m[c]))[:POOL_N]
+
+
+def decline_warn(m, now=None):
+    """매출 2년 연속 감소 종목 중 감소율 하위 20% → {code: 매출 성장%}. 순수 함수."""
+    y = fresh_year(now or dt.datetime.now(KST))
+    d = sorted((x["growth"], c) for c, x in m.items() if x["down2"] and x["growth"] is not None and (x["year"] or "") >= y)
+    return {c: round(g, 1) for g, c in d[:len(d) // 5]}
 
 
 def screen(u, m, now=None):
     """→ {갈래: [code…]} 코드 규칙(머리말). 순수 함수."""
     now = now or dt.datetime.now(KST)
     ok = lambda *xs: all(x is not None for x in xs)
-    pools = {"unicorn": [], "tenbagger": [], "value": []}
-    fresh = f"{now.year - 1 if now.month > 3 else now.year - 2}12"      # 사업보고서는 3월 말 — 그 전엔 전전년도까지 받는다
+    pools = {k: [] for k in CORE}
+    fresh = fresh_year(now)
     for c, x in m.items():
         cap = u[c]["cap"]
         if cap is None or (x["year"] or "") < fresh or x["rev"] is None or x["rev"] < 100:   # 1차 실행: 2022년에 멈춘 재무·매출 3억 바이오
@@ -183,14 +217,19 @@ def cmd_pool():
     u = universe()
     f = finances(list(u))
     m = {c: metrics(x) for c, x in f.items()}
-    pools = screen(u, m)
+    listed = listed_dates()
+    pools = {**screen(u, m), "young": screen_young(m, listed)}
+    warn = decline_warn(m)
     out = PICKS / today()
     out.mkdir(parents=True, exist_ok=True)
     lines = [f"# 후보군 {today()} — 전 종목 {len(u)} · 재무 있음 {len(m)}", "",
              "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 매출(억, 기준연도) · 매출 성장% · 2년 연평균% · 영업이익률%(전년) · "
              "ROE · PER · PBR · 부채비율 · 60일% · 1년% · 1년 고점 대비%", ""]
-    met = {}
+    met, head = {}, lines[:]
     for k, codes in pools.items():
+        if k == "young":                                       # 앞 세 갈래 파일(두 모델의 입력)은 그대로 두고 따로 쓴다
+            (out / "pool.md").write_text("\n".join(lines), encoding="utf-8")
+            lines = head[:2] + [head[2] + " · 40 규칙(매출 성장%+영업이익률%) · 상장일", ""]
         lines += [f"## {k} — {CATS[k]} ({len(codes)}개)", ""]
         for c in codes:
             x, s, p = m[c], u[c], price_ctx(c)
@@ -198,41 +237,52 @@ def cmd_pool():
             lines.append(f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
                          f"{fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · {fmt(x['opm'], 1)}({fmt(x['opm_prev'], 1)}) · "
                          f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · "
-                         f"{fmt(p.get('ret60'), 1)} · {fmt(p.get('ret250'), 1)} · {fmt(p.get('fromHigh'), 1)}")
+                         f"{fmt(p.get('ret60'), 1)} · {fmt(p.get('ret250'), 1)} · {fmt(p.get('fromHigh'), 1)}"
+                         + (f" · {rule40(x):.1f} · {listed.get(c, '최근 상장(날짜 미확인)')}" if k == "young" else ""))
             time.sleep(0.05)
         lines.append("")
-    (out / "pool.md").write_text("\n".join(lines), encoding="utf-8")
+    (out / "pool-young.md").write_text("\n".join(lines), encoding="utf-8")
     (out / "pool.json").write_text(json.dumps({"pools": pools, "prices": {c: u[c]["price"] for c in u},
-                                               "names": {c: u[c]["name"] for c in u}, "metrics": met}, ensure_ascii=False), encoding="utf-8")
-    print(out / "pool.md", {k: len(v) for k, v in pools.items()})
+                                               "names": {c: u[c]["name"] for c in u}, "metrics": met, "warn": warn}, ensure_ascii=False), encoding="utf-8")
+    print(out / "pool.md", {k: len(v) for k, v in pools.items()}, "매출 감소 경고", len(warn))
 
 
-SCHEMA = {"type": "OBJECT", "required": list(CATS), "properties": {k: {"type": "ARRAY", "items": {
+SCHEMA = lambda cats: {"type": "OBJECT", "required": list(cats), "properties": {k: {"type": "ARRAY", "items": {
     "type": "OBJECT", "required": ["code", "name", "thesis", "bull", "bear", "kill"], "properties": {
         "code": {"type": "STRING"}, "name": {"type": "STRING"}, "thesis": {"type": "STRING"},
         "bull": {"type": "ARRAY", "items": {"type": "STRING"}}, "bear": {"type": "ARRAY", "items": {"type": "STRING"}},
-        "kill": {"type": "STRING"}}}} for k in CATS}}
+        "kill": {"type": "STRING"}}}} for k in cats}}
 
 
 def cmd_gemini(model):
     d = PICKS / today()
-    prompt = (BASE / "prompts" / "picks.v1.txt").read_text(encoding="utf-8") + "\n\n[후보군]\n" + (d / "pool.md").read_text(encoding="utf-8")
+    ask = lambda prompt, pool, cats: dg.gemini((BASE / "prompts" / prompt).read_text(encoding="utf-8") + "\n\n[후보군]\n"
+                                               + (d / pool).read_text(encoding="utf-8"), key, model, schema=SCHEMA(cats), temperature=0.3)
     key = dg.load_env().get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY 없음(.env)")
-    out, usage = dg.gemini(prompt, key, model, schema=SCHEMA, temperature=0.3)
+    with ThreadPoolExecutor(2) as ex:                         # 두 질문을 같이 보낸다(한 번에 1~2분)
+        core, new = ex.submit(ask, "picks.v1.txt", "pool.md", CORE), ex.submit(ask, "picks-young.v1.txt", "pool-young.md", ["young"])
+    out, usage = core.result()
     out["_meta"] = {"model": model, "tokens": usage.get("totalTokenCount"), "prompt": "picks.v1"}
+    try:
+        young, usage = new.result()
+        out["young"] = young["young"]
+        out["_meta"].update(tokens_young=usage.get("totalTokenCount"), prompt_young="picks-young.v1")
+    except Exception as e:                      # 신생 갈래 실패가 기존 비교를 막지 않는다 — 그날 그 칸만 빈다
+        out["_meta"]["young_error"] = type(e).__name__
+        print("신생 갈래 실패:", type(e).__name__)
     (d / "gemini.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(d / "gemini.json")
 
 
 def clean(picks, pools):
     """후보군 밖·중복·갈래당 5개 초과는 버린다."""
-    return {k: list(dict.fromkeys(p["code"] for p in picks.get(k, []) if p.get("code") in pools[k]))[:PICK_N] for k in CATS}
+    return {k: list(dict.fromkeys(p["code"] for p in picks.get(k, []) if p.get("code") in pools.get(k, [])))[:PICK_N] for k in CATS}
 
 
 def cmd_compare():
     d = PICKS / today()
     pool = json.loads((d / "pool.json").read_text(encoding="utf-8"))
-    pools, prices, names = pool["pools"], pool["prices"], pool["names"]
+    pools, prices, names, warn = pool["pools"], pool["prices"], pool["names"], pool.get("warn", {})
     raw = {who: json.loads((d / f"{who}.json").read_text(encoding="utf-8")) for who in ("claude", "gemini")}
     sel = {who: clean(raw[who], pools) for who in raw}
     kosdaq = num(get("https://m.stock.naver.com/api/index/KOSDAQ/basic")["closePrice"])
@@ -257,37 +307,40 @@ def cmd_compare():
             L += [f"### {who} 의 선택 — {CATS[k]}", ""]
             for c in sel[who][k]:
                 p = why.get((who, k, c), {})
-                L += [f"#### {names[c]} ({c})", "", f"**투자 아이디어**: {p.get('thesis', '')}", "", "**상승 근거**"]
+                L += [f"#### {names[c]} ({c})", ""] + ([f"**매출 감소 경고**: 매출 2년 연속 감소, 최근 {warn[c]:+.1f}%", ""] if c in warn else [])
+                L += [f"**투자 아이디어**: {p.get('thesis', '')}", "", "**상승 근거**"]
                 L += [f"- {b}" for b in p.get("bull", [])] + ["", "**숏 논거**"] + [f"- {b}" for b in p.get("bear", [])]
                 L += ["", f"**틀렸다고 볼 신호**: {p.get('kill', '')}", ""]
     L += track(rows, prices, kosdaq, names)
     L += ["", "## 부록: 조사 자료 (두 모델이 본 후보군 원자료)", ""] + [
-        ("#" + l if l.startswith("## ") else l) for l in (d / "pool.md").read_text(encoding="utf-8").splitlines()[1:]]
+        ("#" + l if l.startswith("## ") else l) for f in ("pool.md", "pool-young.md") if (d / f).exists()
+        for l in (d / f).read_text(encoding="utf-8").splitlines()[1:]]
     (d / "report.md").write_text("\n".join(L), encoding="utf-8")
     print(d / "report.md")
     cmd_detail()
 
 
 def track(rows, prices, kosdaq, names):
-    """처음 고른 날부터의 수익률 vs 코스닥. 한쪽만 고른 종목(불일치)을 따로 본다."""
+    """처음 고른 날부터의 수익률 vs 코스닥. 한쪽만 고른 종목(불일치)을 따로 본다. 늦게 시작한 신생 갈래는 줄도 평균도 따로."""
     first = {}
     for r in rows:
-        first.setdefault((r["who"], r["code"]), r)
+        first.setdefault((r["who"], (r["code"], r["cat"] == "young")), r)
     by = {}
     for (who, c), r in first.items():
         by.setdefault(c, {})[who] = r
     out = ["## 추적(처음 고른 날 대비, 코스닥 차감)", "", "| 종목 | 고른 쪽 | 첫날 | 수익% | 코스닥 대비 %p |", "|---|---|---|---|---|"]
     sums = {}
-    for c, d in sorted(by.items(), key=lambda kv: min(r["date"] for r in kv[1].values())):
+    for (c, y), d in sorted(by.items(), key=lambda kv: min(r["date"] for r in kv[1].values())):
         for who, r in d.items():
             if not (r["price"] and prices.get(c) and r["kosdaq"] and kosdaq):
                 continue
             ret = (prices[c] / r["price"] - 1) * 100
             ex = ret - (kosdaq / r["kosdaq"] - 1) * 100
-            sums.setdefault(who, []).append(ex)
-            tag = "둘 다" if len(d) == 2 else who + " 만"
+            sums.setdefault(y, {}).setdefault(who, []).append(ex)
+            tag = ("둘 다" if len(d) == 2 else who + " 만") + (" · 신생" if y else "")
             out.append(f"| {names.get(c, c)} | {tag} | {r['date']} | {ret:+.1f} | {ex:+.1f} |")
-    out += ["", "모델별 평균 코스닥 대비: " + " · ".join(f"{w} {sum(v) / len(v):+.2f}%p ({len(v)}종목)" for w, v in sums.items()),
+    avg = lambda s: " · ".join(f"{w} {sum(v) / len(v):+.2f}%p ({len(v)}종목)" for w, v in s.items())
+    out += ["", "모델별 평균 코스닥 대비: " + avg(sums.get(False, {}))] + ([f"신생 갈래만: {avg(sums[True])}"] if True in sums else []) + [
             "(며칠·몇 주로는 운과 구분이 안 된다 — 판단은 최소 6개월 뒤)"]
     return out
 
@@ -302,7 +355,15 @@ def selftest():
     assert p == {"unicorn": ["C", "A"], "tenbagger": ["A", "B"], "value": ["B"]}, p
     assert metrics({"매출액": [100, 121, 150], "영업이익률": [1, 2]})["cagr2"] - 22.474487 < 1e-4
     assert metrics({"매출액": [None, 0, 10]})["growth"] is None                    # 분모 0 은 잴 수 없음
-    assert clean({"value": [{"code": "B"}, {"code": "B"}, {"code": "Z"}]}, p) == {"unicorn": [], "tenbagger": [], "value": ["B"]}
+    assert clean({"value": [{"code": "B"}, {"code": "B"}, {"code": "Z"}]}, p) == {"unicorn": [], "tenbagger": [], "value": ["B"], "young": []}
+    now = dt.datetime(2026, 12, 23)
+    y = lambda g, o=5, r=500: {"rev": r, "growth": g, "opm": o, "year": "202512", "down2": g < 0}
+    ym = {"000010": y(40), "000020": y(90), "00003K": y(99), "000040": y(50, None), "000050": y(80, 5, 50), "0091L0": y(60)}
+    assert screen_young(ym, {"000010": "2024-01-02", "000020": "2010-01-04", "000040": "2024-01-02", "000050": "2024-01-02"}, now) == ["0091L0", "000010"]
+    assert decline_warn({f"{i:06d}": y(-i) for i in range(1, 11)} | {"X": y(5)}, now) == {"000010": -10, "000009": -9}
+    assert metrics({"매출액": [100, 90, 80]})["down2"] is True and metrics({"매출액": [None, 90, 80]})["down2"] is None
+    t = track([{"date": "d", "who": "claude", "cat": k, "code": "A", "price": 100, "kosdaq": 100} for k in ("unicorn", "young")], {"A": 110}, 100, {})
+    assert "claude +10.00%p (1종목)" in t[-3] and t[-2].startswith("신생 갈래만") and "claude 만 · 신생" in t[-5], t
     print("selftest ok")
 
 
