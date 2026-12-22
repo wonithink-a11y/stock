@@ -8,7 +8,7 @@
 진단: docs/control/KR-A등급-역전-원인-2026-10-20.md §4. 모델·특징 코드는 연구 그대로 쓴다 —
   모델  research/strategy-lab/reports/2026-10-combined-rank-shadow/model_h5.txt (sha256 = freeze.json, 다르면 거부)
   특징  research/strategy-lab/combined_rank_model.py 의 build_panel (그대로 호출, 가격 적재만 바꿔 끼운다)
-가격: KRX Open API 일별 전 종목(코스피·코스닥) 최근 KEEP_ROWS 거래일을 Actions 캐시에 둔다(.cache/rank-h5/).
+가격: 공공데이터포털(scripts/krx_rows.py) 일별 전 종목(코스피·코스닥) 최근 KEEP_ROWS 거래일을 Actions 캐시에 둔다(.cache/rank-h5/).
 KRX 가격은 원값이라 FLUC_RT(기업행사 반영 등락률, collect_krx_daily_2010.py gate 로 확인)와 종가비가 1%p 넘게
 어긋나는 날을 분할·병합으로 보고 그 앞 가격을 소급 보정한다. 연구 입력(A2a 수정주가)과는 출처가 달라 값이 조금 다르다.
 관찰용 — 점수·등급·추천·매매에 연결하지 않는다. 5거래일 모델이라 매일 바뀐다.
@@ -47,11 +47,11 @@ spec.loader.exec_module(mm)
 
 
 # ───────────────────── KRX 패널 ─────────────────────
-def fetch(key, ymd):
+def fetch(ymd):
     """하루치. 응답 날짜가 요청일과 다르면 버린다(교훈 81). 끝내 실패하면 예외 — 중간이 빈 패널은 이어 붙이지 않는다."""
     for k in range(5):
         try:
-            got = mm.fetch_day(key, ymd)
+            got = mm.fetch_day(ymd)
             break
         except Exception as e:
             if k == 4:
@@ -68,7 +68,7 @@ def fetch(key, ymd):
     return out
 
 
-def update_panel(key):
+def update_panel():
     panel = pd.read_parquet(PANEL) if PANEL.exists() else None
     today = datetime.now(KST).date()
     if panel is not None and len(panel):
@@ -79,7 +79,7 @@ def update_panel(key):
     new = []
     while d <= today:
         if d.weekday() < 5:
-            new += fetch(key, d.strftime("%Y%m%d"))
+            new += fetch(d.strftime("%Y%m%d"))
         d += timedelta(days=1)
     if new:
         panel = pd.concat([panel, pd.DataFrame(new)], ignore_index=True) if panel is not None else pd.DataFrame(new)
@@ -196,11 +196,10 @@ def main():
         df.to_csv(sys.stdout, index=False)
         print(f"# {asof} 적격 {len(df)} · 보정 {n_adj}", file=sys.stderr)
         return 0
-    key = os.environ.get("KRX_OPENAPI_KEY", "")
-    if not key:
-        print("KRX_OPENAPI_KEY 가 없다")
+    if not os.environ.get("DATA_GO_KR_API_KEY"):
+        print("DATA_GO_KR_API_KEY 가 없다")
         return 1
-    write(*score_last_day(update_panel(key)))
+    write(*score_last_day(update_panel()))
     return 0
 
 

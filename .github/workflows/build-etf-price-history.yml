@@ -45,7 +45,7 @@ jobs:
 
       - name: Build ETF price history
         env:
-          KRX_OPENAPI_KEY: ${{ secrets.KRX_OPENAPI_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
         run: |
           ARGS=""
           if [ -n "${{ inputs.from_date }}" ]; then ARGS="--from-date ${{ inputs.from_date }}"; fi

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-KRX Open API로 ETF/ETN/금시장 스냅샷을 받아 docs/data/etf_snapshot.json을
-만든다. fetch_macro.py의 KOSPI200 선물과 같은 인증키(KRX_OPENAPI_KEY,
+공공데이터포털(scripts/krx_rows.py)로 ETF/ETN/금시장 스냅샷을 받아 docs/data/etf_snapshot.json을
+만든다. fetch_macro.py의 KOSPI200 선물과 같은 인증키(DATA_GO_KR_API_KEY,
 AUTH_KEY 헤더) 재사용 - 별도 발급 불필요.
 
 이 데이터는 지표(gauge)가 아니라 표(table)라 macro.json과 성격이 달라
@@ -13,15 +13,13 @@ AUTH_KEY 헤더) 재사용 - 별도 발급 불필요.
 """
 import json
 import os
-import ssl
 import sys
-import urllib.request
 from datetime import date, timedelta
 
-UA = "Mozilla/5.0 (etf-fetch; +https://github.com)"
-CTX = ssl.create_default_context()
+from krx_rows import krx_rows
+
 OUT = "docs/data/etf_snapshot.json"
-KEY = os.environ.get("KRX_OPENAPI_KEY", "")
+KEY = os.environ.get("DATA_GO_KR_API_KEY", "")
 
 # 관심종목 - 사용자 확정 목록(2026-08-27). 코스피/코스닥 대표 + 미국 3대
 # 노출(S&P500·나스닥100·배당다우존스=SCHD 클론) + 반도체(regime.json의 수동
@@ -47,14 +45,6 @@ CURATED_ETN = [
 GOLD_CODE = "04020000"   # 금 99.99_1kg
 
 
-def krx_get(path, bas_dd):
-    req = urllib.request.Request(
-        "https://data-dbg.krx.co.kr/svc/apis/" + path + "?basDd=" + bas_dd,
-        headers={"AUTH_KEY": KEY, "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20, context=CTX) as r:
-        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
-
-
 def biz_days(n=5):
     out, d = [], date.today()
     while len(out) < n:
@@ -67,7 +57,7 @@ def biz_days(n=5):
 def fetch_first_nonempty(path):
     """최근 영업일부터 거슬러 올라가며 첫 비어있지 않은 응답(휴장일 skip)."""
     for bas_dd in biz_days():
-        rows = krx_get(path, bas_dd)
+        rows = krx_rows(path, bas_dd)
         if rows:
             return bas_dd, rows
     return None, []
@@ -87,7 +77,7 @@ def row_summary(r):
 
 def main():
     if not KEY:
-        print("KRX_OPENAPI_KEY not set", file=sys.stderr)
+        print("DATA_GO_KR_API_KEY not set", file=sys.stderr)
         sys.exit(1)
 
     bas_dd, etf_rows = fetch_first_nonempty("etp/etf_bydd_trd")

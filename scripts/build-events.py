@@ -27,6 +27,9 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from krx_rows import krx_rows  # noqa: E402
+
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "docs" / "data" / "events.json"
 KST = timezone(timedelta(hours=9))
@@ -84,20 +87,15 @@ def macro_events(t0, cal, horizon=HORIZON):
 
 
 def kospi_codes():
-    """KRX Open API 로 코스피 종목 코드(Yahoo 접미사 .KS/.KQ 구분용). 키가 없거나 실패하면 빈 집합."""
-    key = os.environ.get("KRX_OPENAPI_KEY", "")
-    if not key:
-        return set()
-    ctx = ssl.create_default_context()
+    """공공데이터포털로 코스피 종목 코드(Yahoo 접미사 .KS/.KQ 구분용). 키가 없거나 실패하면 빈 집합."""
     d = today_kst()
     for _ in range(10):
         d -= timedelta(days=1)
-        req = urllib.request.Request(f"https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd?basDd={d:%Y%m%d}",
-                                     headers={"AUTH_KEY": key, "User-Agent": "Mozilla/5.0"})
         try:
-            rows = json.loads(urllib.request.urlopen(req, timeout=30, context=ctx).read().decode()).get("OutBlock_1") or []
-        except Exception:
-            rows = []
+            rows = krx_rows("sto/stk_bydd_trd", f"{d:%Y%m%d}")
+        except Exception as e:
+            print(f"코스피 코드 조회 실패 {d}: {e}", flush=True)
+            return set()
         if rows:
             return {r["ISU_CD"] for r in rows}
     return set()

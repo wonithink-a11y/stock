@@ -4,12 +4,12 @@ name: market-breadth
 # -> docs/data/market-breadth.json + data/market-breadth/history.json (scripts/build-market-breadth.py).
 # 맥락 표시 전용 — 합산 점수 없음, 매매 신호 아님.
 # 최근 320거래일 패널은 Actions 캐시에 둔다. 캐시가 비면(7일 미사용 등) KRX 에서 약 640콜로 다시 받는다.
-# KRX 는 당일분을 저녁에 올린다 — market-movers 와 같이 20:20 · 다음 날 08:50 KST 두 번 시도, 새 날이 없으면 커밋 안 함.
+# 공공데이터포털은 전 거래일 자료를 13시(KST) 이후에 올린다 — 13:40 · 20:20 KST 두 번 시도, 새 날이 없으면 커밋 안 함.
 
 on:
   schedule:
     - cron: '20 11 * * 1-5'   # 20:20 KST
-    - cron: '50 23 * * 0-4'   # 08:50 KST (월~금)
+    - cron: '40 4 * * 1-5'    # 13:40 KST
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Build
         env:
-          KRX_OPENAPI_KEY: ${{ secrets.KRX_OPENAPI_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
           PYTHONIOENCODING: utf-8
         run: python scripts/build-market-breadth.py
 

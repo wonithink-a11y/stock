@@ -15,7 +15,7 @@
   이력  data/market-breadth/history.json (커밋, 하루 한 줄)
   패널  .cache/market-breadth/panel.parquet (Actions 캐시 — 최근 320거래일. 없으면 KRX 에서 다시 받는다, 약 640콜)
     python scripts/build-market-breadth.py --seed DIR   # DIR/*.parquet(collect_krx_daily_ext.py 산출) 전체로 이력을 처음부터
-    python scripts/build-market-breadth.py              # 패널 증분(KRX_OPENAPI_KEY) + 이력 추가 + 화면 파일
+    python scripts/build-market-breadth.py              # 패널 증분(DATA_GO_KR_API_KEY) + 이력 추가 + 화면 파일
     python scripts/build-market-breadth.py --selftest
 """
 from __future__ import annotations
@@ -90,13 +90,13 @@ def save_hist(h):
     HIST.write_text(json.dumps({"cols": COLS, "rows": rows}, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def fetch(key, ymd):
+def fetch(ymd):
     """KRX 하루치. 응답 날짜가 요청일과 다르면 버린다(교훈 81). 휴장일·아직 안 올라온 날은 빈 목록.
     시간 초과는 5번까지 다시 묻는다(첫 실행 640콜 중 한 번 끊겨 실행 전체가 죽은 실측, 2026-10-18).
     끝내 실패하면 예외 — 중간 날짜가 빠진 패널을 저장하면 200일선이 조용히 틀리므로 이어 붙이지 않는다."""
     for k in range(5):
         try:
-            got = mm.fetch_day(key, ymd)
+            got = mm.fetch_day(ymd)
             break
         except Exception as e:
             if k == 4:
@@ -109,7 +109,7 @@ def fetch(key, ymd):
             for r in rows]
 
 
-def update_panel(key):
+def update_panel():
     panel = pd.read_parquet(PANEL) if PANEL.exists() else None
     today = datetime.now(KST).date()
     if panel is not None and len(panel):
@@ -120,7 +120,7 @@ def update_panel(key):
     new = []
     while d <= today:
         if d.weekday() < 5:
-            new += fetch(key, d.strftime("%Y%m%d"))
+            new += fetch(d.strftime("%Y%m%d"))
         d += timedelta(days=1)
     if new:
         panel = pd.concat([panel, pd.DataFrame(new)], ignore_index=True) if panel is not None else pd.DataFrame(new)
@@ -194,11 +194,10 @@ def main():
         save_hist(h)
         print(f"이력 {len(h)}일 {h.index[0].date()} ~ {h.index[-1].date()} ← {len(files)}개 파일")
     else:
-        key = os.environ.get("KRX_OPENAPI_KEY", "")
-        if not key:
-            print("KRX_OPENAPI_KEY 가 없다")
+        if not os.environ.get("DATA_GO_KR_API_KEY"):
+            print("DATA_GO_KR_API_KEY 가 없다")
             return 1
-        new = compute(update_panel(key))
+        new = compute(update_panel())
         h = load_hist()
         add = new[new.index > (h.index.max() if len(h) else pd.Timestamp(0))]
         h = pd.concat([h, add]).sort_index()
