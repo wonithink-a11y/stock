@@ -10,6 +10,8 @@
 지표별 try/except 로 감싸 하나가 실패해도 나머지는 정상 기록한다.
 GitHub Actions(인터넷 개방) 러너에서 매일 1회 실행하는 용도.
 """
+import csv
+import io
 import json
 import os
 import re
@@ -107,6 +109,18 @@ def yahoo_daily(sym):
         except Exception as e:
             last = "%s: %s" % (type(e).__name__, e)
     raise RuntimeError("yahoo %s" % last)
+
+
+def parse_cape(txt):
+    """datasets/s-and-p-500 CSV -> [(YYYY-MM-DD, PE10), ...]. 값이 빈 칸·0 인 달은 버린다."""
+    out = []
+    for row in csv.DictReader(io.StringIO(txt)):
+        v = (row["PE10"] or "").strip()
+        if v and float(v) > 0:
+            out.append((row["Date"], float(v)))
+    if len(out) < 24:
+        raise RuntimeError("CAPE 행 부족(%d)" % len(out))
+    return out
 
 
 def naver_daily(symbol, count=500):
@@ -363,16 +377,10 @@ def collect():
     except Exception as e:
         print("breadth fail:", e, file=sys.stderr)
 
-    # 8) 버핏지수 (베스트에포트: Wilshire5000 / GDP)
+    # 8) 버핏지수 (Wilshire5000 / GDP). FRED 의 Wilshire 계열은 폐지(404)라 Yahoo ^W5000 을 쓴다 —
+    # 지수 1포인트 ≈ 시총 10억 달러 근사. 연준 Z.1 시총/GDP 보다 10~28%p 낮다(2019~2026 대조)
     try:
-        wil = None
-        for sid in ("WILL5000INDFC", "WILL5000IND", "WILL5000PRFC"):
-            try:
-                wil = fred(sid)
-                if wil:
-                    break
-            except Exception:
-                continue
+        wil = yahoo_daily("%5EW5000")
         gdp = fred("GDP")
         if wil and gdp:
             _, w = last(wil)
@@ -389,14 +397,16 @@ def collect():
     except Exception as e:
         print("buffett fail:", e, file=sys.stderr)
 
-    # 9) CAPE (실러 PER) 베스트에포트: multpl.com — 현재값만 제공, 이력 없음
+    # 9) CAPE (실러 PER) — 실러 공식 ie_data.xls 를 옮긴 공개 CSV(월간). 공식 파일과 144개월 대조해
+    # 최대 차 0.005(2026-12-22). 이번 달 값은 실러의 추정치다. multpl.com 은 접속 거부라 뺐다
     try:
-        html = http_get("https://www.multpl.com/shiller-pe")
-        m = re.search(r"Current[^0-9]{0,40}([0-9]{2}\.[0-9]{1,2})", html)
-        if m:
-            v = float(m.group(1))
-            sig = "green" if v < 25 else ("yellow" if v < 33 else "red")
-            items.append(ind("cape", v, "%.1f" % v, date.today().isoformat(), sig))
+        obs = parse_cape(http_get("https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv"))
+        d, v = last(obs)
+        if d < (date.today() - timedelta(days=100)).isoformat():
+            raise RuntimeError("CAPE 자료가 오래됐다: %s" % d)
+        sig = "green" if v < 25 else ("yellow" if v < 33 else "red")
+        items.append(ind("cape", round(v, 1), "%.1f" % v, d, sig, monthly(obs),
+                         dict(horizon_changes(obs, "pct"), d1=None), "pct"))   # 월간이라 1일 변화는 없다
     except Exception as e:
         print("cape fail:", e, file=sys.stderr)
 
