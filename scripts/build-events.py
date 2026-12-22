@@ -122,24 +122,38 @@ def parse_calendar(cal, t0):
     return out
 
 
-def nasdaq_symbols(d):
-    req = urllib.request.Request(f"https://api.nasdaq.com/api/calendar/earnings?date={d}",
+NASDAQ_MAX_FAILS = 3
+_nasdaq_fails = 0   # 연속 실패 수
+
+
+def nasdaq_get(path):
+    """Nasdaq 캘린더 응답(dict) 또는 None(실패). 연속 3번 실패하면 이번 실행에서는 더 부르지 않는다 —
+    2026-12-18 부터 Actions 에서 응답이 없어 61회 × 30초로 작업 제한 30분을 넘겼다."""
+    global _nasdaq_fails
+    if _nasdaq_fails >= NASDAQ_MAX_FAILS:
+        return None
+    req = urllib.request.Request(f"https://api.nasdaq.com/api/calendar/{path}",
                                  headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
     try:
-        rows = ((json.loads(urllib.request.urlopen(req, timeout=30).read().decode()).get("data") or {}).get("rows") or [])
-    except Exception:
+        out = json.loads(urllib.request.urlopen(req, timeout=15).read().decode())
+    except Exception as e:
+        _nasdaq_fails += 1
+        print(f"Nasdaq 실패 {_nasdaq_fails}/{NASDAQ_MAX_FAILS} {path}: {e!r}", flush=True)
         return None
-    return {r.get("symbol") for r in rows}
+    _nasdaq_fails = 0
+    return out
+
+
+def nasdaq_symbols(d):
+    res = nasdaq_get(f"earnings?date={d}")
+    if res is None:
+        return None
+    return {r.get("symbol") for r in ((res.get("data") or {}).get("rows") or [])}
 
 
 def nasdaq_econ(d):
-    req = urllib.request.Request(f"https://api.nasdaq.com/api/calendar/economicevents?date={d}",
-                                 headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
-    try:
-        data = json.loads(urllib.request.urlopen(req, timeout=30).read().decode()).get("data")
-    except Exception:
-        return None
-    return (data or {}).get("rows") if data else None
+    data = (nasdaq_get(f"economicevents?date={d}") or {}).get("data")
+    return data.get("rows") if data else None
 
 
 def kst_label(d, hhmm):
@@ -221,6 +235,8 @@ def build(limit=None):
                 e["confirmedBy"] = "nasdaq"
         time.sleep(0.3)
     macro, warn = macro_events(t0, cal)
+    if us_dates and nasdaq_ok == 0:
+        warn.append("미국 실적: Nasdaq 교차 확인 전부 실패 — 날짜는 Yahoo 값만 있다")
     usd, usd_ok, usd_n = us_data_events(t0)
     if usd_ok == 0:
         warn.append("미국 경제지표: Nasdaq 조회 전부 실패 — 이번 파일에 미국 지표 일정이 없다(없다는 뜻은 아님)")
@@ -253,6 +269,16 @@ def selftest():
     assert (ok, n) == (1, 1) and [e["note"].split("직전 ")[-1] for e in ev] == ["0.6%", "3.7%"], "핵심 지표만·같은 값 줄은 한 번·타국 제외"
     assert ev[0]["scope"] == "data" and "예상" not in ev[0]["note"] and kst_label(date(2026, 11, 9), "09:30") == "한국 11-09 22:30" and kst_label(date(2026, 11, 9), "") == ""
     assert us_data_events(date(2026, 11, 9), 0, lambda d: None) == ([], 0, 1), "조회 실패는 빈 목록이 아니라 실패로 센다"
+    global _nasdaq_fails
+    calls, real = [], urllib.request.urlopen
+    def dead(*a, **k):
+        calls.append(1)
+        raise TimeoutError
+    urllib.request.urlopen = dead
+    try:
+        assert all(nasdaq_symbols(t0) is None and nasdaq_econ(t0) is None for _ in range(20)) and len(calls) == NASDAQ_MAX_FAILS, "연속 실패 뒤엔 안 부른다"
+    finally:
+        urllib.request.urlopen, _nasdaq_fails = real, 0
     print("build-events selftest OK")
 
 
