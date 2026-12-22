@@ -9,8 +9,8 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 188 |
-| 사전등록 문서(결과는 별도 파일) | 277 |
-| 정보·탐색 | 59 |
+| 사전등록 문서(결과는 별도 파일) | 279 |
+| 정보·탐색 | 60 |
 | 미분류 | 252 |
 
 ## 통과·채택 (28)
@@ -310,10 +310,12 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (277)
+## 사전등록 문서(결과는 별도 파일) (279)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-23 | PREREGISTERED | kr | [layer-money-flow-explore-prereg-2026-12.md](layer-money-flow-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 고객 쪽 층의 매출·주가·수급이 좋아지면 그 돈이 아래 공급 층으로 시차를 두고 내려가는가. 현실적 기대: 매출은 같은 분기(k=0)에 함께 움직이고 k=… |
+| 2026-12-21 | PREREGISTERED | kr | [young-rule40-forward-preregistration-2026-12.md](young-rule40-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (판정 안 함 — IC 칸). E 탐색(growth-candidates-explore-results-2026-12, REJECT)의 G1 — 신생 기업 안 40규칙 I… |
 | 2026-12-20 | PREREGISTERED | kr | [score-evaluation-contract-preregistration-2026-12.md](score-evaluation-contract-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 아님 — 어떤 점수(기존·신규)든 같은 잣대로 재기 위한 평가 계약이다. 이 문서는 지표·지평·구간·비용·영분포 문턱·판정 매핑을 결과 전에 고정한다… |
 | 2026-12-20 | PREREGISTERED | kr+us | [score-engine-v2-forward-preregistration-2026-12.md](score-engine-v2-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: 해당 없음. 질문 — "현재 점수(v1, latest.json totalScore)와 v2 엔진(2.1.1, latest-v2.json finalScore)의 상위 2… |
 | 2026-12-20 | PREREGISTERED | kr | [insider-owner-explore-prereg-2026-12.md](insider-owner-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 요청(2026-12-19~20) — 임원·주요주주 장내매수 보고가 접수일 뒤 20·60거래일 동안 대조 종목보다 더 오르는가. 2026-08 정찰(… |
@@ -592,10 +594,11 @@
 | 2026-09-19 | PREREGISTERED | kr | [futures-intraday-signal-preregistration-2026-09.md](futures-intraday-signal-preregistration-2026-09.md) | 결과를 보기 전에 고정한 사전등록. 주식 장중 연구(오프닝 페이드·VWAP 회귀·ORB 방향·갭 리버설)가 전부 거래비용(주식 최소 드래그 60bp)에서 죽었으므로, 왕복비용이 ≈1.25bp 인 선… |
 | 2026-09-05 | PREREGISTERED | kr | [futures-leadlag-preregistration-2026-09.md](futures-leadlag-preregistration-2026-09.md) | 결과를 보기 전에 작성한 사전등록 문서다. 판정치는 없다. 정보 존재 여부(INFORMATION) · OOS 재현(ROBUST) · 경제적 유용성(ECONOMIC)을 분리하고, "정보는 있으나 거래… |
 
-## 정보·탐색 (59)
+## 정보·탐색 (60)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-23 | INFORMATION | kr | [layer-money-flow-explore-results-2026-12.md](layer-money-flow-explore-results-2026-12.md) | 신호: 있음(같은 분기 동행만) · 경제성: 미달 — 위층과 아래층의 매출 증가율은 같은 분기에 함께 움직였다(부분상관 +.187, 위약 95% 선 +.065, 조정 p .004). 그러나 1·2분… |
 | 2026-12-20 | INFORMATION | kr | [score-eval-e2-results-2026-12.md](score-eval-e2-results-2026-12.md) | 신호: 있음(IC 만 — 세 모델 모두 BH 통과, 상위·분위·추세는 BH 미통과) · 경제성: M0 미달 · M1·M2 통과(30bp 후 +3.5bp·+2.9bp, 사실상 0 에 가까운 경계). … |
 | 2026-12-20 | EXPLORATORY | kr | [four-cluster-combo-explore-results-2026-12.md](four-cluster-combo-explore-results-2026-12.md) | 신호: 있음 · 경제성: 미달. K1 C4 IC .128(t 4.78, BH .009)·K3 IC 증분 +.053(t 4.87, BH .009) 통과 — 순위 정보는 저PSR 단독보다 크다. K2 … |
 | 2026-12-20 | EXPLORATORY | kr | [decline-revgrowth-explore-results-2026-12.md](decline-revgrowth-explore-results-2026-12.md) | 신호: 있음 · 경제성: 미달. C1(월간 IC .073, t 4.71, BH 조정 p .021) 탐색 통과, C2(상위 5분위 − 쇠퇴 등가중) gross +13bp · net −20bp(33.5… |
