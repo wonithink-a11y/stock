@@ -1,34 +1,127 @@
 {
- "asOf": "20261221",
+ "asOf": "20261222",
  "counts": {
-  "candidates": 483,
+  "candidates": 503,
   "claimEvidence": {
-   "decode": 89,
-   "px": 1,
-   "score": 41
+   "decode": 91,
+   "px": 2,
+   "score": 42
   },
-  "episodes": 41,
+  "episodes": 42,
   "flags": {
    "caution": 1,
-   "none": 36,
+   "none": 37,
    "미기록": 4
   },
   "invalidationKinds": {
    "candidate-dropped": 3,
    "close-below-ma": 2,
-   "drawdown-from-signal": 37,
-   "manual": 34,
-   "risk-state-added": 33,
-   "score-below": 36
+   "drawdown-from-signal": 38,
+   "manual": 35,
+   "risk-state-added": 34,
+   "score-below": 37
   },
   "outcomes": {
    "h20:ok": 25,
    "h5:ok": 39
   },
-  "runs": 24,
+  "runs": 25,
   "triggered": 34
  },
  "episodes": [
+  {
+   "asOf": "20261222",
+   "finalScore": 82.9,
+   "name": "동원산업",
+   "outcomes": {},
+   "rank": 11,
+   "rebuttal": {
+    "counters": [],
+    "eventId": "rebut:cand:20261222:CR-1.0:006040:v1:gemini-3.5-flash-lite",
+    "flag": "none",
+    "invalidations": [
+     {
+      "check": {
+       "kind": "risk-state-added"
+      },
+      "id": "I1",
+      "observed": null,
+      "text": "새로운 공시 위험 상태가 추가되면 논리가 깨진 것으로 봅니다.",
+      "triggeredAt": null
+     },
+     {
+      "check": {
+       "kind": "score-below",
+       "value": 80.0
+      },
+      "id": "I2",
+      "observed": null,
+      "text": "최종 점수가 80.0 아래로 내려간다.",
+      "triggeredAt": null
+     },
+     {
+      "check": {
+       "kind": "manual"
+      },
+      "id": "I3",
+      "observed": null,
+      "text": "종가가 20일 이동평균 아래에서 3거래일 연속 마감한다.",
+      "triggeredAt": null
+     },
+     {
+      "check": {
+       "kind": "drawdown-from-signal",
+       "pct": 15.0
+      },
+      "id": "I4",
+      "observed": null,
+      "text": "기준일 종가 대비 15% 넘게 하락한다.",
+      "triggeredAt": null
+     }
+    ]
+   },
+   "signalId": "cand:20261222:CR-1.0:006040",
+   "thesis": {
+    "claims": [
+     {
+      "claim": "동원산업은 최종 점수 82.9점을 기록하며 적격 342종목 중 11위를 차지하였고 가치 축에서 점수 기여가 컸습니다.",
+      "evidenceId": "score:20261222:006040",
+      "id": "T1",
+      "kind": "valuation",
+      "quote": "최종 점수 82.9 = 원점수 82.9 − 위험 감점 0. 적격 342종목 중 11위. 축별 점수: 재무 22.1 · 가치 50 · 기술 10.8 · 수급 0. 점수 기여(평균 대비): 가치 +25 · 재무 +7.1 · 기술 +0.8 · 수급 +0. 데이터 커버리지 88.9%."
+     },
+     {
+      "claim": "식품가공유통부문의 주요 품목으로 참치통조림 외의 식용 제품이 포함되어 있습니다.",
+      "evidenceId": "decode:006040:20261116000483#00",
+      "id": "T2",
+      "kind": "business",
+      "quote": "식품가공유통부문 | 제/상품 | 참치통조림 외 | 식용 | 동원참치 외 | 5,334,872 | 67.89%"
+     },
+     {
+      "claim": "물류사업부문에서는 보관 및 배송 관련 서비스를 제공하고 있습니다.",
+      "evidenceId": "decode:006040:20261116000483#01",
+      "id": "T3",
+      "kind": "business",
+      "quote": "물류사업부문 | 보관/배송 | 보관/배송 | 3PL 외 | - | 982,315 | 12.50%"
+     },
+     {
+      "claim": "기준일 종가는 38,100이며 최근 20거래일 수익률은 23.9%를 기록했습니다.",
+      "evidenceId": "px:20261222:006040",
+      "id": "T4",
+      "kind": "momentum",
+      "quote": "기준일 20261222 종가 38,100. 20일 평균 종가 33,962, 60일 평균 종가 34,208. 최근 20거래일 수익률 23.9%. 14일 평균 변동폭 1,646. 최근 250거래일 고가 49,950·저가 29,850 사이 위치 41%."
+     }
+    ],
+    "eventId": "thesis:cand:20261222:CR-1.0:006040:v1:gemini-3.5-flash-lite",
+    "model": "gemini-3.5-flash-lite",
+    "summary": "동원산업은 가치 축과 재무 축을 중심으로 높은 점수를 기록하여 적격 342종목 중 11위에 올랐습니다. 식품가공유통부문과 물류사업부문 등 다양한 사업을 영위하고 있으며 기준일 종가는 38,100을 기록했습니다.",
+    "verification": {
+     "claimsKept": 4,
+     "claimsTotal": 4
+    }
+   },
+   "ticker": "006040"
+  },
   {
    "asOf": "20261216",
    "finalScore": 81.6,
@@ -4049,85 +4142,85 @@
  "note": "관찰용 — 논리·반증은 LLM 주석이고 점수·후보 선별·주문에 쓰이지 않는다. 인용은 코드가 근거 묶음과 대조해 통과한 것만.",
  "today": [
   {
+   "episodeSignalId": "cand:20261113:CR-1.0:111770",
+   "finalScore": 87.7,
+   "isNew": false,
+   "name": "영원무역",
+   "rank": 1,
+   "signalId": "cand:20261222:CR-1.0:111770",
+   "ticker": "111770"
+  },
+  {
    "episodeSignalId": "cand:20261113:CR-1.0:071050",
    "finalScore": 87.4,
    "isNew": false,
    "name": "한국금융지주",
-   "rank": 1,
-   "signalId": "cand:20261221:CR-1.0:071050",
+   "rank": 2,
+   "signalId": "cand:20261222:CR-1.0:071050",
    "ticker": "071050"
   },
   {
    "episodeSignalId": "cand:20261113:CR-1.0:016360",
-   "finalScore": 87.3,
+   "finalScore": 85.9,
    "isNew": false,
    "name": "삼성증권",
-   "rank": 2,
-   "signalId": "cand:20261221:CR-1.0:016360",
+   "rank": 3,
+   "signalId": "cand:20261222:CR-1.0:016360",
    "ticker": "016360"
   },
   {
-   "episodeSignalId": "cand:20261113:CR-1.0:111770",
-   "finalScore": 87,
-   "isNew": false,
-   "name": "영원무역",
-   "rank": 3,
-   "signalId": "cand:20261221:CR-1.0:111770",
-   "ticker": "111770"
-  },
-  {
-   "episodeSignalId": "cand:20261113:CR-1.0:017960",
-   "finalScore": 86.8,
-   "isNew": false,
-   "name": "한국카본",
-   "rank": 4,
-   "signalId": "cand:20261221:CR-1.0:017960",
-   "ticker": "017960"
-  },
-  {
    "episodeSignalId": "cand:20261113:CR-1.0:069620",
-   "finalScore": 85.4,
+   "finalScore": 85.2,
    "isNew": false,
    "name": "대웅제약",
-   "rank": 5,
-   "signalId": "cand:20261221:CR-1.0:069620",
+   "rank": 4,
+   "signalId": "cand:20261222:CR-1.0:069620",
    "ticker": "069620"
   },
   {
    "episodeSignalId": "cand:20261113:CR-1.0:081660",
-   "finalScore": 85.1,
+   "finalScore": 85,
    "isNew": false,
    "name": "미스토홀딩스",
-   "rank": 6,
-   "signalId": "cand:20261221:CR-1.0:081660",
+   "rank": 5,
+   "signalId": "cand:20261222:CR-1.0:081660",
    "ticker": "081660"
   },
   {
+   "episodeSignalId": "cand:20261113:CR-1.0:001450",
+   "finalScore": 84.8,
+   "isNew": false,
+   "name": "현대해상",
+   "rank": 6,
+   "signalId": "cand:20261222:CR-1.0:001450",
+   "ticker": "001450"
+  },
+  {
    "episodeSignalId": "cand:20261113:CR-1.0:383220",
-   "finalScore": 84.5,
+   "finalScore": 84.4,
    "isNew": false,
    "name": "F&F",
    "rank": 7,
-   "signalId": "cand:20261221:CR-1.0:383220",
+   "signalId": "cand:20261222:CR-1.0:383220",
    "ticker": "383220"
   },
   {
    "episodeSignalId": "cand:20261113:CR-1.0:009970",
-   "finalScore": 84.4,
+   "finalScore": 83.7,
    "isNew": false,
    "name": "영원무역홀딩스",
    "rank": 8,
-   "signalId": "cand:20261221:CR-1.0:009970",
+   "signalId": "cand:20261222:CR-1.0:009970",
    "ticker": "009970"
   },
   {
-   "episodeSignalId": "cand:20261113:CR-1.0:001450",
-   "finalScore": 84.3,
+   "episodeSignalId": "cand:20261113:CR-1.0:017960",
+   "finalScore": 83.5,
    "isNew": false,
-   "name": "현대해상",
+   "name": "한국카본",
    "rank": 9,
-   "signalId": "cand:20261221:CR-1.0:001450",
-   "ticker": "001450"
+   "signalId": "cand:20261222:CR-1.0:017960",
+   "ticker": "017960"
   },
   {
    "episodeSignalId": "cand:20261113:CR-1.0:039490",
@@ -4135,61 +4228,79 @@
    "isNew": false,
    "name": "키움증권",
    "rank": 10,
-   "signalId": "cand:20261221:CR-1.0:039490",
+   "signalId": "cand:20261222:CR-1.0:039490",
    "ticker": "039490"
   },
   {
-   "episodeSignalId": "cand:20261211:CR-1.0:215200",
-   "finalScore": 83.4,
-   "isNew": false,
-   "name": "메가스터디교육",
+   "episodeSignalId": "cand:20261222:CR-1.0:006040",
+   "finalScore": 82.9,
+   "isNew": true,
+   "name": "동원산업",
    "rank": 11,
-   "signalId": "cand:20261221:CR-1.0:215200",
-   "ticker": "215200"
+   "signalId": "cand:20261222:CR-1.0:006040",
+   "ticker": "006040"
   },
   {
    "episodeSignalId": "cand:20261120:CR-1.0:071320",
-   "finalScore": 83.2,
+   "finalScore": 82.8,
    "isNew": false,
    "name": "지역난방공사",
    "rank": 12,
-   "signalId": "cand:20261221:CR-1.0:071320",
+   "signalId": "cand:20261222:CR-1.0:071320",
    "ticker": "071320"
-  },
-  {
-   "episodeSignalId": "cand:20261113:CR-1.0:095660",
-   "finalScore": 82.9,
-   "isNew": false,
-   "name": "네오위즈",
-   "rank": 13,
-   "signalId": "cand:20261221:CR-1.0:095660",
-   "ticker": "095660"
   },
   {
    "episodeSignalId": "cand:20261113:CR-1.0:033500",
    "finalScore": 82.5,
    "isNew": false,
    "name": "동성화인텍",
-   "rank": 14,
-   "signalId": "cand:20261221:CR-1.0:033500",
+   "rank": 13,
+   "signalId": "cand:20261222:CR-1.0:033500",
    "ticker": "033500"
   },
   {
-   "episodeSignalId": "cand:20261215:CR-1.0:175330",
-   "finalScore": 82.2,
+   "episodeSignalId": "cand:20261211:CR-1.0:215200",
+   "finalScore": 82.5,
    "isNew": false,
-   "name": "JB금융지주",
+   "name": "메가스터디교육",
+   "rank": 14,
+   "signalId": "cand:20261222:CR-1.0:215200",
+   "ticker": "215200"
+  },
+  {
+   "episodeSignalId": "cand:20261126:CR-1.0:036830",
+   "finalScore": 82.4,
+   "isNew": false,
+   "name": "솔브레인홀딩스",
    "rank": 15,
-   "signalId": "cand:20261221:CR-1.0:175330",
-   "ticker": "175330"
+   "signalId": "cand:20261222:CR-1.0:036830",
+   "ticker": "036830"
+  },
+  {
+   "episodeSignalId": "cand:20261113:CR-1.0:095660",
+   "finalScore": 82.4,
+   "isNew": false,
+   "name": "네오위즈",
+   "rank": 16,
+   "signalId": "cand:20261222:CR-1.0:095660",
+   "ticker": "095660"
+  },
+  {
+   "episodeSignalId": "cand:20261113:CR-1.0:005940",
+   "finalScore": 82.3,
+   "isNew": false,
+   "name": "NH투자증권",
+   "rank": 17,
+   "signalId": "cand:20261222:CR-1.0:005940",
+   "ticker": "005940"
   },
   {
    "episodeSignalId": "cand:20261202:CR-1.0:003090",
    "finalScore": 81.5,
    "isNew": false,
    "name": "대웅",
-   "rank": 16,
-   "signalId": "cand:20261221:CR-1.0:003090",
+   "rank": 18,
+   "signalId": "cand:20261222:CR-1.0:003090",
    "ticker": "003090"
   },
   {
@@ -4197,8 +4308,8 @@
    "finalScore": 81.3,
    "isNew": false,
    "name": "팬오션",
-   "rank": 17,
-   "signalId": "cand:20261221:CR-1.0:028670",
+   "rank": 19,
+   "signalId": "cand:20261222:CR-1.0:028670",
    "ticker": "028670"
   },
   {
@@ -4206,117 +4317,99 @@
    "finalScore": 80.9,
    "isNew": false,
    "name": "DL이앤씨",
-   "rank": 18,
-   "signalId": "cand:20261221:CR-1.0:375500",
-   "ticker": "375500"
-  },
-  {
-   "episodeSignalId": "cand:20261113:CR-1.0:009540",
-   "finalScore": 80.5,
-   "isNew": false,
-   "name": "HD한국조선해양",
-   "rank": 19,
-   "signalId": "cand:20261221:CR-1.0:009540",
-   "ticker": "009540"
-  },
-  {
-   "episodeSignalId": "cand:20261113:CR-1.0:195940",
-   "finalScore": 80.5,
-   "isNew": false,
-   "name": "HK이노엔",
    "rank": 20,
-   "signalId": "cand:20261221:CR-1.0:195940",
-   "ticker": "195940"
+   "signalId": "cand:20261222:CR-1.0:375500",
+   "ticker": "375500"
   }
  ],
  "todayExFinancial": [
   {
-   "finalScore": 87,
+   "finalScore": 87.7,
    "group": "유통·소비재",
    "inTop20": true,
    "name": "영원무역",
-   "overallRank": 3,
+   "overallRank": 1,
    "rank": 1,
    "ticker": "111770"
   },
   {
-   "finalScore": 86.8,
-   "group": "철강·비철금속",
-   "inTop20": true,
-   "name": "한국카본",
-   "overallRank": 4,
-   "rank": 2,
-   "ticker": "017960"
-  },
-  {
-   "finalScore": 85.4,
+   "finalScore": 85.2,
    "group": "바이오·헬스케어",
    "inTop20": true,
    "name": "대웅제약",
-   "overallRank": 5,
-   "rank": 3,
+   "overallRank": 4,
+   "rank": 2,
    "ticker": "069620"
   },
   {
-   "finalScore": 85.1,
+   "finalScore": 85,
    "group": "유통·소비재",
    "inTop20": true,
    "name": "미스토홀딩스",
-   "overallRank": 6,
-   "rank": 4,
+   "overallRank": 5,
+   "rank": 3,
    "ticker": "081660"
   },
   {
-   "finalScore": 84.5,
+   "finalScore": 84.4,
    "group": "유통·소비재",
    "inTop20": true,
    "name": "F&F",
    "overallRank": 7,
-   "rank": 5,
+   "rank": 4,
    "ticker": "383220"
   },
   {
-   "finalScore": 83.4,
-   "group": "유통·소비재",
+   "finalScore": 83.5,
+   "group": "철강·비철금속",
    "inTop20": true,
-   "name": "메가스터디교육",
-   "overallRank": 11,
-   "rank": 6,
-   "ticker": "215200"
+   "name": "한국카본",
+   "overallRank": 9,
+   "rank": 5,
+   "ticker": "017960"
   },
   {
-   "finalScore": 83.2,
+   "finalScore": 82.8,
    "group": "전력·전기장비",
    "inTop20": true,
    "name": "지역난방공사",
    "overallRank": 12,
-   "rank": 7,
+   "rank": 6,
    "ticker": "071320"
-  },
-  {
-   "finalScore": 82.9,
-   "group": "IT·소프트웨어",
-   "inTop20": true,
-   "name": "네오위즈",
-   "overallRank": 13,
-   "rank": 8,
-   "ticker": "095660"
   },
   {
    "finalScore": 82.5,
    "group": "화학·소재",
    "inTop20": true,
    "name": "동성화인텍",
-   "overallRank": 14,
-   "rank": 9,
+   "overallRank": 13,
+   "rank": 7,
    "ticker": "033500"
+  },
+  {
+   "finalScore": 82.5,
+   "group": "유통·소비재",
+   "inTop20": true,
+   "name": "메가스터디교육",
+   "overallRank": 14,
+   "rank": 8,
+   "ticker": "215200"
+  },
+  {
+   "finalScore": 82.4,
+   "group": "IT·소프트웨어",
+   "inTop20": true,
+   "name": "네오위즈",
+   "overallRank": 16,
+   "rank": 9,
+   "ticker": "095660"
   },
   {
    "finalScore": 81.5,
    "group": "바이오·헬스케어",
    "inTop20": true,
    "name": "대웅",
-   "overallRank": 16,
+   "overallRank": 18,
    "rank": 10,
    "ticker": "003090"
   },
@@ -4325,7 +4418,7 @@
    "group": "조선·해운·운송",
    "inTop20": true,
    "name": "팬오션",
-   "overallRank": 17,
+   "overallRank": 19,
    "rank": 11,
    "ticker": "028670"
   },
@@ -4334,18 +4427,9 @@
    "group": "건설·부동산·건자재",
    "inTop20": true,
    "name": "DL이앤씨",
-   "overallRank": 18,
+   "overallRank": 20,
    "rank": 12,
    "ticker": "375500"
-  },
-  {
-   "finalScore": 80.5,
-   "group": "바이오·헬스케어",
-   "inTop20": true,
-   "name": "HK이노엔",
-   "overallRank": 20,
-   "rank": 13,
-   "ticker": "195940"
   },
   {
    "finalScore": 80.4,
@@ -4353,26 +4437,35 @@
    "inTop20": false,
    "name": "녹십자",
    "overallRank": 21,
-   "rank": 14,
+   "rank": 13,
    "ticker": "006280"
+  },
+  {
+   "finalScore": 80.3,
+   "group": "전자부품·디스플레이",
+   "inTop20": false,
+   "name": "덕산네오룩스",
+   "overallRank": 23,
+   "rank": 14,
+   "ticker": "213420"
   },
   {
    "finalScore": 80,
    "group": "기계·장비",
    "inTop20": false,
    "name": "다우데이타",
-   "overallRank": 23,
+   "overallRank": 24,
    "rank": 15,
    "ticker": "032190"
   },
   {
-   "finalScore": 80,
-   "group": "전자부품·디스플레이",
+   "finalScore": 79.4,
+   "group": "반도체",
    "inTop20": false,
-   "name": "덕산네오룩스",
-   "overallRank": 24,
+   "name": "DB하이텍",
+   "overallRank": 26,
    "rank": 16,
-   "ticker": "213420"
+   "ticker": "000990"
   },
   {
    "finalScore": 79.1,
@@ -4384,12 +4477,21 @@
    "ticker": "006730"
   },
   {
+   "finalScore": 79.1,
+   "group": "미디어·엔터·광고",
+   "inTop20": false,
+   "name": "파라다이스",
+   "overallRank": 28,
+   "rank": 18,
+   "ticker": "034230"
+  },
+  {
    "finalScore": 78.5,
    "group": "통신·네트워크",
    "inTop20": false,
    "name": "KT",
    "overallRank": 29,
-   "rank": 18,
+   "rank": 19,
    "ticker": "030200"
   },
   {
@@ -4398,17 +4500,8 @@
    "inTop20": false,
    "name": "롯데정밀화학",
    "overallRank": 30,
-   "rank": 19,
-   "ticker": "004000"
-  },
-  {
-   "finalScore": 77.8,
-   "group": "IT·소프트웨어",
-   "inTop20": false,
-   "name": "넷마블",
-   "overallRank": 32,
    "rank": 20,
-   "ticker": "251270"
+   "ticker": "004000"
   }
  ]
 }
