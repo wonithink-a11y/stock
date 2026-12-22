@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""KOSPI200 선물 일봉 전 기간 수집기 (KRX drv/fut_bydd_trd).
+"""KOSPI200 선물 일봉 전 기간 수집기 (공공데이터포털, scripts/krx_rows.py — 2026-12-22 KRX Open API 에서 옮김).
+★ 새 소스는 전 거래일 자료를 13시(KST) 이후에 올린다 — 아침 9시에는 전일 종가가 아직 없다.
 
 연구 전용, .cache/ 아래. production 무변경.
 - 영업일 후보: 2010-01-04~오늘의 평일 열거, 휴장일은 응답이 빈 배열이라 그냥 지나감.
@@ -12,13 +13,14 @@
 """
 import datetime as dt
 import json
-import os
-import ssl
+import sys
 import time
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from krx_rows import krx_rows  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]  # 로컬 Windows 전용 하드코딩이던 것을
 # 2026-09-14에 포터블로 바꿈 - VM(Linux)에서 rv20-futures-paper-order.timer가
@@ -28,37 +30,8 @@ STATE = OUT_DIR / "_state.json"
 
 EMPTY_SETTLE_DAYS = 7  # 이만큼 지난 빈 응답만 휴장일로 확정
 
-_CTX = ssl.create_default_context()
-_CTX.check_hostname = False
-_CTX.verify_mode = ssl.CERT_NONE
-
-
-def load_env():
-    """저장소 루트 .env(로컬 개발환경)와 systemd EnvironmentFile(VM, 파일이
-    collector-venv/.env처럼 다른 자리에 있고 os.environ으로 이미 주입돼
-    있음) 둘 다 지원한다 - kisVtsClient.py/_load_env()와 같은 패턴
-    (2026-09-14, VM 실측: REPO/.env가 없어 FileNotFoundError로 죽던 문제)."""
-    env = {}
-    p = REPO / ".env"
-    if p.exists():
-        for line in p.read_text(encoding="utf-8").splitlines():
-            k, _, v = line.partition("=")
-            if k.strip():
-                env[k.strip()] = v.strip()
-    if os.environ.get("KRX_OPENAPI_KEY"):
-        env["KRX_OPENAPI_KEY"] = os.environ["KRX_OPENAPI_KEY"]
-    return env
-
-
-ENV = load_env()
-
-
 def krx_futures(date8):
-    req = urllib.request.Request(
-        "https://data-dbg.krx.co.kr/svc/apis/drv/fut_bydd_trd?basDd=" + date8,
-        headers={"AUTH_KEY": ENV["KRX_OPENAPI_KEY"], "User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=30, context=_CTX) as r:
-        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
+    return krx_rows("drv/fut_bydd_trd", date8)
 
 
 def business_days(start, end):

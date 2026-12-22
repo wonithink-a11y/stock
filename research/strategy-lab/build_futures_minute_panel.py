@@ -9,7 +9,7 @@ data/backfill/ 에 쓰지 않는다 - PEAD build_quarterly_earnings_panel.py 와
 붙여 검증하기 위한 원재료. 가설 검증 자체는 이 스크립트가 하지 않는다.
 
 ── 2026-09-04 Phase 0 실측으로 확정된 것 ────────────────────────────────
-계약 선택   KRX Open API drv/fut_bydd_trd (무료·로그인 불필요, 2016~).
+계약 선택   공공데이터포털(scripts/krx_rows.py, 옛 KRX drv/fut_bydd_trd).
             그날 실제 거래된 계약과 거래량을 주므로 롤오버가 자동으로 잡힌다.
 코드 변환   KRX ISU_CD(8) -> KIS FID_INPUT_ISCD(6)
             앞 4자 + 5번째 문자(월: 1~9 -> 01~09, A/B/C -> 10/11/12)
@@ -39,20 +39,21 @@ data/backfill/ 에 쓰지 않는다 - PEAD build_quarterly_earnings_panel.py 와
 import argparse
 import json
 import os
-import ssl
+import sys
 import time
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from krx_rows import krx_rows  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO / "research" / "strategy-lab" / ".cache" / "futures_minute"
 STATE = OUT_DIR / "_state.json"
 MANIFEST_DIR = REPO / "data" / "backfill" / "minute" / "manifest"
 KIS_BASE = "https://openapi.koreainvestment.com:9443"
-KRX_BASE = "https://data-dbg.krx.co.kr/svc/apis/"
 MINUTE_PATH = "/uapi/domestic-futureoption/v1/quotations/inquire-time-fuopchartprice"
 MINUTE_TR = "FHKIF03020200"
 HOUR_CLS = "30"
@@ -80,10 +81,6 @@ SESSIONS = {
     "day":   ("154500", "084500", False),
     "night": ("300000", "180000", True),
 }
-
-_CTX = ssl.create_default_context()
-_CTX.check_hostname = False
-_CTX.verify_mode = ssl.CERT_NONE
 
 MONTH_CHARS = {**{str(i): "%02d" % i for i in range(1, 10)},
                "A": "10", "B": "11", "C": "12"}
@@ -171,11 +168,7 @@ def kis_token():
 
 
 def krx_futures(date):
-    req = urllib.request.Request(KRX_BASE + "drv/fut_bydd_trd?basDd=" + date,
-                                 headers={"AUTH_KEY": ENV["KRX_OPENAPI_KEY"],
-                                          "User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=30, context=_CTX) as r:
-        return json.loads(r.read().decode("utf-8")).get("OutBlock_1") or []
+    return krx_rows("drv/all_futures", date)
 
 
 def fetch_page(code, div, date, hour):

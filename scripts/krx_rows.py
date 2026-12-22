@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 BASE = "https://apis.data.go.kr/1160100/"
 STOCK = "GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3"
@@ -25,12 +26,19 @@ PATHS = {   # 옛 KRX 경로 -> (새 기능, 추가 조건)
     "etp/etf_bydd_trd": (PRODUCT + "getETFPriceInfo_V3", {}),
     "etp/etn_bydd_trd": (PRODUCT + "getETNPriceInfo_V3", {}),
     "gen/gold_bydd_trd": ("GetGeneralProductInfoService_V3/getGoldPriceInfo_V3", {}),
+    "drv/opt_bydd_trd": ("GetDerivativeProductInfoService_V3/getOptionsPriceInfo_V3", {"likeItmsNm": "코스피"}),
+    "drv/all_futures": ("GetDerivativeProductInfoService_V3/getStockFuturesPriceInfo_V3", {}),   # 지수·금리·통화·주식선물 전부
     "drv/fut_bydd_trd": ("GetDerivativeProductInfoService_V3/getStockFuturesPriceInfo_V3", {"likeItmsNm": "코스피200 F"}),
 }
 FIELDS = {"ISU_NM": "itmsNm", "TDD_CLSPRC": "clpr", "CMPPREVDD_PRC": "vs", "FLUC_RT": "fltRt", "TDD_OPNPRC": "mkp",
           "TDD_HGPRC": "hipr", "TDD_LWPRC": "lopr", "ACC_TRDVOL": "trqu", "ACC_TRDVAL": "trPrc", "MKTCAP": "mrktTotAmt",
-          "LIST_SHRS": "lstgStCnt", "NAV": "nav", "IDX_IND_NM": "bssIdxIdxNm", "OBJ_STKPRC_IDX": "bssIdxClpr",
+          "LIST_SHRS": "lstgStCnt", "MKT_NM": "mrktCtg", "INVSTASST_NETASST_TOTAMT": "nPptTotAmt",
+          "SETL_PRC": "stmPrc", "IMP_VOLT": "iptVlty", "NAV": "nav", "IDX_IND_NM": "bssIdxIdxNm", "OBJ_STKPRC_IDX": "bssIdxClpr",
           "SPOT_PRC": "sptPrc", "ACC_OPNINT_QTY": "opnint"}
+OPTIONS = {"코스피200": "코스피200 옵션", "미니코스피200": "미니코스피200 옵션",
+           "코스피200 위클리M": "코스피200 위클리(월) 옵션", "코스피200 위클리": "코스피200 위클리(목) 옵션"}
+FIRST_DAY = "20200102"   # 이 소스의 첫 자료(2026-12-22 실측). 그 앞은 research/strategy-lab/data/krx-raw 등 보관본
+DAY_SUFFIX = {"코스피200", "미니코스피200", "코스닥150", "미국달러", "3년국채", "10년국채"}   # KRX 이름에 (주간)이 붙는 상품
 PAGE = 5000
 _reached = False      # 이 실행에서 한 번이라도 답을 받았는가
 
@@ -39,7 +47,12 @@ def _call(func, params, tries=6):
     """GitHub 서버에서는 요청의 약 30%가 시간 초과되고, 12대 중 3대는 끝까지 안 된다(2026-12-22 실측).
     그래서 짧게 여러 번 묻고, 한 번도 답을 못 받은 채 다 쓰면 작업을 끝낸다 — notify-failure.yml 이 다른 서버에서 다시 돌린다."""
     global _reached
-    key = urllib.parse.unquote(os.environ.get("DATA_GO_KR_API_KEY", "").strip())
+    key = os.environ.get("DATA_GO_KR_API_KEY", "").strip()
+    env = Path(__file__).resolve().parent.parent / ".env"
+    if not key and env.exists():          # 이 PC 에서 직접 돌릴 때
+        key = next((x.split("=", 1)[1].strip().strip("\"'") for x in env.read_text(encoding="utf-8").splitlines()
+                    if x.startswith("DATA_GO_KR_API_KEY=")), "")
+    key = urllib.parse.unquote(key)
     if not key:
         raise RuntimeError("DATA_GO_KR_API_KEY 가 없다")
     url = BASE + func + "?" + urllib.parse.urlencode({"serviceKey": key, "resultType": "json", **params})
@@ -67,24 +80,41 @@ def _num(v):
 
 
 def convert(path, r):
-    """공공데이터 한 행 → KRX 항목 이름."""
+    """공공데이터 한 행 → KRX 항목 이름. 파생은 주간(정규)만 있다 — 야간 행은 이 소스에 없다."""
     out = {"BAS_DD": str(r["basDt"]), "ISU_CD": r["srtnCd"]}
     for krx, pub in FIELDS.items():
         if pub in r:
-            out[krx] = r[pub] if krx in ("ISU_NM", "IDX_IND_NM") else _num(r[pub])
+            out[krx] = r[pub] if krx in ("ISU_NM", "IDX_IND_NM", "MKT_NM") else _num(r[pub])
     if out.get("FLUC_RT"):
         out["FLUC_RT"] = "%.2f" % float(out["FLUC_RT"])
-    if path == "drv/fut_bydd_trd":
-        cat = r["prdCtg"]                 # '파생 선물 코스피200 (주간)'
-        out["PROD_NM"] = "코스피200 선물" if " 코스피200 (" in cat else cat
-        out["MKT_NM"] = "야간" if cat.endswith("(야간)") else "정규"
-        for k in ("TDD_CLSPRC", "TDD_OPNPRC", "TDD_HGPRC", "TDD_LWPRC"):
-            if float(out.get(k) or 0) == 0:
-                out[k] = ""               # 거래 없음 — KRX 는 빈 칸, 여기는 0 으로 준다
+    if "stLstgCnt" in r:                  # ETF·ETN 은 상장좌수 항목 이름이 다르다
+        out["LIST_SHRS"] = r["stLstgCnt"]
+    if path.startswith("drv/"):
+        cat = r["prdCtg"].split(" ", 2)[2]    # '파생 선물 코스피200 (주간)' → '코스피200 (주간)'
+        if path == "drv/opt_bydd_trd":
+            out["PROD_NM"] = OPTIONS.get(cat, cat)
+            out["RGHT_TP_NM"] = "CALL" if " C " in r["itmsNm"] else "PUT"
+            out["ISU_NM"] += " (정규)"
+        else:
+            base = cat.replace(" (주간)", "").replace(" (야간)", "")
+            out["PROD_NM"] = base + " 선물"
+            out["MKT_NM"] = "야간" if cat.endswith("(야간)") else "정규"
+            out["ISU_NM"] = re.sub(r"\(\s*\d+\)$", "", out["ISU_NM"])      # 주식선물 이름 끝의 승수 '(  10)' — KRX 에는 없다
+            if base in DAY_SUFFIX:
+                out["ISU_NM"] += " (야간)" if out["MKT_NM"] == "야간" else " (주간)"
+        prices = ("TDD_CLSPRC", "TDD_OPNPRC", "TDD_HGPRC", "TDD_LWPRC")
+        for k in prices + ("CMPPREVDD_PRC", "SPOT_PRC", "SETL_PRC", "IMP_VOLT"):
+            if out.get(k):
+                out[k] = max("%.2f" % float(out[k]), out[k], key=len)     # 자릿수만 맞춘다 — 96.705 를 자르지 않는다
+        if float(out["TDD_CLSPRC"] or 0) == 0:    # 거래 없음 — KRX 는 빈 칸, 여기는 0 으로 준다
+            for k in prices + ("CMPPREVDD_PRC",):
+                out[k] = ""
     return out
 
 
 def krx_rows(path, ymd):
+    if ymd < FIRST_DAY:                   # 빈 목록을 돌려주면 휴장일로 기록된다
+        raise ValueError("%s: 공공데이터포털 자료는 %s 부터다" % (ymd, FIRST_DAY))
     func, extra = PATHS[path]
     rows, page = [], 1
     while True:

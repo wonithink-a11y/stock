@@ -15,6 +15,16 @@ assert (f["PROD_NM"], f["MKT_NM"], f["TDD_CLSPRC"], f["ACC_OPNINT_QTY"]) == ("�
 assert k.convert("drv/fut_bydd_trd", {**F, "prdCtg": "파생 선물 코스피200 (야간)"})["MKT_NM"] == "야간"
 assert k.convert("drv/fut_bydd_trd", {**F, "prdCtg": "파생 선물 미니코스피200 (주간)"})["PROD_NM"] != "코스피200 선물"
 
+g = k.convert("drv/all_futures", {**F, "prdCtg": "파생 선물 금양", "itmsNm": "금양       F 202504 (  10)", "clpr": "96.5", "sptPrc": "96.705"})
+assert (g["PROD_NM"], g["ISU_NM"], g["TDD_CLSPRC"], g["SPOT_PRC"]) == ("금양 선물", "금양       F 202504 ", "96.50", "96.705"), g
+o = k.convert("drv/opt_bydd_trd", {**S, "prdCtg": "파생 옵션 코스피200 위클리M", "itmsNm": "코스피위클리M P 2612W3   612.5", "iptVlty": "128"})
+assert (o["PROD_NM"], o["RGHT_TP_NM"], o["ISU_NM"], o["IMP_VOLT"]) == ("코스피200 위클리(월) 옵션", "PUT", "코스피위클리M P 2612W3   612.5 (정규)", "128.00"), o
+try:
+    k.krx_rows("sto/stk_bydd_trd", "20191230")
+    raise AssertionError("2020 앞은 빈 목록이 아니라 오류여야 한다")
+except ValueError:
+    pass
+
 
 def fake(pages, total):
     calls = []

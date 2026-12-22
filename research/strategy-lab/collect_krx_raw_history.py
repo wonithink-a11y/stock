@@ -9,6 +9,7 @@
 거래일은 코스피200 선물 일봉(.cache/kospi200_daily)에 있는 날. 거래일인데 빈 응답이면 empty.json 에 남긴다(교훈 75).
 """
 import json
+import os
 import sys
 import threading
 import time
@@ -18,8 +19,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
-
-from collect_etf_ohlc_krx import load_key
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "data" / "krx-raw"
@@ -34,6 +33,16 @@ SETS = {   # 이름: (경로, 첫 달, 끝 달) — 작은 것부터
 }
 WORKERS = 3
 stop = threading.Event()
+REPO = HERE.parents[1]
+
+
+def load_key() -> str:
+    if os.environ.get("KRX_OPENAPI_KEY"):
+        return os.environ["KRX_OPENAPI_KEY"]
+    for line in (REPO / ".env").read_text(encoding="utf-8").splitlines():
+        if line.startswith("KRX_OPENAPI_KEY="):
+            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    raise SystemExit("KRX_OPENAPI_KEY 가 없다(환경변수 또는 .env)")
 
 
 def fetch(key, path, day):
