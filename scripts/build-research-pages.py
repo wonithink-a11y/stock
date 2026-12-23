@@ -882,7 +882,7 @@ def rank_panel(led, prices, kosdaq_now, names, text, top=10):
     avg = re.search(r"^모델별 평균 코스닥 대비: (.+)$", text, re.M)
     return ('<h2 id="rank">지금까지 가장 많이 뽑힌 종목</h2>'
             f'<p class="meta">{total}번 실행 · 코스닥 대비는 처음 뽑힌 날부터 {dlab(last)[:5]}까지</p>'
-            '<p class="meta">Claude 는 전날 선택을 이어 가고 재무 자료도 거의 그대로라, 자주 뽑혔다고 더 확실한 종목은 아닙니다.</p>'
+            '<p class="meta">Claude 는 12.23까지 전날 선택을 이어 갔고(이후 매일 새로 고름) 재무 자료도 거의 그대로라, 자주 뽑혔다고 더 확실한 종목은 아닙니다.</p>'
             + tbl(rk[:top]) + (f'<details><summary>나머지 {len(rk) - top}종목</summary>{tbl(rk[top:])}</details>' if len(rk) > top else "")
             + (f'<p class="meta">모델별 평균(신생기업 제외) · {E(avg.group(1).replace("claude", "Claude").replace("gemini", "Gemini"))}</p>' if avg else ""))
 
