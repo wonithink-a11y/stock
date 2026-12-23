@@ -1,0 +1,69 @@
+{
+ "agents": {
+  "bundleSkipped": 0,
+  "candidates": 1,
+  "duplicates": 0,
+  "model": "gemini-3.5-flash-lite",
+  "promptVersion": "v1",
+  "quotaSkipped": 0,
+  "rebuttal": {
+   "failed": 0,
+   "flags": {
+    "caution": 0,
+    "none": 1,
+    "thesis-weak": 0
+   },
+   "invalidations": 4,
+   "manual": 1,
+   "written": 1
+  },
+  "skippedExisting": 0,
+  "thesis": {
+   "claimsKept": 2,
+   "claimsTotal": 3,
+   "failed": 0,
+   "written": 1
+  },
+  "written": 2
+ },
+ "candidates": {
+  "asOf": "20261223",
+  "candidates": 20,
+  "duplicates": 0,
+  "eligible": 341,
+  "excluded": {
+   "low-confidence": 2,
+   "risk-state": 7,
+   "trade-not-allowed": 3
+  },
+  "ruleVersion": "CR-1.0",
+  "runAt": "2026-12-24T03:13:31+09:00",
+  "staleScoreSkip": false,
+  "universe": 353,
+  "written": 20
+ },
+ "monitor": {
+  "checked": 83,
+  "duplicates": 0,
+  "expired": 0,
+  "triggered": [
+   {
+    "name": "동성화인텍",
+    "text": "최종 점수가 80점 아래로 내려갑니다.",
+    "ticker": "033500"
+   },
+   {
+    "name": "덕산네오룩스",
+    "text": "5거래일 연속 점수 상위 후보에서 빠진다.",
+    "ticker": "213420"
+   }
+  ],
+  "unknown": 0,
+  "written": 2
+ },
+ "outcomes": {
+  "duplicates": 0,
+  "measured": 2,
+  "written": 2
+ }
+}
