@@ -6,7 +6,7 @@
   python scripts/market-close-facts.py us [--ah TSLA,ORCL] [--out PATH]   # 평일 07:00 KST 미국장 마감 리포트
   python scripts/market-close-facts.py --selftest               # 네트워크 없이 계산 함수만 확인
 
-출처(전부 키 없음): Yahoo chart v8(지수·ETF·금리·환율·원자재·선물) · 네이버 모바일 증권 API
+출처(전부 키 없음): Yahoo chart v8(지수·ETF·금리·환율·원자재·선물 — 종가를 비운 날은 네이버 일봉, 없으면 60분봉으로 메운다) · 네이버 모바일 증권 API
 (국내 상승/하락 종목 수·투자자별 순매수·프로그램·거래대금·시총 상위 — 시총 상위 등락률은 네이버 차트 API 의 KRX 정규장 일봉으로 다시 계산) · 미 재무부 일일 금리(미국 2년물, 실패 시 FRED) · 구글 뉴스 RSS(원인 후보 기사 제목).
 값마다 barDate/asOf 와 fresh 를 붙인다. 못 받은 것은 추정으로 채우지 않고 missing 에 남긴다.
 
@@ -89,6 +89,86 @@ def daily_closes(chart):
     return rows
 
 
+# Yahoo 심볼 → 네이버 해외·국내 지수 코드(빈 날 메우기용)
+NAVER_INDEX = {"^KS11": "domestic/index/KOSPI", "^KQ11": "domestic/index/KOSDAQ", "^N225": "foreign/index/.N225",
+               "^TWII": "foreign/index/.TWII", "000001.SS": "foreign/index/.SSEC", "^HSI": "foreign/index/.HSI",
+               "^GSPC": "foreign/index/.INX", "^IXIC": "foreign/index/.IXIC", "^DJI": "foreign/index/.DJI",
+               "^SOX": "foreign/index/.SOX", "^VIX": "foreign/index/.VIX"}
+
+
+def null_days(chart, rows):
+    """Yahoo 가 날짜만 주고 종가를 비운 날(최근 21봉 안). 그냥 버리면 직전 봉이 이틀 전으로 밀려 등락률이 조용히 틀린다
+    (2026-12-23 코스피 −1.26% 표시, 실제 +0.97% — 12-22 종가가 비어 12-21 과 비교했다)."""
+    tz = ZoneInfo(chart["meta"].get("exchangeTimezoneName") or "UTC")
+    have, lo = {d for d, _ in rows}, rows[-21][0] if len(rows) >= 21 else rows[0][0]
+    return sorted({d for d in (datetime.fromtimestamp(t, tz).date() for t in chart.get("timestamp") or [])
+                   if d not in have and lo <= d < rows[-1][0]})
+
+
+def fill_days(rows, gaps, *sources):
+    """빈 날을 다른 출처 {날짜: 종가} 로 메운다. 그 출처가 앞뒤 날은 갖고 있는데 그날만 없으면 휴장으로 보고 버린다.
+    → (메운 rows, 끝내 모르는 날들)"""
+    out, unknown = dict(rows), []
+    for d in gaps:
+        for src in sources:
+            src = src() if callable(src) else src
+            if src and d in src:
+                out[d] = src[d]
+                break
+            if src and min(src) < d < max(src):
+                break
+        else:
+            unknown.append(d)
+    return sorted(out.items()), unknown
+
+
+def naver_closes(sym, start, end):
+    paths = [NAVER_INDEX[sym]] if sym in NAVER_INDEX else [f"foreign/item/{sym}", f"foreign/item/{sym}.O"] if sym.isalpha() else []
+    for p in paths:
+        try:
+            j = get_json(f"https://api.stock.naver.com/chart/{p}/day?startDateTime={start:%Y%m%d}0000&endDateTime={end:%Y%m%d}2359")
+        except Exception:  # noqa: BLE001
+            continue
+        if j:
+            return {datetime.strptime(x["localDate"], "%Y%m%d").date(): float(x["closePrice"]) for x in j if x.get("closePrice") is not None}
+    return {}
+
+
+def naver_ohl(start, end):
+    """코스피·코스닥 그날 시가·장중 최고·최저 → {심볼: {날짜: {...}}}. 표시 전용('하루' 화면의 장중 흐름)."""
+    out = {}
+    for sym in ("^KS11", "^KQ11"):
+        try:
+            j = get_json(f"https://api.stock.naver.com/chart/{NAVER_INDEX[sym]}/day?startDateTime={start:%Y%m%d}0000&endDateTime={end:%Y%m%d}2359")
+            out[sym] = {f"{x['localDate'][:4]}-{x['localDate'][4:6]}-{x['localDate'][6:]}":
+                        {"open": x["openPrice"], "high": x["highPrice"], "low": x["lowPrice"]} for x in j}
+        except Exception:  # noqa: BLE001 — 없으면 화면에서 그 줄만 빠진다
+            out[sym] = {}
+    return out
+
+
+def hourly_closes(sym):
+    """Yahoo 60분봉의 그날 마지막 값 — 네이버에 없는 계열용(동시호가 전 값이라 공식 종가와 0.1% 안팎 다를 수 있다)."""
+    try:
+        ch = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=3mo&interval=60m")["chart"]["result"][0]
+    except Exception:  # noqa: BLE001
+        return {}
+    tz = ZoneInfo(ch["meta"].get("exchangeTimezoneName") or "UTC")
+    return {datetime.fromtimestamp(t, tz).date(): float(c) for t, c in
+            zip(ch.get("timestamp") or [], ch["indicators"]["quote"][0].get("close") or []) if c is not None}
+
+
+def yahoo_daily(sym, rng="3mo", asof=None):
+    """Yahoo 일봉 + 빈 날 메우기 → (chart, rows, 끝내 모르는 날들). 일봉이 필요한 곳은 전부 이 함수를 쓴다."""
+    ch = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d")["chart"]["result"][0]
+    rows = [r for r in daily_closes(ch) if not asof or r[0] <= asof]
+    gaps = null_days(ch, rows) if rows else []
+    if not gaps:
+        return ch, rows, []
+    rows, unknown = fill_days(rows, gaps, lambda: naver_closes(sym, gaps[0] - timedelta(days=7), rows[-1][0]), lambda: hourly_closes(sym))
+    return ch, rows, unknown
+
+
 def pct(a, b):
     return None if a is None or b in (None, 0) else round((a / b - 1) * 100, 2)
 
@@ -158,27 +238,30 @@ def pick_kr_rows(yahoo, naver):
 
 def series_row(sym, name, group, kind, expected, now_utc, asof=None):
     try:
-        ch = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=3mo&interval=1d")["chart"]["result"][0]
+        ch, rows, unknown = yahoo_daily(sym, asof=asof)
     except Exception as e:  # noqa: BLE001 — 실패는 missing 으로 보고한다
         return {"sym": sym, "name": name, "group": group, "error": str(e)[:120]}
-    rows = daily_closes(ch)
-    if asof:
-        rows = [r for r in rows if r[0] <= asof]
     src = "Yahoo chart"
     if sym.endswith(".KS"):  # 국내 ETF — Yahoo 종가는 분배락 미수정이라 분배락 날 등락·5/20일 수익률이 KRX 와 어긋난다
         nv = naver_daily_kr(sym[:-3], asof or expected or now_utc.astimezone(KST).date(), days=45)
         rows, src = pick_kr_rows(rows, nv)
+        unknown = [] if src != "Yahoo chart" else unknown
     if len(rows) < 2:
         return {"sym": sym, "name": name, "group": group, "error": "봉 부족"}
     (d, c), (_, p) = rows[-1], rows[-2]
-    c5 = rows[-6][1] if len(rows) >= 6 else None
-    c20 = rows[-21][1] if len(rows) >= 21 else None
+    # 종가를 끝내 모르는 날이 그 사이에 있으면 며칠 전 대비인지 어긋난다 — 추정하지 않고 비운다
+    ok = lambda n: len(rows) > n and not any(u > rows[-n - 1][0] for u in unknown)  # noqa: E731
+    p = p if ok(1) else None
+    c5 = rows[-6][1] if ok(5) else None
+    c20 = rows[-21][1] if ok(20) else None
     rmt = ch["meta"].get("regularMarketTime")
     at = datetime.fromtimestamp(rmt, timezone.utc).astimezone(KST) if rmt and not asof else None
-    row = {"sym": sym, "name": name, "group": group, "kind": kind, "close": round(c, 4), "prevClose": round(p, 4),
+    row = {"sym": sym, "name": name, "group": group, "kind": kind, "close": round(c, 4), "prevClose": None if p is None else round(p, 4),
            "chgPct": pct(c, p), "chg5dPct": pct(c, c5), "chg20dPct": pct(c, c20), "barDate": d.isoformat(),
            "lastTradeKST": at.isoformat(timespec="minutes") if at else None, "source": src}
-    if group == "금리":  # 수익률(%) 계열은 변화율이 아니라 bp
+    if unknown:
+        row["unknownDays"] = [u.isoformat() for u in unknown]
+    if group == "금리" and p is not None:  # 수익률(%) 계열은 변화율이 아니라 bp
         row["chgBp"] = round((c - p) * 100, 1)
     if kind == "regular":
         row["fresh"] = d == expected
@@ -263,9 +346,8 @@ def after_hours(syms, asof=None):
     rows = []
     for s in syms:
         try:
+            _, day, unknown = yahoo_daily(s, asof=asof)
             if asof:
-                day = [r for r in daily_closes(get_json(
-                    f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=3mo&interval=1d")["chart"]["result"][0]) if r[0] <= asof]
                 if not day or day[-1][0] != asof:
                     raise ValueError("그날 일봉 없음")
                 p1 = int(datetime(asof.year, asof.month, asof.day, 16, tzinfo=NY).timestamp())
@@ -278,7 +360,7 @@ def after_hours(syms, asof=None):
             continue
         meta = ch["meta"]
         reg = day[-1][1] if asof else meta.get("regularMarketPrice")
-        prev = day[-2][1] if asof else meta.get("chartPreviousClose")
+        prev = day[-2][1] if len(day) > 1 and not any(u > day[-2][0] for u in unknown) else None   # meta.chartPreviousClose 는 빈 날이 있으면 더 옛날 값이다
         last = None
         for ts, c in zip(ch.get("timestamp") or [], ch["indicators"]["quote"][0].get("close") or []):
             t = datetime.fromtimestamp(ts, NY)
@@ -341,10 +423,9 @@ def z_last(closes, w=252):
 
 def sox_z(asof=None):
     try:
-        rows = daily_closes(get_json("https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?range=2y&interval=1d")["chart"]["result"][0])
+        _, rows, _ = yahoo_daily("^SOX", "2y", asof)
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)[:120]}
-    rows = [r for r in rows if not asof or r[0] <= asof]
     return {"date": rows[-1][0].isoformat(), "z": z_last([c for _, c in rows]),
             "note": "연구 메모 'SOX z ≥ 1' 조건 판정용. 미국 휴장이 끼면 연구는 여러 날 누적이라 근사다."}
 
@@ -409,10 +490,15 @@ def build(market, ah_extra, now_utc=None, asof=None):
         # 장중에 돌리면 barDate 가 오늘이어도 종가가 아니다 — false 면 루틴은 쓰지 않는다
         "regularSessionEnded": session_ended(market, exp, now_utc),
         "backfill": bool(asof),
-        "series": series, "missing": [f"{r['sym']} {r['name']}: {r['error']}" for r in series if "error" in r],
+        "series": series, "missing": [f"{r['sym']} {r['name']}: {r['error']}" for r in series if "error" in r]
+                   + [f"{r['name']} 종가 빈 날 {', '.join(r['unknownDays'])}" for r in series if r.get("unknownDays")],
         "repoData": repo_freshness(now_kst),
     }
     if market == "kr":
+        if exp:
+            ohl = naver_ohl(exp, exp)
+            for x in series:
+                x.update(ohl.get(x["sym"], {}).get(x.get("barDate"), {}))
         if asof:
             facts["kr"], miss = repo_flows(asof), ["상승/하락 종목 수·프로그램·거래대금·시총 상위·선물 투자자별(과거 날짜 — 네이버는 당일만)"]
             if not facts["kr"]:
@@ -495,6 +581,18 @@ def selftest():
     rows = daily_closes(ch)
     assert [r[1] for r in rows] == [99.0, 101.0], rows          # None 제거 · 마지막 봉은 확정값으로 덮음
     assert rows[-1][0].isoformat() == "2026-10-13"
+    # 빈 날: 12-22 종가가 null → 네이버로 메우면 +0.97%, 못 메우면 모르는 날, 출처에 그날만 없으면 휴장
+    k = lambda d, h=0: int(datetime(2026, 12, d, h, tzinfo=timezone.utc).timestamp())  # noqa: E731
+    kc = {"meta": {"exchangeTimezoneName": tz, "regularMarketTime": k(23, 6), "regularMarketPrice": 5223.44},
+          "timestamp": [k(18), k(21), k(22), k(23)], "indicators": {"quote": [{"close": [5150.48, 5290.34, None, 5223.44]}]}}
+    kr = daily_closes(kc)
+    dd = lambda d: datetime(2026, 12, d).date()  # noqa: E731
+    assert null_days(kc, kr) == [dd(22)]
+    fl, unk = fill_days(kr, [dd(22)], {dd(21): 5290.34, dd(22): 5173.41, dd(23): 5223.44})
+    assert unk == [] and pct(fl[-1][1], fl[-2][1]) == 0.97, fl
+    assert fill_days(kr, [dd(22)], {}, lambda: {dd(22): 5167.21})[0][-2] == (dd(22), 5167.21)   # 첫 출처가 비면 다음 출처
+    assert fill_days(kr, [dd(22)], {}, {}) == (kr, [dd(22)])
+    assert fill_days(kr, [dd(22)], {dd(21): 5290.34, dd(23): 5223.44}) == (kr, [])               # 휴장
     assert pct(101, 100) == 1.0 and pct(1, 0) is None and pct(None, 1) is None
     sat = datetime(2026, 10, 17, 9, tzinfo=KST)
     assert expected_session("kr", sat) is None

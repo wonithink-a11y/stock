@@ -915,6 +915,18 @@ def build_home(days):
     return page("리서치 — 후보", body, 0, "index.html")
 
 
+def day_new(led, day):
+    """대시보드 '하루' 화면용 — 그날 새로·다시 뽑힌 종목(첫날은 전부). 순수 함수."""
+    st, out = day_status(led, day)
+    by = {}
+    for r in led:
+        if r["date"] == day and st[r["code"]] != "keep":
+            x = by.setdefault(r["code"], {"code": r["code"], "name": r.get("name") or r["code"], "cat": r["cat"], "st": st[r["code"]], "who": []})
+            if r["who"] not in x["who"]:
+                x["who"].append(r["who"])
+    return {"picks": [by[c] for c in order_codes(by, st, {})], "keep": sum(v == "keep" for v in st.values()), "out": len(out)}
+
+
 def build_reports(items):
     order = {"섹터": 1, "비트코인": 2}
 
@@ -947,6 +959,9 @@ def build():
         (OUT / "r" / f"{stem}.html").write_text(render(src, stem, day=src.parent)[1], encoding="utf-8")
         days.append(src.parent.name)
     (OUT / "index.html").write_text(build_home(days), encoding="utf-8")
+    led = ledger()
+    (OUT / "days.json").write_text(json.dumps({"cats": {k: v.split("(")[0] for k, v in CATS.items()}, "days": {d: day_new(led, d) for d in days}},
+                                              ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (OUT / "reports.html").write_text(build_reports(items), encoding="utf-8")
     print(OUT, "후보", len(days), "일 · 리포트", len(items), "개")
 
@@ -969,6 +984,8 @@ def selftest():
     assert day_status(led, "3") == ({"B": "back", "D": "new", "E": "first", "C": "keep"}, ["A"]), day_status(led, "3")
     assert set(day_status(led, "1")[0].values()) == {"first"} and day_status(led, "1")[1] == []      # 첫날은 전부 새 종목이라고 하지 않는다
     assert order_codes("CEBD", day_status(led, "3")[0], {}) == ["D", "B", "E", "C"]
+    dn = day_new(led, "3")
+    assert [(x["code"], x["st"]) for x in dn["picks"]] == [("D", "new"), ("B", "back"), ("E", "first")] and (dn["keep"], dn["out"]) == (1, 1), dn
     rk = ranking(led, {"A": 110, "B": 90, "C": 130}, 105)
     assert [(x["code"], x["rank"]) for x in rk[:4]] == [("A", 1), ("C", 2), ("B", 2), ("D", 4)] and abs(rk[0]["ex"] - 5) < 1e-9 and rk[3]["ex"] is None, rk
     print("selftest ok")
