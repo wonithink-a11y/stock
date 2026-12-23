@@ -1,5 +1,5 @@
 {
-"updatedAt": "2026-12-22T07:30:49+00:00",
+"updatedAt": "2026-12-23T07:11:04+00:00",
 "windowDays": 30,
 "backtest": {
 "events": 547,
@@ -9,6 +9,24 @@
 "note": "상장 다음 날 시가 → 7일 뒤, BTC 대비. 연구 BL7 ROBUST · 강건성 PASS 4/4 · 업비트 원화 가격 CONSISTENT. 평균이지 개별 코인 예측이 아니다."
 },
 "listings": [
+{
+"base": "KUAISHOUB",
+"sym": "KUAISHOUBUSDT",
+"L": "2026-12-23",
+"stockLike": false
+},
+{
+"base": "MEITUANB",
+"sym": "MEITUANBUSDT",
+"L": "2026-12-23",
+"stockLike": false
+},
+{
+"base": "NVDLB",
+"sym": "NVDLBUSDT",
+"L": "2026-12-23",
+"stockLike": true
+},
 {
 "base": "BYDB",
 "sym": "BYDBUSDT",
@@ -112,7 +130,7 @@
 "stockLike": true
 }
 ],
-"symbolsTrading": 1386,
+"symbolsTrading": 1389,
 "firstDay": {
 "0GUSDT": "2025-09-22",
 "1000CATUSDT": "2024-12-17",
@@ -377,6 +395,7 @@
 "KORUBUSDT": "2026-07-22",
 "KSMUSDT": "2020-09-04",
 "KSTRBUSDT": "2026-10-21",
+"KUAISHOUBUSDT": "2026-12-23",
 "LAUSDT": "2025-07-09",
 "LAYERUSDT": "2025-02-11",
 "LAZIOUSDT": "2021-10-21",
@@ -403,6 +422,7 @@
 "MBLUSDT": "2020-02-21",
 "MDBBUSDT": "2026-10-14",
 "MEGAUSDT": "2026-04-30",
+"MEITUANBUSDT": "2026-12-23",
 "MELIBUSDT": "2026-11-18",
 "MEMEUSDT": "2023-11-03",
 "METABUSDT": "2026-06-30",
@@ -444,6 +464,7 @@
 "NOTUSDT": "2024-05-16",
 "NUBUSDT": "2026-11-18",
 "NVDABUSDT": "2026-06-11",
+"NVDLBUSDT": "2026-12-23",
 "NXPCUSDT": "2025-05-15",
 "OGNUSDT": "2020-01-09",
 "OGUSDT": "2020-12-30",
