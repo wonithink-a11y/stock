@@ -3,7 +3,8 @@
   python scripts/build-research-pages.py
   python scripts/build-research-pages.py --selftest
 
-- 목록: docs/research/index.html · 각 리포트: docs/research/r/<파일 이름>.html
+- 후보: docs/research/index.html(날짜별 선정 → 누적 순위) · 리포트 목록: reports.html · 산업지도: industry-map.html(손으로 쓴 페이지, 위 메뉴만 같다)
+- 각 리포트: docs/research/r/<파일 이름>.html
 - 리포트 옆 구조화 자료(research/company-reports/data/<이름>.json, picks/<날짜>/*.json)가 있으면 먼저 그림으로 보여준다:
   지표 타일 · 52주 범위 · 주가 선 · 실적 막대 · 수급 막대 · 섹터 산점도 · 온체인 위치 · 전략 비교 · 강점/약점 카드.
   모델이 쓴 전문은 '전체 리포트' 칸, 원자료는 '부록' 칸에 접어 둔다(표 대안).
@@ -293,7 +294,7 @@ def hero(title, sub, price=None, chg=None, stance=None, summary=None):
     pill = f'<span class="pill {STANCE.get(stance, "")}">종합 판단 · {E(stance)}</span>' if stance else ""
     pr = (f'<div class="price"><span class="big">{E(price)}</span> <span class="{dcls(chg[0])}">{E(chg[1])}</span></div>'
           if price else "")
-    return (f'<header class="hero"><div class="meta"><a href="../index.html">← 목록</a> · {E(sub)}</div><h1>{E(title)}</h1>{pr}{pill}'
+    return (f'<header class="hero"><div class="meta">{E(sub)}</div><h1>{E(title)}</h1>{pr}{pill}'
             + (f'<p class="sum">{E(summary)}</p>' if summary else "") + "</header>")
 
 
@@ -481,25 +482,90 @@ def mini_fin(f, key, unit=""):
     return bar_chart(items, h=150, fmt=lambda v: f"{v:,.0f}" if abs(v) >= 100 else f"{v:,.1f}", unit=unit)
 
 
+def ledger():
+    led = SRC / "picks" / "ledger.jsonl"
+    return [json.loads(l) for l in led.read_text(encoding="utf-8").splitlines()] if led.exists() else []
+
+
+def day_status(led, day):
+    """→ ({종목: new|back|first|keep}, [직전 실행에서 뽑혔다가 빠진 종목]). 그날까지의 기록만 본다. 순수 함수.
+    new = 처음 뽑힘 · back = 예전에 뽑혔다가 다시 · keep = 직전 실행에도 있음 · first = 견줄 이전 기록이 없는 갈래의 첫날(새 종목으로 세지 않는다)"""
+    runs = sorted({r["date"] for r in led if r["date"] < day})
+    now = [r for r in led if r["date"] == day]
+    prev = {r["code"] for r in led if runs and r["date"] == runs[-1]}
+    seen, cats = {r["code"] for r in led if r["date"] < day}, {r["cat"] for r in led if r["date"] < day}
+    st = {}
+    for r in now:
+        c = r["code"]
+        if c in prev:
+            st[c] = "keep"
+        elif c in seen:
+            st[c] = "back"
+        elif r["cat"] in cats:
+            st[c] = "new"
+        else:
+            st.setdefault(c, "first")
+    return st, [c for c in dict.fromkeys(r["code"] for r in led if runs and r["date"] == runs[-1]) if c not in st]
+
+
+def order_codes(codes, st, chg):
+    """새로 뽑힘 → 다시 뽑힘 → 갈래 첫날 → 계속 뽑힘, 같은 묶음 안은 직전 실행 대비 등락 순(없으면 뒤로)."""
+    return sorted(codes, key=lambda c: (("new", "back", "first", "keep").index(st.get(c, "keep")), -chg.get(c, -1e9)))
+
+
+def ranking(led, prices, kosdaq_now):
+    """누적 순위 — 뽑힌 날 수 → 두 모델이 같은 날 같은 갈래에서 함께 고른 날 수 → 코스닥 대비 수익. 순위는 앞의 둘로만 매겨 같으면 공동 순위. 순수 함수."""
+    by = {}
+    for r in led:
+        by.setdefault(r["code"], []).append(r)
+    out = []
+    for c, rs in by.items():
+        f = min(rs, key=lambda r: r["date"])
+        who = {}
+        for r in rs:
+            who.setdefault(r["date"], set()).add((r["cat"], r["who"]))
+        ret = (prices[c] / f["price"] - 1) * 100 if f.get("price") and prices.get(c) else None
+        ex = ret - (kosdaq_now / f["kosdaq"] - 1) * 100 if ret is not None and f.get("kosdaq") and kosdaq_now else None
+        out.append({"code": c, "days": len(who), "both": sum(len({k for k, _ in w}) < len(w) for w in who.values()), "first": f["date"], "last": max(who),
+                    "cats": [k for k in CATS if any(r["cat"] == k for r in rs)], "ret": ret, "ex": ex})
+    out.sort(key=lambda x: (-x["days"], -x["both"], -(x["ex"] if x["ex"] is not None else -1e9)))
+    for i, x in enumerate(out):
+        p = out[i - 1] if i else None
+        x["rank"] = p["rank"] if p and (p["days"], p["both"]) == (x["days"], x["both"]) else i + 1
+    return out
+
+
+def changes(day, led):
+    """직전 실행일 가격 대비 등락% → ({종목: %}, 직전 실행일)."""
+    runs = sorted({r["date"] for r in led if r["date"] < day})
+    P = lambda d: json.loads((SRC / "picks" / d / "pool.json").read_text(encoding="utf-8")).get("prices", {})
+    if not runs or not (SRC / "picks" / runs[-1] / "pool.json").exists():
+        return {}, None
+    a, b = P(runs[-1]), P(day)
+    return {c: (v / a[c] - 1) * 100 for c, v in b.items() if v and a.get(c)}, runs[-1]
+
+
+ST_PILL = {"new": '<span class="pill new">새로 뽑힘</span>', "back": '<span class="pill new">다시 뽑힘</span>'}
+
+
 def first_pick(day):
     """ledger.jsonl → {종목: (처음 고른 날, 그날 가격, 그날 코스닥)} — 이 날짜까지만."""
-    led = SRC / "picks" / "ledger.jsonl"
     out = {}
-    for line in (led.read_text(encoding="utf-8").splitlines() if led.exists() else []):
-        r = json.loads(line)
+    for r in ledger():
         if r["date"] <= day and r["code"] not in out:
             out[r["code"]] = (r["date"], r.get("price"), r.get("kosdaq"))
     return out
 
 
-def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, warn=None):
+def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, warn=None, st=None):
     x, dd = met.get(c, {}), det.get(c, {})
     whos = [w for w in ("claude", "gemini") if any(p["code"] == c for p in sel[w][k])]
     badges = "".join(f'<span class="badge {w}">{"Claude" if w == "claude" else "Gemini"}</span>' for w in whos)
     if len(whos) == 2:
         badges = '<span class="pill good">공동 추천</span>' + badges
-    if nth:
-        badges += f'<span class="pill">{"첫 선정" if nth == 1 else f"{nth}번째 선정"}</span>'
+    badges = ST_PILL.get(st, "") + badges
+    if nth > 1:
+        badges += f'<span class="pill">{nth}번째 선정</span>'
     if warn is not None:
         badges = f'<span class="pill crit">매출 감소 경고 {signed(warn, 0)}</span>' + badges
     chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
@@ -510,7 +576,7 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
     rets = dd.get("ret", {})
     f0d = first.get(c)
     since = ""
-    if f0d and f0d[1] and price_now:
+    if f0d and f0d[1] and price_now and nth > 1:              # 처음 뽑힌 날은 잴 수익이 없다
         r = (price_now / f0d[1] - 1) * 100
         ex = r - ((kosdaq_now / f0d[2] - 1) * 100) if f0d[2] and kosdaq_now else None
         since = (f'<div class="since">처음 고른 날 {f0d[0][5:]} 이후 <b class="{dcls(r)}">{signed(r, 1)}</b>'
@@ -533,8 +599,10 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
         nm = "Claude" if w == "claude" else "Gemini"
         why += (f'<details class="why"><summary><span class="badge {w}">{nm}</span> {inline(p.get("thesis", ""))}</summary>'
                 + sw(p.get("bull"), p.get("bear"), "상승 근거", "숏 논거") + f'<p class="kill">틀렸다고 볼 신호 · {inline(p.get("kill", ""))}</p></details>')
-    return (f'<article class="card"><header><b>{E(names.get(c, c))}</b><span class="meta">{c}</span><span class="bdg">{badges}</span></header>'
-            f'<div class="chips">{chips}</div>{since}{price}{fin}{why}</article>')
+    if price or fin:                                          # 그래프까지 펼치면 카드 하나가 폰 화면 한 장을 넘는다
+        price = f'<details class="why"><summary>주가·실적 그래프</summary>{price}{fin}</details>'
+    return (f'<article class="card" id="{k}-{c}"><header><b>{E(names.get(c, c))}</b><span class="meta">{c}</span><span class="bdg">{badges}</span></header>'
+            f'<div class="chips">{chips}</div>{since}{why}{price}</article>')
 
 
 def view_picks(day, text):
@@ -543,13 +611,18 @@ def view_picks(day, text):
     names, met, pools = pool.get("names", {}), pool.get("metrics", {}), pool.get("pools", {})
     sel = {w: {k: [p for p in raw[w].get(k, []) if isinstance(p, dict) and p.get("code") in pools.get(k, [])][:5] for k in CATS} for w in raw}
     first = first_pick(day.name)
-    led = [json.loads(l) for l in (SRC / "picks" / "ledger.jsonl").read_text(encoding="utf-8").splitlines()] if (SRC / "picks" / "ledger.jsonl").exists() else []
+    led = ledger()
     kosdaq_now = next((r["kosdaq"] for r in reversed(led) if r["date"] == day.name), None)
     led = [r for r in led if r["date"] <= day.name]
     nth = {}                                                  # 종목별 선정된 날 수(두 모델·모든 갈래 합쳐 하루 1번)
     for d, c in {(r["date"], r["code"]) for r in led}:
         nth[c] = nth.get(c, 0) + 1
-    body = hero(f"Claude vs Gemini 후보 비교 {day.name}", "같은 후보군에서 두 모델이 갈래마다 5개씩 따로 고른다 · 추적 관찰용")
+    st, _ = day_status(led, day.name)
+    chg, _ = changes(day.name, led)
+    runs = sorted(d.parent.name for d in (SRC / "picks").glob("*/report.md"))
+    i = runs.index(day.name) if day.name in runs else 0
+    nb = " · ".join(f'<a href="report-{d}.html">{t}</a>' for d, t in ((runs[i - 1] if i else None, "← 이전 날"), (runs[i + 1] if i + 1 < len(runs) else None, "다음 날 →")) if d)
+    body = hero(f"{dlab(day.name)} 후보", "Claude 와 Gemini 가 같은 후보군에서 갈래마다 5개씩 따로 고른 종목") + (f'<p class="meta">{nb}</p>' if nb else "")
     tabs, panes = "", ""
     warn = pool.get("warn", {})
     for i, (k, cname) in enumerate(CATS.items()):
@@ -557,18 +630,13 @@ def view_picks(day, text):
             continue
         a, b = [p["code"] for p in sel["claude"][k]], [p["code"] for p in sel["gemini"][k]]
         both = [c for c in a if c in b]
-        codes = both + [c for c in dict.fromkeys(a + b) if c not in both]          # 공동 추천을 맨 앞에
-        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now, nth.get(c, 0), warn.get(c)) for c in codes)
+        codes = order_codes(dict.fromkeys(a + b), st, chg)
+        cards = "".join(pick_card(c, k, sel, names, met, det, first, pool.get("prices", {}).get(c), kosdaq_now, nth.get(c, 0), warn.get(c), st.get(c)) for c in codes)
         tabs += (f'<button role="tab" id="t-{k}" aria-controls="p-{k}" aria-selected="{"true" if i == 0 else "false"}">'
-                 f'{E(cname.split("(")[0])}<span class="tn">공동 {len(both)} · 전체 {len(codes)}</span></button>')
+                 f'{E(cname.split("(")[0])}<span class="tn">{len(codes)}종목</span></button>')
         panes += (f'<section role="tabpanel" id="p-{k}" aria-labelledby="t-{k}" class="tp"><h2 class="tph">{E(cname)}</h2>'
                   f'<p class="meta">{E(CAT_RULE.get(k, ""))}</p><div class="cards">{cards}</div></section>')
     body += f'<div class="tabs" role="tablist">{tabs}</div>{panes}' + dropped(led, day.name, names, pool.get("prices", {}), kosdaq_now, first)
-    m = re.search(r"\| 종목 \|.*?(?=\n\n)", text, re.S)
-    if m:
-        rows = [[c.strip() for c in r.strip("|").split("|")] for r in m.group().splitlines()[2:]]
-        body += panel("추적 — 처음 고른 날 대비 코스닥 초과 수익", hbars([(f"{r[0]} · {r[1]}", num(r[4])) for r in rows], fmt=lambda v: f"{v:+.1f}%p", lw=200),
-                      "며칠·몇 주로는 운과 구분이 안 된다 — 판단은 6개월 뒤")
     return body + warn_list(warn, names) + full_report(text)
 
 
@@ -664,7 +732,17 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .kill{font-size:12px;color:var(--text-2)}
 .li{justify-content:flex-start;align-items:center;gap:10px;padding:10px 14px}.li b{margin-right:auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .pill{margin:0 0 0 auto;flex:none}.kd{flex:none;width:64px;font-size:11.5px;color:var(--text-2)}
-.tabs.dates button{flex:0 0 auto;min-width:76px}\n.mon{margin:8px 0}.mon summary{cursor:pointer;padding:12px 14px;border:1px solid var(--line);background:var(--surface-1);border-radius:8px;font-weight:600;display:flex;gap:10px;align-items:center}.mon[open] summary{margin-bottom:6px}.dh{padding:8px 14px 2px;font-size:12px;color:var(--text-2)}
+.tabs.dates{position:static}.tabs.dates button{flex:0 0 auto;min-width:76px}
+.rnav{display:flex;gap:4px;align-items:center;margin:0 0 14px;border-bottom:1px solid var(--line)}.rnav a{color:var(--text-2);text-decoration:none;padding:10px 12px;min-height:44px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.rnav a:hover{color:var(--text-1)}.rnav a[aria-current=page]{color:var(--text-1);border-bottom-color:var(--accent)}.rnav a:first-child{padding-left:0;font-weight:400}
+.pill.new{background:var(--accent);color:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.grid2 .panel{margin:0}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:8px;align-items:center;min-height:44px;padding:6px 14px;border-bottom:1px solid var(--line);color:var(--text-1);text-decoration:none}
+.pr:last-child{border-bottom:0}.pr:hover{background:var(--surface-2)}.pr b{font-weight:600;overflow-wrap:anywhere}.pr .pill{margin:0 0 0 6px;padding:1px 8px;font-size:11px}.pr .w{font-size:12px;color:var(--text-2);white-space:nowrap}.pr .v{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sumline{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:0 0 10px}.sumline a{margin-left:auto;font-weight:600}.sumline a,.hero .meta a{display:inline-block;padding:10px 0}
+.rk td{vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}.rk .pill{margin:0}.card{scroll-margin-top:80px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mon{margin:8px 0}.mon summary{cursor:pointer;padding:12px 14px;border:1px solid var(--line);background:var(--surface-1);border-radius:8px;font-weight:600;display:flex;gap:10px;align-items:center}.mon[open] summary{margin-bottom:6px}.dh{padding:8px 14px 2px;font-size:12px;color:var(--text-2)}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
@@ -688,7 +766,7 @@ p{margin:6px 0}ul{margin:6px 0;padding-left:18px}hr{border:0;border-top:1px soli
 details{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-1);padding:2px 14px}
 details>summary{cursor:pointer;font-weight:600;padding:10px 0}details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 .note{font-size:12px;margin-top:16px}
-@media (max-width:760px){.ax{font-size:17px}.lb,.vl{font-size:19px}.tiles{grid-template-columns:1fr 1fr}.duo,.trio,.swg,.cards{grid-template-columns:1fr}.big{font-size:24px}}
+@media (max-width:760px){.rk th,.rk td{padding:7px 6px}.ax{font-size:17px}.lb,.vl{font-size:19px}.tiles{grid-template-columns:1fr 1fr}.duo,.trio,.swg,.cards,.grid2{grid-template-columns:1fr}.big{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 """
 
@@ -698,7 +776,10 @@ JS = """
     document.getElementById(x.getAttribute('aria-controls')).hidden=!on}); history.replaceState(null,'','#'+b.id.slice(2))}
   bs.forEach(function(b,i){b.addEventListener('click',function(){pick(b)}); b.addEventListener('keydown',function(e){
     var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(d){var n=bs[(i+d+bs.length)%bs.length]; n.focus(); pick(n)}})});
-  function fromHash(){pick(bs.find(function(b){return '#'+b.id.slice(2)===location.hash})||bs[0])}
+  function fromHash(){var t=document.getElementById(decodeURIComponent(location.hash.slice(1))), tp=t&&t.closest('[role=tabpanel]');
+    if(tp){pick(document.getElementById(tp.getAttribute('aria-labelledby'))); t.scrollIntoView(); return}      /* #갈래-종목코드 → 그 탭을 열고 카드로 */
+    pick(bs.find(function(b){return '#'+b.id.slice(2)===location.hash})||bs.find(function(b){return b.getAttribute('aria-selected')==='true'})||bs[0]);
+    if(t) t.scrollIntoView()}      /* 탭 밖의 자리(#rank) */
   fromHash(); window.addEventListener('hashchange',fromHash);
 })();
 document.querySelectorAll('.lc').forEach(function(el){
@@ -718,11 +799,19 @@ document.querySelectorAll('.lc').forEach(function(el){
 """
 
 
-def page(title, body, depth):
+NAV = (("index.html", "후보"), ("industry-map.html", "산업지도"), ("reports.html", "리포트"))
+
+
+def rnav(cur, up=""):
+    return (f'<nav class="rnav" aria-label="리서치 메뉴"><a href="{up}../">← 대시보드</a>'
+            + "".join(f'<a href="{up}{h}"{" aria-current=page" if h == cur else ""}>{t}</a>' for h, t in NAV) + "</nav>")
+
+
+def page(title, body, depth, cur="reports.html"):
     up = "../" * depth
     return (f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{E(title)}</title><link rel="stylesheet" href="{up}../design/tokens.css"><style>{CSS}</style></head>'
-            f'<body><main>{body}<p class="note">조회·기록 전용 리서치 메모입니다. 매수·매도 권유가 아니며, 모델이 쓴 문장과 추정값은 검증되지 않았습니다.</p></main>'
+            f'<body><main>{rnav(cur, up)}{body}<p class="note">조회·기록 전용 리서치 메모입니다. 매수·매도 권유가 아니며, 모델이 쓴 문장과 추정값은 검증되지 않았습니다.</p></main>'
             f'<script>{JS}</script></body></html>')
 
 
@@ -736,7 +825,111 @@ def render(src, stem, data=None, day=None):
         body = {"company": view_company, "sector": view_sector, "btc": view_btc}[data["kind"]](data, rest)
     else:                                   # 구조화 자료가 없는 옛 리포트 — 글만
         body = hero(title, kind(stem)) + full_report(rest).replace("<details>", "<details open>", 1)
-    return title, page(title, body, 1)
+    return title, page(title, body, 1, "index.html" if day is not None else "reports.html")
+
+
+WK = "월화수목금토일"
+RECENT = 10                                                   # 첫 화면에 종목까지 싣는 실행일 수 — 그 전 날짜는 상세 페이지 링크만
+
+
+def dlab(day):
+    return f"{day[5:7]}.{day[8:10]}({WK[dt.date.fromisoformat(day).weekday()]})"
+
+
+def by_month(days, inner, unit="일"):
+    """지난 날짜를 달별로 접는다."""
+    return "".join(f'<details class="mon"><summary>{m[:4]}.{m[5:]}<span class="tn">{sum(d[:7] == m for d in days)}{unit}</span></summary>'
+                   f'<div class="panel list">{"".join(inner(d) for d in days if d[:7] == m)}</div></details>' for m in sorted({d[:7] for d in days}, reverse=True))
+
+
+def day_pane(day, led, names):
+    """그날 뽑힌 종목 — 갈래마다 새로 뽑힌 것부터."""
+    st, out = day_status(led, day)
+    chg, prev = changes(day, led)
+    rows = [r for r in led if r["date"] == day]
+    old = {r["cat"] for r in led if r["date"] < day}
+    href = f"r/report-{day}.html"
+    boxes = ""
+    for k, cname in CATS.items():
+        who = {}
+        for r in rows:
+            if r["cat"] == k:
+                who.setdefault(r["code"], set()).add(r["who"])
+        if not who:
+            continue
+        li = "".join(f'<a class="pr" href="{href}#{k}-{c}"><b>{E(names.get(c) or c)}{ST_PILL.get(st[c], "")}</b>'
+                     f'<span class="w">{"둘 다" if len(who[c]) == 2 else "Claude" if "claude" in who[c] else "Gemini"}</span>'
+                     f'<span class="v {dcls(chg.get(c))}">{signed(chg.get(c), 1)}</span></a>' for c in order_codes(who, st, chg))
+        note = "이날 시작한 갈래" if prev and k not in old else f"{dlab(prev)[:5]} 대비" if prev else ""
+        boxes += f'<section class="panel"><h2>{E(cname)}<span class="pm">{note}</span></h2>{li}</section>'
+    n = lambda *x: sum(v in x for v in st.values())
+    head = ("".join(f"<span>{t} <b>{v}</b></span>" for t, v in (("새로 뽑힘", n("new")), ("다시 뽑힘", n("back")), ("계속", n("keep")), ("빠짐", len(out))) if v)
+            if prev else f"<span>첫 실행일 · {len(st)}종목</span>")
+    gone = f'<p class="meta">빠진 종목 · {E(", ".join(names.get(c) or c for c in out))}</p>' if out else ""
+    return f'<div class="sumline">{head}<a href="{href}">고른 이유 보기 →</a></div><div class="grid2">{boxes}</div>{gone}'
+
+
+def rank_panel(led, prices, kosdaq_now, names, text, top=10):
+    rk = ranking(led, prices, kosdaq_now)
+    if not rk:
+        return ""
+    last, total = max(r["date"] for r in led), len({r["date"] for r in led})
+    row = lambda x: (f'<tr><td class="n">{x["rank"]}</td><td><b>{E(names.get(x["code"]) or x["code"])}</b>'
+                     f'{"" if x["last"] == last else " <span class=pill>지금은 빠짐</span>"}<br><span class="meta">{E(", ".join(CATS[k].split("(")[0] for k in x["cats"]))}</span></td>'
+                     f'<td class="n">{x["days"]}일</td><td class="n">{x["both"]}일</td><td class="n {dcls(x["ex"])}">{signed(x["ex"], 1, "%p")}</td></tr>')
+    tbl = lambda xs: ('<div class="tw rk"><table><thead><tr><th class="n">순위</th><th>종목</th><th class="n">뽑힌 날</th><th class="n">둘 다</th><th class="n">코스닥 대비</th></tr></thead><tbody>'
+                      + "".join(map(row, xs)) + "</tbody></table></div>")
+    avg = re.search(r"^모델별 평균 코스닥 대비: (.+)$", text, re.M)
+    return ('<h2 id="rank">지금까지 가장 많이 뽑힌 종목</h2>'
+            f'<p class="meta">{total}번 실행 · 코스닥 대비는 처음 뽑힌 날부터 {dlab(last)[:5]}까지</p>'
+            '<p class="meta">Claude 는 전날 선택을 이어 가고 재무 자료도 거의 그대로라, 자주 뽑혔다고 더 확실한 종목은 아닙니다.</p>'
+            + tbl(rk[:top]) + (f'<details><summary>나머지 {len(rk) - top}종목</summary>{tbl(rk[top:])}</details>' if len(rk) > top else "")
+            + (f'<p class="meta">모델별 평균(신생기업 제외) · {E(avg.group(1).replace("claude", "Claude").replace("gemini", "Gemini"))}</p>' if avg else ""))
+
+
+def date_tabs(days, sub, pane, cls=""):
+    tabs = "".join(f'<button role="tab" id="t-{d}" aria-controls="p-{d}" aria-selected="{"true" if i == 0 else "false"}">{dlab(d)}<span class="tn">{sub(d)}</span></button>'
+                   for i, d in enumerate(days))
+    return (f'<div class="tabs dates" role="tablist" aria-label="날짜">{tabs}</div>'
+            + "".join(f'<section role="tabpanel" id="p-{d}" aria-labelledby="t-{d}" class="tp {cls}">{pane(d)}</section>' for d in days))
+
+
+def build_home(days):
+    """후보: 날짜별 선정이 먼저, 누적 순위가 그다음."""
+    led = [r for r in ledger() if r["date"] in days]
+    body = '<header class="hero"><h1>후보</h1><div class="meta">평일 16:43 이후 Claude 와 Gemini 가 같은 후보군에서 따로 고릅니다 · <a href="#rank">누적 순위 ↓</a></div></header>'
+    if not led:
+        return page("리서치 — 후보", body + '<p class="meta">아직 없음</p>', 0, "index.html")
+    pool = json.loads((SRC / "picks" / days[0] / "pool.json").read_text(encoding="utf-8"))
+    names = {r["code"]: r["name"] for r in led}
+    kos = next((r["kosdaq"] for r in led if r["date"] == days[0]), None)
+
+    def sub(d):
+        st, _ = day_status(led, d)
+        v = list(st.values())
+        return " · ".join(f"{t} {v.count(k)}" for k, t in (("new", "새로"), ("back", "다시")) if k in v) or f"{len(v)}종목"
+    body += date_tabs(days[:RECENT], sub, lambda d: day_pane(d, led, names))
+    body += rank_panel(led, pool.get("prices", {}), kos, names, (SRC / "picks" / days[0] / "report.md").read_text(encoding="utf-8"))
+    if days[RECENT:]:
+        body += "<h2>지난 날짜</h2>" + by_month(days[RECENT:], lambda d: f'<a class="row li" href="r/report-{d}.html"><b>{dlab(d)}</b></a>')
+    return page("리서치 — 후보", body, 0, "index.html")
+
+
+def build_reports(items):
+    order = {"섹터": 1, "비트코인": 2}
+
+    def row(d, k, t, h, dd):
+        pill = f'<span class="pill {STANCE.get(dd["stance"], "")}">{E(dd["stance"])}</span>' if dd.get("stance") else ""
+        name = dd.get("name") or ("비트코인" if k == "비트코인" else t.split(" — ")[0])
+        return f'<a class="row li" href="{E(h)}"><span class="kd">{E(k)}</span><b>{E(name)}</b>{pill}</a>'
+    days = sorted({i[0] for i in items}, reverse=True)
+    of = lambda d: sorted((i for i in items if i[0] == d), key=lambda x: (order.get(x[1], 0), x[2]))
+    rows = lambda d: "".join(row(*x) for x in of(d))
+    body = '<header class="hero"><h1>리포트</h1><div class="meta">요청할 때 만든 종목·섹터·비트코인 리포트</div></header>'
+    body += date_tabs(days[:RECENT], lambda d: f"{len(of(d))}건", rows, "panel list") if days else '<p class="meta">아직 없음</p>'
+    if days[RECENT:]:
+        body += "<h2>지난 날짜</h2>" + by_month(days[RECENT:], lambda d: f'<div class="dh">{dlab(d)}</div>{rows(d)}')
+    return page("리서치 — 리포트", body, 0, "reports.html")
 
 
 def build():
@@ -748,44 +941,14 @@ def build():
         title, doc = render(src, src.stem, data)
         (OUT / "r" / f"{src.stem}.html").write_text(doc, encoding="utf-8")
         items.append((src.stem[:10], kind(src.stem), title, f"r/{src.stem}.html", data or {}))
-    for src in sorted((SRC / "picks").glob("*/report.md")):
+    days = []
+    for src in sorted((SRC / "picks").glob("*/report.md"), reverse=True):
         stem = f"report-{src.parent.name}"
-        title, doc = render(src, stem, day=src.parent)
-        (OUT / "r" / f"{stem}.html").write_text(doc, encoding="utf-8")
-        items.append((src.parent.name, kind(stem), title, f"r/{stem}.html", {}))
-
-    order = {"Claude vs Gemini": 0, "섹터": 2, "비트코인": 3}
-    short = lambda t, dd, k: ("유니콘·텐배거·가치 후보" if k == "Claude vs Gemini" else
-                              dd.get("name") or ("비트코인" if k == "비트코인" else t.split(" — ")[0]))
-
-    def row(d, k, t, h, dd):
-        pill = f'<span class="pill {STANCE.get(dd["stance"], "")}">{E(dd["stance"])}</span>' if dd.get("stance") else ""
-        lab = "후보 비교" if k == "Claude vs Gemini" else k
-        return f'<a class="row li" href="{E(h)}"><span class="kd">{E(lab)}</span><b>{E(short(t, dd, k))}</b>{pill}</a>'
-
-    days = sorted({i[0] for i in items}, reverse=True)
-    wk = "월화수목금토일"
-    dlab = lambda day: f"{day[5:7]}.{day[8:10]}({wk[dt.date.fromisoformat(day).weekday()]})"
-    of = lambda day: sorted((i for i in items if i[0] == day), key=lambda x: (order.get(x[1], 1), x[2]))
-    cur = [d for d in days if d[:7] == days[0][:7]] if days else []     # 최근 달은 날짜 탭, 지난 달은 달별로 접는다
-    tabs, panes = "", ""
-    for n, day in enumerate(cur):
-        xs = of(day)
-        tabs += (f'<button role="tab" id="t-{day}" aria-controls="p-{day}" aria-selected="{"true" if n == 0 else "false"}">'
-                 f'{dlab(day)}<span class="tn">{len(xs)}건</span></button>')
-        panes += f'<section role="tabpanel" id="p-{day}" aria-labelledby="t-{day}" class="tp panel list">{"".join(row(*x) for x in xs)}</section>'
-    old = ""
-    for mon in sorted({d[:7] for d in days[len(cur):]}, reverse=True):
-        ds = [d for d in days if d[:7] == mon]
-        inner = "".join(f'<div class="dh" id="{d}">{dlab(d)}</div>' + "".join(row(*x) for x in of(d)) for d in ds)
-        cnt = sum(len(of(d)) for d in ds)
-        old += f'<details class="mon"><summary>{mon[:4]}.{mon[5:]}<span class="tn">{len(ds)}일 · {cnt}건</span></summary><div class="panel list">{inner}</div></details>'
-    body = ('<header class="hero"><h1>리서치 리포트</h1><div class="meta"><a href="../">← 대시보드</a> · 날짜를 고르면 그날 만든 리포트</div></header>'
-            '<a class="row li panel" href="industry-map.html"><span class="kd">매일 갱신</span><b>산업지도 — 업종별 돈의 흐름</b></a>'
-            + (f'<div class="tabs dates" role="tablist">{tabs}</div>{panes}' if days else '<p class="meta">아직 없음</p>')
-            + (f'<h2 class="sub">지난 달</h2>{old}' if old else ""))
-    (OUT / "index.html").write_text(page("리서치 리포트", body, 0), encoding="utf-8")
-    print(OUT / "index.html", len(items), "개")
+        (OUT / "r" / f"{stem}.html").write_text(render(src, stem, day=src.parent)[1], encoding="utf-8")
+        days.append(src.parent.name)
+    (OUT / "index.html").write_text(build_home(days), encoding="utf-8")
+    (OUT / "reports.html").write_text(build_reports(items), encoding="utf-8")
+    print(OUT, "후보", len(days), "일 · 리포트", len(items), "개")
 
 
 def selftest():
@@ -800,6 +963,14 @@ def selftest():
     assert hbars([("x", None)]) == "" and range_bar(1, 1, 1) == "" and line_chart([("a", 1)]) == ""
     w = warn_list({"1": -30.0}, {"1": "<가>"})
     assert "1개 기업" in w and "&lt;가&gt;" in w and warn_list({}, {}) == ""
+    L = lambda d, w, k, c, p=100: {"date": d, "who": w, "cat": k, "code": c, "price": p, "kosdaq": 100}
+    led = [L("1", "claude", "value", "A"), L("1", "gemini", "value", "A"), L("1", "claude", "value", "B"), L("2", "claude", "value", "A", 120),
+           L("2", "claude", "value", "C"), L("3", "claude", "value", "B"), L("3", "claude", "value", "D"), L("3", "claude", "young", "E"), L("3", "gemini", "value", "C"), L("3", "claude", "young", "C")]
+    assert day_status(led, "3") == ({"B": "back", "D": "new", "E": "first", "C": "keep"}, ["A"]), day_status(led, "3")
+    assert set(day_status(led, "1")[0].values()) == {"first"} and day_status(led, "1")[1] == []      # 첫날은 전부 새 종목이라고 하지 않는다
+    assert order_codes("CEBD", day_status(led, "3")[0], {}) == ["D", "B", "E", "C"]
+    rk = ranking(led, {"A": 110, "B": 90, "C": 130}, 105)
+    assert [(x["code"], x["rank"]) for x in rk[:4]] == [("A", 1), ("C", 2), ("B", 2), ("D", 4)] and abs(rk[0]["ex"] - 5) < 1e-9 and rk[3]["ex"] is None, rk
     print("selftest ok")
 
 
