@@ -195,3 +195,12 @@ export function deadmanDue(stopsCount, hbMs, nowMs, dm) {
   if (st.active) return { send: true, kind: 'up', dm: { active: false, lastAlert: 0 } };
   return { send: false, kind: null, dm: st };
 }
+
+/** 마감 리포트가 공개 화면에 있어야 하는 시각(07:40 미국장 · 18:40 한국장 KST)이면 {market, day, id}, 아니면 null. 리포트는 07:02~08·18:10~18 에 올라온다. */
+export function reportDue(now) {
+  const kst = new Date(now.getTime() + 9 * 3600e3).toISOString(), hm = kst.slice(11, 16);
+  const market = { '07:40': 'us', '18:40': 'kr' }[hm];
+  if (!market) return null;
+  const day = market === 'us' ? etDate(now) : kst.slice(0, 10);
+  return { market, day, id: `${day}-${market}` };
+}

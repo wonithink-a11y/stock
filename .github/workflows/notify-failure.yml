@@ -38,6 +38,7 @@ on:
       - fundamentals-us
       # 2026-10-13 - 장 마감 리포트 전달. 실패하면 그날 리포트가 안 온다(콘텐츠지만 전달 장애라 넣는다)
       - market-report-telegram
+      - market-report-check      # 숫자가 틀리면 스스로 알리고 초록. 붉으면 검사 자체가 고장(2026-12-24)
       - Update macro.json
       # 2026-10-18 - 분기 1~2회라 실패를 놓치면 석 달 낡는다
       - us-13f

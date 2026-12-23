@@ -96,4 +96,26 @@ await t('원격 킬: 서명 링크로만 켜고, 태블릿이 가져가 ack 하�
   assert.equal(sent().filter((m) => m.text.includes('긴급 정지 적용')).length, 2);
 });
 
+await t('마감 리포트가 없으면 07:40·18:40 에 한 번 알리고, 있거나 휴장이면 조용하다', async () => {
+  const old = globalThis.fetch; let files = [], bar = '20261116', out = [];
+  env.ALERTS.get = async () => null;                                                                                          // 다른 매분 작업은 조용히
+  globalThis.fetch = async (url, init) => {
+    url = String(url);
+    if (url.includes('api.telegram.org')) { out.push(JSON.parse(init.body)); return Response.json({ ok: true }); }
+    if (url.includes('market-reports/index.json')) return files ? Response.json({ files }) : new Response('', { status: 503 });
+    if (url.includes('api.stock.naver.com')) return bar === null ? new Response('', { status: 500 }) : Response.json(bar ? [{ localDate: bar }] : []);
+    return new Response('', { status: 500 });
+  };
+  const at = async (iso) => { out = []; const ps = []; await worker.scheduled({ cron: '* * * * *', scheduledTime: Date.parse(iso) }, env, { waitUntil: (p) => ps.push(p) }); await Promise.all(ps); return out; };
+  let s = await at('2026-11-16T18:40:00+09:00'); assert.equal(s.length, 1); assert.equal(s[0].chat_id, '111'); assert.match(s[0].text, /2026-11-16 한국장/);
+  s = await at('2026-11-17T07:40:00+09:00'); assert.match(s[0].text, /2026-11-16 미국장/);                                      // 미국 날짜는 하루 전
+  assert.equal((await at('2026-11-16T18:41:00+09:00')).length, 0);
+  files = ['2026-11-16-kr.md']; assert.equal((await at('2026-11-16T18:40:00+09:00')).length, 0);
+  files = null; assert.equal((await at('2026-11-16T18:40:00+09:00')).length, 1);                                                // 공개 화면이 죽어도 알린다
+  files = []; bar = ''; assert.equal((await at('2026-11-16T18:40:00+09:00')).length, 0);                                        // 휴장
+  bar = null; assert.match((await at('2026-11-16T18:40:00+09:00'))[0].text, /휴장 여부는 확인하지 못/);
+  assert.equal((await at('2026-11-15T18:40:00+09:00')).length, 0);                                                              // 일요일
+  globalThis.fetch = old;
+});
+
 console.log(`OK ${n}/${n}`);
