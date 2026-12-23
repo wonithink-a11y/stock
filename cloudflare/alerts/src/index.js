@@ -4,7 +4,7 @@
 //   40 6 * * 1-5   국내 마감 요약(KST 15:40) — 코스피200·코스닥150(ETF)                           [텔레그램만]
 //   10 21 * * 1-5  미국 마감 요약(KST 06:10, 서머타임이어도 마감 뒤) — S&P500·나스닥100·감시 종목  [텔레그램만]
 // 상태: KV ALERTS — targets · fired · vix_last · move_state · kakao_token. 시크릿: TELEGRAM_BOT_TOKEN · TELEGRAM_CHAT_ID · KAKAO_REST_API_KEY · (KAKAO_CLIENT_SECRET) · ADMIN_KEY
-import { vixAlert, checkTargets, parseNaverQuote, checkMoves, checkVixLevel, digestMessage, marketOpen, etDate, tid, evalStops, stopLine, stopId, deadmanDue, MAX_STOPS } from './core.js';
+import { vixAlert, checkTargets, parseNaverQuote, checkMoves, checkVixLevel, digestMessage, marketOpen, etDate, tid, evalStops, stopLine, stopId, deadmanDue, reportDue, MAX_STOPS } from './core.js';
 
 const DASH = 'https://wonithink-a11y.github.io/stock/';
 const UA = { 'User-Agent': 'Mozilla/5.0' };
@@ -180,9 +180,22 @@ async function deadmanJob(env, now) {
   if (JSON.stringify(r.dm) !== JSON.stringify(dm)) await env.ALERTS.put('dm', JSON.stringify(r.dm));
 }
 
+/** 07:40·18:40 KST 에 한 번: 장이 열렸는데 마감 리포트가 공개 화면에 없으면 알린다(텔레그램만). 숫자 검산은 GitHub Actions market-report-check 몫. */
+async function reportMissingJob(env, now) {
+  const due = reportDue(now);
+  if (!due) return;
+  const get = async (u) => { const r = await fetch(u, { headers: UA }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
+  const files = await get(`${DASH}data/market-reports/index.json?t=${now.getTime()}`).then((j) => j.files, (e) => (console.log('리포트 목록 실패', String(e)), []));
+  if (files.includes(`${due.id}.md`)) return;
+  const d = due.day.replaceAll('-', ''), code = due.market === 'us' ? 'foreign/index/.INX' : 'domestic/index/KOSPI';
+  const open = await get(`https://api.stock.naver.com/chart/${code}/day?startDateTime=${d}0000&endDateTime=${d}2359`).then((j) => j.some((x) => x.localDate === d), () => null);
+  if (open === false || (open === null && [0, 6].includes(new Date(due.day).getUTCDay()))) return;      // 그날 봉이 없으면 휴장
+  await send(env, `[리포트 없음] ${due.day} ${due.market === 'us' ? '미국장' : '한국장'} 마감 리포트가 ${kstClock(now)} 까지 공개 화면에 올라오지 않았습니다.${open === null ? '\n휴장 여부는 확인하지 못했습니다.' : ''}\n클라우드 작업 확인: https://claude.ai/code/routines`, { kakao: false });
+}
+
 /** 크론 1개(매분)가 손절 감시·엔진 멈춤을 돌리고, 5분마다 기존 가격 목표·등락률 작업도 돌린다. */
 async function minuteJob(env, now) {
-  const jobs = [['손절', stopsJob], ['엔진멈춤', deadmanJob]];
+  const jobs = [['손절', stopsJob], ['엔진멈춤', deadmanJob], ['리포트', reportMissingJob]];
   if (now.getUTCMinutes() % 5 === 0) jobs.push(['가격', priceJob]);
   const rs = await Promise.allSettled(jobs.map(([, f]) => f(env, now)));
   rs.forEach((x, i) => { if (x.status === 'rejected') console.log(jobs[i][0], '작업 실패', String(x.reason)); });

@@ -1,0 +1,42 @@
+name: market-report-check
+
+# 마감 리포트가 올라오면 숫자를 네이버 종가로 검산하고, 어긋날 때만 장애 방에 한 통 보낸다(scripts/check-market-report.py).
+# push 로 깨운다 — 이 저장소의 예약 실행은 5~8시간 늦는다(2026-12-23 실측). 안 올라온 날은 Workers 가 07:40·18:40 KST 에 본다.
+on:
+  push:
+    branches: [main]
+    paths: ['reports/market-daily/**']
+  workflow_dispatch:
+    inputs:
+      reports:
+        description: '검사할 리포트(공백 구분, 예: 2026-12-23-kr) 또는 --all'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 검산
+        env:
+          BEFORE: ${{ github.event.before }}
+          MANUAL: ${{ github.event.inputs.reports }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: |
+          set -o pipefail
+          stems="$MANUAL"
+          if [ -z "$stems" ]; then
+            stems=$(git diff --name-only --diff-filter=AM "$BEFORE" HEAD -- reports/market-daily | sed -nE 's#.*/([0-9-]{10}-(kr|us))\..*#\1#p' | sort -u | tr '\n' ' ')
+          fi
+          echo "대상: ${stems:-없음}"
+          python scripts/check-market-report.py $stems   # 공백 분리 의도
