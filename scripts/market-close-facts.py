@@ -241,7 +241,7 @@ def naver_kr(expected):
 
 
 def repo_flows(asof):
-    """과거 날짜의 국내 투자자별 순매수 — 저장소 market_flows.json(pykrx, KRX 확정치)."""
+    """과거 날짜의 국내 투자자별 순매수 — 저장소 market_flows.json(네이버 일별)."""
     try:
         j = json.loads((REPO / "docs" / "data" / "market_flows.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
@@ -253,7 +253,7 @@ def repo_flows(asof):
             net = {i["name"]: round(i["net"] / 1e8) for i in day["items"]}
             out[code] = {"flows억원": {"bizdate": day["date"], "개인": net.get("개인"), "외국인": net.get("외국인"),
                                       "기관": net.get("기관합계")},
-                         "fresh": True, "note": "KRX 확정치(pykrx, 저장소 market_flows.json). 종목 수·프로그램·시총 상위는 과거 날짜라 없음."}
+                         "fresh": True, "note": "네이버 일별(저장소 market_flows.json). 종목 수·프로그램·시총 상위는 과거 날짜라 없음."}
     return out
 
 

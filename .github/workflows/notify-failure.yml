@@ -30,10 +30,11 @@ on:
       - shares-snapshot
       # 2026-09-21 추가 - 실패하면 하위 데이터가 조용히 낡는 것들. 최근 30회 실패율을 재고
       # 넣었다(실패는 전부 09-01~09-02 의 일회성 push 충돌·exit 1 이고 이후 초록).
-      # ★ market-flows 는 일부러 뺐다 - KRX 가 JSON 대신 차단 페이지를 주는 자가회복형 실패가
-      #   30회 중 3회라 알림 피로가 이득보다 크다(교훈81, shares-snapshot 과 같은 벽).
-      #   news·disclosures·intraday-alert·daily-analysis 도 콘텐츠·고빈도라 뺐다 - 장애 방은
+      # 2026-12-23 market-flows 추가 - KRX 벽 때문에 뺐었는데 네이버로 옮겨 그 이유가 없어졌다.
+      #   빠져 있던 동안 11-13 부터 빈 파일이 초록으로 쌓였다.
+      # news·disclosures·intraday-alert·daily-analysis 는 콘텐츠·고빈도라 뺐다 - 장애 방은
       #   '뭐가 뜨면 무조건 고장'이어야 한다.
+      - market-flows
       - fundamentals-us
       # 2026-10-13 - 장 마감 리포트 전달. 실패하면 그날 리포트가 안 온다(콘텐츠지만 전달 장애라 넣는다)
       - market-report-telegram

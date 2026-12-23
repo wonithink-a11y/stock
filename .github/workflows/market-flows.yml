@@ -1,7 +1,7 @@
-name: Fetch market flows (KRX)
+name: market-flows
 
-# 코스피/코스닥 투자자별 매매동향(순매수)을 KRX에서 받아 docs/data/market_flows.json 갱신.
-# 첫 실행은 응답 컬럼 구조를 로그로 확인하는 용도(Actions 로그 확인).
+# 코스피/코스닥 투자자별 매매동향(순매수)을 네이버에서 받아 docs/data/market_flows.json 갱신.
+# 2026-12-23 KRX(pykrx) 에서 교체 — 로그인이 막혀 11-13 뒤로 빈 파일을 쓰면서 초록이었다.
 
 on:
   schedule:
@@ -26,23 +26,9 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install pykrx
-        run: pip install pykrx
-
-      - name: Fetch market flows from KRX (pykrx)
-        env:
-          KRX_ID: ${{ secrets.KRX_ID }}       # data.krx.co.kr 무료 계정 (세부 투자자 데이터용)
-          KRX_PW: ${{ secrets.KRX_PW }}
-        # pykrx는 KRX_ID/KRX_PW가 있으면 import 시점에 KRX 로그인을 시도하는데,
-        # 로그인 엔드포인트가 간헐적으로 HTML(비-JSON)을 돌려주면 import 자체가
-        # 죽는다(2026-08-28·09-02 실측 JSONDecodeError → 그날 데이터 결측).
-        # 스크립트가 최근 25일을 통째로 다시 만들므로 재시도는 멱등하다.
-        run: |
-          for i in 1 2 3; do
-            python scripts/fetch_market_flows.py && exit 0
-            echo "KRX 응답 실패 - 재시도 $i"; sleep 90
-          done
-          exit 1
+      # 하루라도 못 받거나 빈 날이 많으면 파일을 안 쓰고 실패한다 → notify-failure 가 장애 방에 알린다
+      - name: Fetch market flows (Naver)
+        run: python scripts/fetch_market_flows.py --selftest && python scripts/fetch_market_flows.py
 
       - name: Commit market_flows.json
         run: |
@@ -50,7 +36,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/data/market_flows.json
           git diff --staged --quiet && echo "변경 없음" && exit 0
-          git commit -m "chore: update market flows from KRX"
+          git commit -m "chore: update market flows"
           for i in 1 2 3 4 5; do
             git pull --rebase --autostash origin main && git push && exit 0
             echo "push 재시도 $i..."; sleep 5

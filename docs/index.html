@@ -1539,7 +1539,7 @@ function investorTrendRow(label, vals, dateLabels) {
   const dayBars = vals.map((v, i) => {
     const h = Math.max(2, Math.round(Math.abs(v) / trendMax * half));
     const top = v >= 0 ? half - h : half;
-    return `<div style="width:${barW}px;height:${half * 2}px;position:relative;flex-shrink:0" title="${esc(dateLabels[i])} ${v >= 0 ? '+' : ''}${fmtEok(v)}">
+    return `<div style="width:${barW}px;height:${half * 2}px;position:relative;flex-shrink:0" title="${esc(dateLabels[i])} ${fmtEokSigned(v)}">
       <div style="position:absolute;left:0;right:0;top:${top}px;height:${h}px;background:${v >= 0 ? 'var(--up)' : 'var(--down)'};border-radius:1px"></div>
     </div>`;
   }).join('');
@@ -1547,11 +1547,11 @@ function investorTrendRow(label, vals, dateLabels) {
   return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
     <div style="width:48px;font-size:13px;flex-shrink:0">${esc(label)}</div>
     <div style="display:flex;align-items:flex-start;gap:${barGap}px;height:${half * 2}px;overflow-x:auto;background:linear-gradient(var(--border),var(--border)) 0 50%/100% 1px no-repeat">${dayBars}</div>
-    <div class="${sum >= 0 ? 'pos' : 'neg'}" style="min-width:84px;text-align:right;flex-shrink:0">${sum >= 0 ? '+' : ''}${fmtEok(sum)}</div>
+    <div class="${sum >= 0 ? 'pos' : 'neg'}" style="min-width:84px;text-align:right;flex-shrink:0">${fmtEokSigned(sum)}</div>
   </div>`;
 }
 
-// 장중 잠정 수급 - market_flows.json(pykrx 확정치)은 평일 18:20 KST 이후에야
+// 장중 잠정 수급 - market_flows.json(네이버 일별)은 평일 18:20 KST 이후에야
 // 나온다. 그 전에 대략적인 방향이라도 보려고 VM 중계(scripts/kis-minute-history-api.py
 // /market-trend, 네이버 지수 API 프록시)를 60초마다 당긴다. 실패하면 조용히
 // 접는다 - 확정치 화면은 그대로 보여야 한다.
@@ -1614,7 +1614,7 @@ function renderFlows() {
     return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
       <div style="width:64px;font-size:13px">${esc(label)}</div>
       <div class="bar-bg" style="width:220px"><span class="bar-fill" style="width:${pct}%;background:${it.net >= 0 ? 'var(--up)' : 'var(--down)'}"></span></div>
-      <div class="${cls}" style="font-family:inherit;min-width:90px;text-align:right">${it.net >= 0 ? '+' : ''}${fmtEok(it.net)}</div>
+      <div class="${cls}" style="font-family:inherit;min-width:90px;text-align:right">${fmtEokSigned(it.net)}</div>
     </div>`;
   }).join('');
 
@@ -1626,7 +1626,7 @@ function renderFlows() {
   }).join('');
 
   return `<div class="card">
-    <h2>시장 투자자별 순매수 <span class="muted" style="font-weight:400">KRX(pykrx) 일별 확정치, KST 기준일</span></h2>
+    <h2>시장 투자자별 순매수 <span class="muted" style="font-weight:400">네이버 일별, 거래소 발표와 조금 다를 수 있음</span></h2>
     ${renderMarketTrendLive()}
     <div class="group-filter" style="margin-bottom:4px">${marketTabs}</div>
     <div class="group-filter">${dateTabs}</div>
@@ -2500,7 +2500,7 @@ function decodeBars(items) {   // items: [{label, v}] v = 비율(±) → 0 기�
   }).join('');
 }
 
-function fmtEok(v) {   // 원 → '−2.1조' / '+3,217억'
+function fmtEokSigned(v) {   // 원 → '−2.1조' / '+3,217억'
   const a = Math.abs(v), sg = v < 0 ? '−' : '+';
   return a >= 1e12 ? `${sg}${(a / 1e12).toFixed(1)}조` : `${sg}${(a / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 0 })}억`;
 }
@@ -2516,7 +2516,7 @@ function decodeFlowSvg(rows) {   // 최근 20거래일 누적 순매수(외국�
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;height:auto">
     <line x1="${P}" x2="${W - P}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(148,163,184,.5)" stroke-dasharray="3 3"/>
     ${line(f, '#60a5fa')}${line(g, '#f59e0b')}</svg>
-    <div style="font-size:12px"><span style="color:#60a5fa">━ 외국인 ${fmtEok(f[f.length - 1])}</span> · <span style="color:#f59e0b">━ 기관 ${fmtEok(g[g.length - 1])}</span>
+    <div style="font-size:12px"><span style="color:#60a5fa">━ 외국인 ${fmtEokSigned(f[f.length - 1])}</span> · <span style="color:#f59e0b">━ 기관 ${fmtEokSigned(g[g.length - 1])}</span>
     <span class="muted"> · 최근 ${last.length}거래일 누적(${esc(last[0].date)}~${esc(last[last.length - 1].date)}, 수량×종가 근사)</span></div>`;
 }
 
@@ -5539,7 +5539,7 @@ function renderToday() {
   if (mf && mf.markets) {
     const latest = ['KOSPI', 'KOSDAQ'].map(m => { const days = (mf.markets[m] || {}).days || []; return [m, days[days.length - 1]]; }).filter(x => x[1]);
     const blocks = latest.length ? flowTable(latest.map(([m, d]) => [`${m} ${d.date.slice(4, 6)}/${d.date.slice(6, 8)}`,
-      ['외국인', '기관합계', '개인'].map(n => (d.items.find(x => x.name === n) || {}).net)]), fmtEok) : '';
+      ['외국인', '기관합계', '개인'].map(n => (d.items.find(x => x.name === n) || {}).net)]), fmtEokSigned) : '';
     cards.push(card('시장 수급', 'flows', '시장수급',
       blocks ? `${blocks}<p class="muted" style="margin:10px 0 0;font-size:11px">순매수, 가장 최근 확정일 기준</p>` : empty));
   }
