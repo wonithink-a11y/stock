@@ -1,0 +1,78 @@
+name: picks
+
+# 매일 후보 비교(Claude vs Gemini)의 GitHub 쪽. 시작 신호는 클라우드 루틴의 push 다 —
+# schedule 은 6시간 넘게 늦어 쓰지 않는다. 루틴 지시: docs/control/후보비교-루틴지시.md
+#   pool.json push   → Gemini 선택(gemini.json)
+#   claude.json push → 두 선택이 다 있으면 비교표·추적 장부·웹페이지
+# 두 push 가 어떤 순서로 와도 main 의 현재 파일을 보고 빠진 단계만 한다(다 있으면 아무것도 안 한다).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "research/company-reports/picks/*/pool.json"
+      - "research/company-reports/picks/*/claude.json"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "시험 실행 — 후보군부터 끝까지 돌리고 커밋하지 않는다"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: picks
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONIOENCODING: utf-8
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DRY: ${{ inputs.dry && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main          # 앞 실행이 올린 결과를 봐야 한다(이벤트 커밋이 아니라 지금의 main)
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Selftest
+        run: python scripts/picks.py --selftest
+
+      - name: Fill missing steps
+        run: |
+          D=research/company-reports/picks/$(TZ=Asia/Seoul date +%F)
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          save() {
+            [ -n "$DRY" ] && { git status --short; return 0; }
+            git add research/company-reports/picks docs/research
+            git diff --staged --quiet && return 0
+            git commit -m "$1"
+            for i in 1 2 3 4 5; do
+              git pull --rebase --autostash && git push && return 0
+              sleep $((i * 5))
+            done
+            return 1
+          }
+          [ -n "$DRY" ] && time python scripts/picks.py pool
+          [ -f "$D/pool.json" ] || { echo "오늘 후보군 없음"; exit 0; }
+          if [ ! -f "$D/gemini.json" ]; then
+            python scripts/picks.py gemini
+            save "picks: $(basename "$D") Gemini 선택"
+          fi
+          [ -n "$DRY" ] && cp "$D/gemini.json" "$D/claude.json"
+          [ -n "$DRY" ] || git pull --rebase --autostash     # Gemini 가 도는 사이 Claude 선택이 올라왔을 수 있다
+          [ -f "$D/claude.json" ] || { echo "Claude 선택 대기 — 그 push 가 다시 부른다"; exit 0; }
+          [ -f "$D/report.md" ] && { echo "이미 비교 끝"; exit 0; }
+          python scripts/picks.py compare
+          python scripts/build-research-pages.py
+          save "picks: $(basename "$D") Claude vs Gemini 후보 비교"
+          [ -n "$DRY" ] && head -c 3000 "$D/report.md" || true

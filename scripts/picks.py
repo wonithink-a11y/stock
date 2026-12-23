@@ -216,6 +216,8 @@ def fmt(v, d=0):
 def cmd_pool():
     u = universe()
     f = finances(list(u))
+    if len(f) < 0.9 * len(u):                                  # 평소 99.9% — 차단·장애로 빠진 명단을 후보군으로 굳히지 않는다
+        sys.exit(f"재무 확보 부족 {len(f)}/{len(u)} — 후보군을 쓰지 않는다")
     m = {c: metrics(x) for c, x in f.items()}
     listed = listed_dates()
     pools = {**screen(u, m), "young": screen_young(m, listed)}
