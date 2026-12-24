@@ -491,8 +491,9 @@ def build(prices, sector_by_ticker, market="KR", shares_by_ticker=None, min_memb
         "tvBenchmark": {k: r4(v) for k, v in tv_bench.items()},
         "tvBenchmarkNote": "동일 유니버스의 거래대금 가중 수익률. 거래대금은 매수·매도 "
                            "합산 거래규모이지 순자금 유입이 아니다.",
-        "sharesSource": "A3c istcTotqy(발행주식총수, availableFrom<=asOf·scanStatus=OK 중 최신). "
-                        "KRX 시가총액은 자사주 포함 상장주식수 기준이라 distbStockCo가 아니다.",
+        "sharesSource": "KRX 상장주식수(공공데이터포털, shares-snapshot.json) 우선. 없거나 검산에 걸리면 "
+                        "A3c istcTotqy(발행주식총수, availableFrom<=asOf·scanStatus=OK 중 최신)로 대신한다. "
+                        "자사주 포함 기준이라 distbStockCo가 아니다.",
         "sharesSourceCounts": dict(collections.Counter(
             r["sharesSource"] for r in rows if r["sharesSource"])),
         "sharesFallbackCount": sum(1 for r in rows if r["sharesSource"] == "A3C"),
