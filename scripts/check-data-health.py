@@ -48,7 +48,7 @@ FILES = [
     ("watchlist-daily", "관심종목 수급", "asOfSupplyDemand", "2거래일"),
     ("etf-returns", "ETF 수익률", "asOf", "2거래일"),
     ("etf-distributions", "ETF 분배금", "generatedAtKST", "2거래일"),
-    ("shares-snapshot", "상장주식수", "asOf", "8거래일"),   # 공매도 잔고에 딸려 와 원래 이틀쯤 늦고, 14일까지 옛 값을 이어 쓴다
+    ("shares-snapshot", "상장주식수", "asOf", "2거래일"),
     ("stock-flows", "종목별 수급", last_stock_flow, "2거래일"),
     ("stock-events", "종목 사건", "updatedAt", "2거래일"),
     ("invest-opinion", "증권사 의견", "asOf", "2거래일"),
