@@ -1,0 +1,47 @@
+name: data-health
+
+# 작업은 초록인데 자료만 비거나 멈춘 것을 찾아 장애 방에 알린다(scripts/check-data-health.py).
+# 예약 실행은 몇 시간씩 늦으므로, 자료를 만드는 두 작업이 끝날 때도 돈다 — 새 문제가 없으면 아무것도 보내지 않는다.
+on:
+  schedule:
+    - cron: '40 21 * * *'
+  workflow_run:
+    workflows: ["Build events calendar (D-day)", "Update macro.json"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 검사
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: python scripts/check-data-health.py
+      - name: 상태 저장
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data/data-health.json
+          git diff --staged --quiet && echo "변경 없음" && exit 0
+          git commit -m "chore: update docs/data/data-health.json"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && exit 0
+            echo "push 재시도 $i..."; sleep 5
+          done
+          echo "push 최종 실패"; exit 1
