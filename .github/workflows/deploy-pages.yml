@@ -30,6 +30,28 @@ on:
       - "a5-latest"
       - "picks"                    # 매일 후보 비교 페이지(docs/research)
       - "binance-listings"         # 크립토 '최근 신규 상장' 칸(매일)
+      # 2026-12-24 — 화면 자료를 올리는 나머지 전부. 빠지면 test-workflow-names.py 가 붉어진다
+      - "daily-analysis"
+      - "add-ticker"
+      - "Update macro.json"
+      - "Fetch news (Naver, Google)"
+      - "Fetch disclosures (DART)"
+      - "Stock flows update (per-stock 수급 tab)"
+      - "Watchlist daily data update (live tab)"
+      - "Stock context (manual)"
+      - "stock-events"
+      - "market-breadth"
+      - "market-movers"
+      - "rank-h5"
+      - "invest-opinion"
+      - "holder-map"
+      - "eps-ttm"
+      - "decode-gemini"
+      - "pipeline"
+      - "contract-liab"
+      - "value-scope"
+      - "us-13f"
+      - "weekly-backtest"
     types: [completed]
   workflow_dispatch:
 
