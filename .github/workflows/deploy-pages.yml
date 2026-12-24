@@ -22,7 +22,7 @@ on:
     workflows:
       - "Update ui/data/findings.json (Research Lab UI)"
       - "Update ui/data/macro.json (Research Regime Layer)"
-      - "Build ETF price history + returns (KRX Open API)"
+      - "Build ETF price history and returns"
       - "market-flows"
       - "Update ui/data/positions.json (Paper Trading Engine)"
       - "Update theme-sensitivity.json (monthly)"
