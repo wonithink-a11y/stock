@@ -13,6 +13,8 @@
   fomc·bok  금리 결정   config/macro-calendar.json(공식 페이지에서 손으로 옮김, 확인일 기록) — status='official'
   usdata    미국 경제지표  Nasdaq 경제지표 캘린더(키 없음, 앞 21일) — 핵심 지표만(US_DATA). 예상(컨센서스)·직전값을 note 에. status='nasdaq'
                          비공식 엔드포인트라 값이 틀릴 수 있다 — 같은 지표의 월·연 값이 따로 줄을 이룬다(구분 표기 없음). scope='data'(알림·홈 카드 제외)
+                         Nasdaq 에 없는 날은 config/macro-calendar.json 의 공식 발표일(노동부·상무부·통계국)로 메운다 — 예상·직전값 없음, status='official'
+  usmarket  미국 증시 휴장·조기 마감  같은 파일(뉴욕거래소 공식 표) — status='official'
   expiry    국내 옵션 만기(매월 둘째 목요일) · 동시만기(3·6·9·12월) — 규칙 계산, 휴장이면 직전 영업일로 당겨질 수 있다 — status='rule'
 관찰용 — 점수·추천에 넣지 않는다. 일정이 목록에 없다는 것은 '일정이 없다'가 아니다(출처가 모를 뿐).
 Yahoo 조회가 절반 넘게 실패하면 events.json 을 덮어쓰지 않고 exit 1(빈 목록을 '일정 없음'으로 내보내지 않는다).
@@ -26,6 +28,7 @@ import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from krx_rows import krx_rows  # noqa: E402
@@ -84,6 +87,31 @@ def macro_events(t0, cal, horizon=HORIZON):
         if not any(date.fromisoformat(x["date"]) > t0 for x in cal[k]["meetings"] if date.fromisoformat(x["date"]) <= t0 + timedelta(days=120)):
             warn.append(f"{label}: 앞으로 120일 안의 일정이 macro-calendar.json 에 없다 — 공식 페이지에서 추가 필요")
     return out, warn
+
+
+def et_label(d, hhmm):
+    """미 동부 시각 → '한국 MM-DD HH:MM'(서머타임 반영)."""
+    t = datetime.combine(d, datetime.strptime(hhmm, "%H:%M").time(), tzinfo=ZoneInfo("America/New_York")).astimezone(KST)
+    return f"한국 {t:%m-%d %H:%M}"
+
+
+def us_market_events(t0, cal, horizon=HORIZON):
+    m, end = cal["usmarket"], t0 + timedelta(days=horizon)
+    rows = [(x["date"], "미국 증시 휴장", x["name"]) for x in m["holidays"]]
+    rows += [(x, "미국 증시 조기 마감", et_label(date.fromisoformat(x), "13:00") + " 마감(평소보다 3시간 일찍)") for x in m["earlyClose"]]
+    return [{"date": d, "kind": "usmarket", "scope": "macro", "status": "official", "title": t, "note": n, "source": m["source"]}
+            for d, t, n in rows if t0 <= date.fromisoformat(d) <= end]
+
+
+def official_us_data(t0, cal, have, days=US_DATA_DAYS):
+    """Nasdaq 목록(have)에 없는 공식 발표일만 → (일정, 경고). 같은 날 같은 지표가 이미 있으면 예상치가 있는 Nasdaq 것을 둔다."""
+    seen = {(e["date"], e["title"].casefold()) for e in have}
+    out = [{"date": d, "kind": "usdata", "scope": "data", "status": "official", "title": f"미국 {x['title']}",
+            "note": et_label(date.fromisoformat(d), x["time"]), "source": x["source"]}
+           for x in cal["usdata"]["releases"] for d in x["dates"]
+           if t0 <= date.fromisoformat(d) <= t0 + timedelta(days=days) and (d, f"미국 {x['title']}".casefold()) not in seen]
+    short = [x["title"] for x in cal["usdata"]["releases"] if max(x["dates"]) < (t0 + timedelta(days=45)).isoformat()]
+    return out, [f"미국 지표 공식 일정이 45일 안에 끝난다({', '.join(short)}) — macro-calendar.json 에 다음 해를 추가 필요"] if short else []
 
 
 def kospi_codes():
@@ -237,11 +265,13 @@ def build(limit=None):
         warn.append("미국 실적: Nasdaq 교차 확인 전부 실패 — 날짜는 Yahoo 값만 있다")
     usd, usd_ok, usd_n = us_data_events(t0)
     if usd_ok == 0:
-        warn.append("미국 경제지표: Nasdaq 조회 전부 실패 — 이번 파일에 미국 지표 일정이 없다(없다는 뜻은 아님)")
-    events += macro + rule_events(t0) + usd
+        warn.append("미국 경제지표: Nasdaq 조회 전부 실패 — 공식 발표일만 있다(예상치 없음, ISM·ADP·소비자심리는 빠짐)")
+    official, w2 = official_us_data(t0, cal, usd)
+    warn += w2
+    events += macro + rule_events(t0) + usd + official + us_market_events(t0, cal)
     events.sort(key=lambda e: (e["date"], {"held": 0, "macro": 1, "data": 1, "watch": 2}[e["scope"]], e.get("name", "")))
     return {"generatedAtKST": datetime.now(KST).isoformat(timespec="seconds"), "asOf": t0.isoformat(), "horizonDays": HORIZON,
-            "counts": {"watchlist": n, "yahooFail": fail, "kospiCodes": len(kospi), "nasdaqDates": f"{nasdaq_ok}/{len(us_dates)}", "usDataDays": f"{usd_ok}/{usd_n}"},
+            "counts": {"watchlist": n, "yahooFail": fail, "kospiCodes": len(kospi), "nasdaqDates": f"{nasdaq_ok}/{len(us_dates)}", "usDataDays": f"{usd_ok}/{usd_n}", "usDataOfficial": len(official)},
             "warnings": warn, "events": events}
 
 
@@ -267,6 +297,16 @@ def selftest():
     assert (ok, n) == (1, 1) and [e["note"].split("직전 ")[-1] for e in ev] == ["0.6%", "3.7%"], "핵심 지표만·같은 값 줄은 한 번·타국 제외"
     assert ev[0]["scope"] == "data" and "예상" not in ev[0]["note"] and kst_label(date(2026, 11, 9), "09:30") == "한국 11-09 22:30" and kst_label(date(2026, 11, 9), "") == ""
     assert us_data_events(date(2026, 11, 9), 0, lambda d: None) == ([], 0, 1), "조회 실패는 빈 목록이 아니라 실패로 센다"
+    real_cal = json.loads((REPO / "config" / "macro-calendar.json").read_text(encoding="utf-8"))
+    t1 = date(2026, 12, 24)
+    ev, w = official_us_data(t1, real_cal, [])
+    assert [(e["date"], e["title"]) for e in ev if "CPI" in e["title"]] == [("2027-01-13", "미국 CPI")] and not w and ev[0]["note"] == "한국 01-13 22:30"
+    assert len(official_us_data(t1, real_cal, [{"date": "2027-01-13", "title": "미국 cpi"}])[0]) == len(ev) - 1, "Nasdaq 에 있으면 겹치지 않는다"
+    assert et_label(date(2027, 7, 14), "08:30") == "한국 07-14 21:30", "서머타임"
+    assert official_us_data(date(2027, 12, 1), real_cal, [])[1], "해가 끝나 가면 경고"
+    assert all(x["title"].casefold() in US_DATA and len(set(x["dates"])) == 12 and all(date.fromisoformat(d).weekday() < 5 for d in x["dates"]) for x in real_cal["usdata"]["releases"])
+    m = us_market_events(t1, real_cal, 10)
+    assert [(e["date"], e["title"]) for e in m] == [("2026-12-25", "미국 증시 휴장"), ("2027-01-01", "미국 증시 휴장"), ("2026-12-24", "미국 증시 조기 마감")] and "한국 12-25 03:00" in m[-1]["note"]
     global _nasdaq_fails
     calls, real = [], urllib.request.urlopen
     def dead(*a, **k):
