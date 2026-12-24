@@ -43,6 +43,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 'No artifacts named "github-pages"' 로 가끔 실패한다(2026-12-23 세 번). 옛 실행을 다시 돌리면 그 사이 올라온 새 화면을 덮을 수 있어
+  # main 최신으로 새로 한 번 돌린다. 그 실행(workflow_dispatch)이 또 실패하면 거기서 멈춘다 — 무한 반복 방지.
+  retry:
+    needs: deploy
+    if: ${{ failure() && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run deploy-pages.yml --repo ${{ github.repository }} --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   deploy:
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
