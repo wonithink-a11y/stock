@@ -1,0 +1,22 @@
+{
+ "headline": "미중 무역 휴전 연장 소식에 지수가 고르게 올랐고(S&P +0.71%·다우 +0.86%) 반도체지수만 −0.90%로 홀로 밀렸다.",
+ "causes": [
+  {"title": "미중 무역 휴전 6개월 연장", "confidence": "중간",
+   "evidence": [{"timeKST": "2026-12-25T00:13", "source": "Stock Market Today", "text": "다우 333포인트 상승, 미중 휴전 연장", "url": ""},
+                {"timeKST": "2026-12-25T00:34", "source": "WSJ", "text": "미중 휴전 연장에 상승", "url": ""}],
+   "reaction": "11개 섹터 ETF 모두 상승, 러셀 2000 +0.47%, 달러인덱스 −0.29%",
+   "counter": "1차 출처 미확인, 휴전 연장 직후 희토류주는 급락"},
+  {"title": "반도체 약세(AI 칩 수출통제법)", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-22T00:00", "source": "OPB", "text": "의회가 AI 칩 수출통제법 통과, 대통령 서명 대기", "url": "https://www.opb.org/article/2026/12/22/heres-whats-in-the-new-bill-limiting-nvidia-chip-sales-to-china/"}],
+   "reaction": "반도체지수 −0.90%, 브로드컴 −0.32%",
+   "counter": "엔비디아 +0.72%, 하락 폭이 작아 단정 불가"},
+  {"title": "메가캡 강세", "confidence": "낮음",
+   "evidence": [{"timeKST": "2026-12-25T03:27", "source": "Reuters", "text": "무역 낙관·메가캡 상승(마감 뒤 해석)", "url": ""}],
+   "reaction": "마이크로소프트 +1.40%, 알파벳 +1.21%, 커뮤니케이션 섹터 +1.21%",
+   "counter": "브로드컴·테슬라 하락"}
+ ],
+ "afterClose": [],
+ "events": [{"timeKST": "2026-12-25T00:00", "text": "미국 증시 휴장(크리스마스)"}],
+ "watch": ["반도체지수 약세가 이어지는지", "AI 칩 수출통제법 서명 여부"],
+ "researchNotes": []
+}
