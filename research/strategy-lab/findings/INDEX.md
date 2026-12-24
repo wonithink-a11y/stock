@@ -11,7 +11,7 @@
 | 기각 | 188 |
 | 사전등록 문서(결과는 별도 파일) | 279 |
 | 정보·탐색 | 60 |
-| 미분류 | 252 |
+| 미분류 | 253 |
 
 ## 통과·채택 (28)
 
@@ -659,10 +659,11 @@
 | 2026-09-28 | RECORD-ONLY | kr | [partial-exit-ladder-fujimoto-2026-09.md](partial-exit-ladder-fujimoto-2026-09.md) | 신호: 판정 대상 아님 · 경제성: 판정 대상 아님. 인스타 게시물(일본 90세 투자자 분할 매매법)의 상승 사다리 매도를 부분 익절 그림자와 같은 표본에서 나란히 잰 **기록 전용** 비교. 결과… |
 | 2026-09-04 | DATA_PATH_CONFIRMED | kr | [kospi200-futures-minute-data-path-2026-09.md](kospi200-futures-minute-data-path-2026-09.md) |  |
 
-## 미분류 (252)
+## 미분류 (253)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-25 | EXPLORE_PASS | kr | [insider-owner-explore-results-2026-12.md](insider-owner-explore-results-2026-12.md) | 신호: 있음 · 경제성: 비슷한 종목 대비 통과, 코스피 대비로는 2024년 이후 미달(사후 진단) — 임원이 혼자 장내매수를 보고한 종목은 다음 60거래일 동안 비슷한 종목보다 평균 +2.93%p… |
 | 2026-11-17 | 지연 견딤 | us | [vix-ladder-svix-lag-baseline-results-2026-11.md](vix-ladder-svix-lag-baseline-results-2026-11.md) | 신호: 있음(지연 견딤, 단 한 사건에 크게 좌우) · 기준선 대비 구분 안 됨 · 경제성: 미확정. L1 에서도 VALID(14건 +6.5%·이익 100%·최악 0%)와 TEST(9건 +0.6%·… |
 | 2026-11-17 | 지연 견딤 | us | [vix-ladder-3x-lag-baseline-results-2026-11.md](vix-ladder-3x-lag-baseline-results-2026-11.md) | 신호: 있음(집행 지연에 견딤) · 기준선 대비 구분 안 됨 · 경제성: 미확정. NDX 3배는 다음 날 체결로 바꿔도 TRAIN·VALID·TEST 모두 원 기준을 충족한다(평균 +2.9·+5.7… |
 | 2026-11-14 | 부분 재현 | crypto | [okx-listing-bl7-replication-results-2026-11.md](okx-listing-bl7-replication-results-2026-11.md) | 신호: 방향은 같으나 유의하지 않음(부분 재현) · 경제성: 판정 안 함. OOS 상장일 73 평균 rel -425.2bp (t -0.96), TRAIN -436.3bp. OKX 신규 상장(바이낸스… |
