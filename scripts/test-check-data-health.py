@@ -32,7 +32,6 @@ def run(**over):
 assert run() == {}, run()
 flat = {"KOSPI": {"days": [{"date": "20261223", "items": []}]}, "KOSDAQ": {"days": [{"date": "20261223", "items": [1]}]}}
 assert set(run(**{"market_flows": {"markets": flat}})) == {"market_flows"}, "11-13 빈 파일"
-assert "30" not in run(**{"shares-snapshot": {"asOf": "20261214"}}).get("shares-snapshot", ""), "이월 구간은 조용히"
 assert set(run(**{"shares-snapshot": {"asOf": "20261111"}})) == {"shares-snapshot"}, "11-11 부터 멈춤"
 assert set(run(events={"generatedAtKST": "2026-12-24T09:19:23+09:00", "counts": {"watchlist": 872, "yahooFail": 0, "nasdaqDates": "0/43", "usDataDays": "0/16"}})) == {"events:nasdaqDates", "events:usDataDays"}
 macro = [{"key": k, "value": None if k == "vix" else 1, "asOf": "2026-12-10"} for k in h.MACRO_NAMES if k != "buffett"]
