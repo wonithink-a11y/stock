@@ -20,7 +20,7 @@ rerun = re.search(r"fromJSON\('(\[\"market-movers.*?\])'\)", docs["notify-failur
 assert set(yaml.safe_load(rerun)) <= set(listens["notify-failure.yml"]), "다시 돌리기 목록은 듣는 목록 안에 있어야 한다"
 
 # 화면 자료를 커밋하는 작업은 배포가 듣고 있어야 한다 — 기본 토큰의 push 는 다른 작업을 깨우지 않아, 빠지면 다음 배포까지 몇 시간씩 옛 화면이다
-NOT_SHOWN = {"data-health", "shares-snapshot", "intraday-alert", "RV20 futures automation on/off switch"}   # 화면이 읽지 않는 파일만 쓴다
+NOT_SHOWN = {"data-health", "insider-forward", "shares-snapshot", "intraday-alert", "RV20 futures automation on/off switch"}   # 화면이 읽지 않는 파일만 쓴다
 for f, d in docs.items():
     text = "\n".join(x for x in (WF / f).read_text(encoding="utf-8").splitlines() if not x.strip().startswith("#"))
     if re.search(r"(git add|for p in)[^\n]*((docs|ui)/data|docs/research)", text) and d["name"] not in NOT_SHOWN:

@@ -1,0 +1,51 @@
+name: insider-forward
+
+# 임원 단독 장내매수 60일 확인 시험(사전등록 7c01d7a9)의 주간 수집 — research/strategy-lab/run_insider_solo60_forward.py --collect
+# 새 소유상황보고서(DART D002)만 받아 장내매수·매도 행만 저장한다. 수익률은 계산하지 않는다(판정은 2028-07 무렵 1회).
+# 이름·생년월일은 저장하지 않는다 — INSIDER_HASH_KEY 를 바꾸면 같은 사람을 못 알아보므로 절대 바꾸지 않는다(백업은 PC .env).
+# 2028-03-31 접수분까지 받으면 그 뒤 실행은 새로 받을 것이 없다.
+
+on:
+  schedule:
+    - cron: '17 20 * * 5'   # 토요일 05:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insider-forward
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -q requests
+
+      - name: Collect
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          INSIDER_HASH_KEY: ${{ secrets.INSIDER_HASH_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python -u research/strategy-lab/run_insider_solo60_forward.py --collect
+
+      - name: Commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data/insider-forward.json research/strategy-lab/reports/2026-12-insider-solo60-forward
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: 임원 장내매수 확인 시험 주간 수집"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
