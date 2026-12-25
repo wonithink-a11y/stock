@@ -14,7 +14,9 @@ params(프로필 파일):
 """
 from __future__ import annotations
 
+import os
 from datetime import time as dtime
+from pathlib import Path
 from typing import List, Optional
 
 from autotrader import gates, stockcard
@@ -24,7 +26,7 @@ from autotrader.plans import TREND_MA, load_plans, reason_tag, step
 from autotrader.strategy import Context, Strategy
 
 OPEN, CLOSE = dtime(9, 5), dtime(15, 15)
-ROOT = REPO_ROOT                # 지수·일봉 파일(저장소). 시험이 바꿔 끼운다
+ROOT = Path(os.environ.get("AUTOTRADER_DATA_ROOT") or REPO_ROOT)     # 지수·일봉 파일. 태블릿은 저장소 일부만 있어 따로 받아 둔 폴더를 쓴다(termux/repo-data.sh)
 
 
 def trend_broken(symbol: str, since: str, today) -> Optional[bool]:

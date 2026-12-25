@@ -47,6 +47,56 @@ FORM = {"symbol": "005930", "entryLow": "70000", "entryHigh": "71000", "stop": "
         "validDays": "14", "invalidation": "20일선 이탈", "thesis": "t", "tag": "눌림"}
 
 
+def ready_tests(now):
+    """5단계(2026-12-25): 태블릿에서 켜기 전 점검 — 하나라도 걸리면 auto 를 안 바꾼다."""
+    from datetime import timedelta
+    from autotrader import plans_ready as R
+    from autotrader.strategies import plan_trader as PT
+    ex = json.loads((ROOT / "autotrader" / "profiles.example" / "plans.json").read_text(encoding="utf-8"))
+    ck("예시 계획 프로필: 모의·주문 꺼짐·40/15/60·절반 매도", ex["mode"] == "paper" and ex["auto"] == "dry" and validate_config(ex) == []
+       and ex["params"]["gates"] == {"max_exposure_pct": 40, "max_drawdown_pct": 15, "max_vol_pct": 60} and ex["params"]["exit_rule"] == "half_trend")
+    keep, vol = PT.ROOT, R.gates.kospi_vol
+    with tempfile.TemporaryDirectory() as td:
+        try:
+            PT.ROOT = Path(td)
+            for rel in ("ui/data/macro.json", "docs/data/prices.json"):
+                (PT.ROOT / rel).parent.mkdir(parents=True)
+                (PT.ROOT / rel).write_text('{"a": 1}', encoding="utf-8")
+            R.gates.kospi_vol = lambda m, d: 45.0 if m else None
+            main_p, pd = Path(td) / "main.json", Path(td) / "profiles"
+            main_p.write_text(json.dumps({**PROF, "state_dir": str(Path(td) / "st")}), encoding="utf-8")
+            pd.mkdir()
+            put = lambda d, n="plans": (pd / f"{n}.json").write_text(json.dumps(d), encoding="utf-8")            # noqa: E731
+            auto = lambda n="plans": json.loads((pd / f"{n}.json").read_text(encoding="utf-8"))["auto"]           # noqa: E731
+            put(ex)
+            sf = Path(load_profile(main_p, "plans")["state_dir"]) / "snapshot.json"
+            sf.parent.mkdir(parents=True, exist_ok=True)
+            snap = lambda at, kr: sf.write_text(json.dumps({"at": at.isoformat(), "markets": {"KR": kr}}), encoding="utf-8")   # noqa: E731
+            ck("켜기 점검: 계좌 조회 기록이 없으면 막음", any("기록이 없다" in x for x in R.problems(main_p, now)))
+            snap(now, {"error": "KisError: 41100000 모의투자 신청내역을 확인하세요."})
+            ck("켜기 점검: 모의 계좌 오류면 막음", len(R.problems(main_p, now)) == 1 and "41100000" in R.problems(main_p, now)[0])
+            snap(now - timedelta(minutes=16), {"cash": 1})
+            ck("켜기 점검: 묵은 조회면 막음", any("묵었다" in x for x in R.problems(main_p, now)))
+            snap(now, {"cash": 1})
+            ck("켜기 점검: 다 맞으면 통과", R.problems(main_p, now) == [])
+            put({**PROF, "auto": "execute"}, "other")
+            ck("켜기 점검: 다른 프로필이 주문 켜짐이면 막음", any("other" in x for x in R.problems(main_p, now)))
+            put({**PROF, "auto": "dry"}, "other")
+            (sf.parent / "KILL").write_text("x", encoding="utf-8")
+            ck("켜기 점검: 긴급 정지면 막고, 풀지 않는다", any("긴급 정지" in x for x in R.problems(main_p, now)) and (sf.parent / "KILL").exists())
+            ck("켜기: 막히면 auto 그대로", R.main([str(main_p), "--enable"]) == 1 and auto() == "dry")
+            (sf.parent / "KILL").unlink()
+            (PT.ROOT / "ui/data/macro.json").unlink()
+            ck("켜기 점검: 지수 자료가 없으면 막음", any("코스피" in x for x in R.problems(main_p, now)))
+            (PT.ROOT / "ui/data/macro.json").write_text('{"a": 1}', encoding="utf-8")
+            snap(datetime.now(KST), {"cash": 1})
+            ck("켜기: 통과하면 plans 만 execute", R.main([str(main_p), "--enable"]) == 0 and auto() == "execute" and auto("other") == "dry")
+            put({**ex, "mode": "live"})
+            ck("켜기 점검: 실계좌 프로필은 막음", R.problems(main_p, now) != [])
+        finally:
+            PT.ROOT, R.gates.kospi_vol = keep, vol
+
+
 def gate_tests(p, now):
     """4단계(2026-12-25): 위험 관문 3개 + 절반 매도·추세 이탈. 경계값까지."""
     import math
@@ -248,6 +298,7 @@ def main():
     s9 = {"status": "exiting", "heldQty": 33, "preExitQty": 33, "sellQty": 33}
     ck("일부만 팔렸으면 남은 수량으로 다시 판단", step(p, s9, 13, 67000, d0) == ("SELL", 13, "손절"))
 
+    ready_tests(now)
     gate_tests(p, now)
 
     # ---- R 배수
