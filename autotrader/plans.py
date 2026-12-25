@@ -4,7 +4,7 @@
 
 파일마다 쓰는 쪽이 하나씩이다(덮어쓰기 경합 없음):
     <프로필 상태>/plans.json               웹만 쓴다 — 계획 정의 + 사용자 요청(취소·지금 청산)
-    <프로필 상태>/approvals.jsonl          웹만 쓴다(추가 전용) — 파이프라인 후보에 대한 승인·거절(docs/AGENT_SPEC.md §6.3)
+    <프로필 상태>/approvals.jsonl          웹만 쓴다(추가 전용) — 파이프라인 후보에 대한 승인·관망·기각(docs/AGENT_SPEC.md §6.3)
     <프로필 상태>/strategy_plan_trader.json 전략만 쓴다 — 계획별 진행 상태(ctx.state["plans"])
 웹이 뚫려도 계획으로 낼 수 있는 주문은 프로필 파일(SSH 전용)의 허용 종목·한도 안이다 — 엔진이 매 주문 검사한다.
 """
@@ -51,9 +51,10 @@ def save_plans(sdir, plans: List[dict]) -> None:
     os.replace(tmp, p)
 
 
-# ------------------------------------------------------------------ 후보 승인·거절(웹 소유, 추가 전용)
+# ------------------------------------------------------------------ 후보 승인·관망·기각(웹 소유, 추가 전용)
 REJECT_REASONS = {"valuation": "가격이 비싸다", "chart": "차트가 안 좋다", "already-held": "이미 들고 있다",
                   "rebuttal": "반증을 보고 접었다", "size": "자금·한도", "other": "기타"}
+WATCH_ENDED = "watch-ended"         # 관망을 끝냄 — 고르는 사유가 아니라 버튼이 쓴다
 
 
 def approvals_path(sdir) -> Path:
@@ -75,8 +76,8 @@ def load_approvals(sdir) -> List[dict]:
 
 
 def append_approval(sdir, now: datetime, signal_id: str, decision: str, plan_id: str = "", reason: str = "", note: str = "") -> None:
-    """승인은 계획이 저장될 때만(plan_id 필수), 거절은 사유 코드와 함께. 보지 않은 후보는 아무 기록도 없다(= 미열람)."""
-    assert decision in ("approve", "reject") and (plan_id if decision == "approve" else reason in REJECT_REASONS)
+    """승인은 계획이 저장될 때만(plan_id 필수), 기각은 사유 코드와 함께, 관망은 메모만(선택). 보지 않은 후보는 아무 기록도 없다(= 미열람)."""
+    assert decision == "watch" or (decision == "approve" and plan_id) or (decision == "reject" and (reason in REJECT_REASONS or reason == WATCH_ENDED))
     row = {"at": now.isoformat(timespec="seconds"), "signalId": signal_id, "decision": decision,
            **({"planId": plan_id} if plan_id else {}), **({"reasonCode": reason} if reason else {}),
            **({"note": note[:40]} if note else {})}
@@ -84,6 +85,12 @@ def append_approval(sdir, now: datetime, signal_id: str, decision: str, plan_id:
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def watching(approvals: List[dict]) -> Dict[str, dict]:
+    """지금 관망 중인 종목 → 그 기록. 종목마다 **마지막** 결정이 관망일 때만(다음 날 다시 후보가 돼도 이어진다)."""
+    last = {str(a.get("signalId", "")).rsplit(":", 1)[-1]: a for a in approvals}
+    return {t: a for t, a in last.items() if a.get("decision") == "watch"}
 
 
 def origin_for(view: Optional[dict], signal_id: str, symbol: str) -> Optional[dict]:

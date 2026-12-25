@@ -223,11 +223,12 @@ Claude 세션 수동 배치는 `model` 자리에 모델 id(예: `claude-fable-5-
 `approvals.jsonl`(autotrader 프로필 상태 폴더, 웹만 쓴다, 추가 전용) 한 줄:
 ```json
 { "at": "2026-11-16T22:10:03+09:00", "signalId": "cand:20261116:CR-1.0:005930",
-  "decision": "approve | reject", "planId": "261116-221003",
+  "decision": "approve | watch | reject", "planId": "261116-221003",
   "reasonCode": "valuation | chart | already-held | rebuttal | size | other", "note": "40자 이내" }
 ```
 - `approve` 는 `plans.json` 에 계획이 저장될 때만 쓰인다(`planId` 필수). 계획에는 `origin: {signalId, thesisEventId, rebuttalEventId}`.
 - `reject` 의 `reasonCode` 가 `rebuttal` 이면 "반증을 보고 접었다"는 유일한 기록이 된다 — S5 가 이것으로 "사람이 반증을 보고 거른 후보의 사후 수익"을 낸다.
+- `watch`(관망, 2026-12-25 추가)는 `note` 만 받는다. 종목마다 마지막 결정이 `watch` 면 관망 중이고, 관망을 끝내면 `reject` + `reasonCode: "watch-ended"` 가 한 줄 붙는다(고르는 사유가 아니다).
 - 보지 않은 후보는 아무 기록도 없다(= 미열람). 거절과 구분된다.
 - 이 파일은 공개 저장소에 올라가지 않는다. 화면도 지문 재확인 5분 안에서만(기존 `/plans` 규칙 ✔).
 
