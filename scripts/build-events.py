@@ -114,19 +114,21 @@ def official_us_data(t0, cal, have, days=US_DATA_DAYS):
     return out, [f"미국 지표 공식 일정이 45일 안에 끝난다({', '.join(short)}) — macro-calendar.json 에 다음 해를 추가 필요"] if short else []
 
 
-def kospi_codes():
-    """공공데이터포털로 코스피 종목 코드(Yahoo 접미사 .KS/.KQ 구분용). 키가 없거나 실패하면 빈 집합."""
+def kospi_codes(fetch=krx_rows):
+    """코스피 종목 코드(Yahoo 접미사 .KS/.KQ 구분용)와 출처. 공공데이터포털이 막히면 저장소의 상장 목록(A1a)을 쓴다.
+    빈 집합으로 넘기면 코스피 종목이 전부 .KQ 로 조회돼 일정이 조용히 빠진다."""
     d = today_kst()
-    for _ in range(10):
-        d -= timedelta(days=1)
-        try:
-            rows = krx_rows("sto/stk_bydd_trd", f"{d:%Y%m%d}")
-        except Exception as e:
-            print(f"코스피 코드 조회 실패 {d}: {e}", flush=True)
-            return set()
-        if rows:
-            return {r["ISU_CD"] for r in rows}
-    return set()
+    try:
+        for _ in range(10):
+            d -= timedelta(days=1)
+            rows = fetch("sto/stk_bydd_trd", f"{d:%Y%m%d}")
+            if rows:
+                return {r["ISU_CD"] for r in rows}, "공공데이터"
+    except (Exception, SystemExit) as e:      # krx_rows 는 한 번도 답을 못 받으면 SystemExit 를 낸다
+        print(f"코스피 코드 조회 실패 {d}: {e}", flush=True)
+    a1a = REPO / "data" / "backfill" / "universe" / "a1a" / "current.jsonl"
+    listed = map(json.loads, a1a.read_text(encoding="utf-8").splitlines())
+    return {r["ticker"] for r in listed if r["market"] == "KOSPI"}, "저장 목록(A1a)"
 
 
 def yahoo_symbol(t, kospi):
@@ -226,7 +228,7 @@ def build(limit=None):
     wl = json.loads((REPO / "config" / "watchlist.json").read_text(encoding="utf-8"))["tickers"]
     held = {h["code"] for h in json.loads((REPO / "config" / "holdings.json").read_text(encoding="utf-8")).get("holdings", [])}
     cal = json.loads((REPO / "config" / "macro-calendar.json").read_text(encoding="utf-8"))
-    kospi = kospi_codes()
+    kospi, kospi_from = kospi_codes()
     events, fail, n = [], 0, 0
     for t in wl[:limit] if limit else wl:
         n += 1
@@ -271,7 +273,7 @@ def build(limit=None):
     events += macro + rule_events(t0) + usd + official + us_market_events(t0, cal)
     events.sort(key=lambda e: (e["date"], {"held": 0, "macro": 1, "data": 1, "watch": 2}[e["scope"]], e.get("name", "")))
     return {"generatedAtKST": datetime.now(KST).isoformat(timespec="seconds"), "asOf": t0.isoformat(), "horizonDays": HORIZON,
-            "counts": {"watchlist": n, "yahooFail": fail, "kospiCodes": len(kospi), "nasdaqDates": f"{nasdaq_ok}/{len(us_dates)}", "usDataDays": f"{usd_ok}/{usd_n}", "usDataOfficial": len(official)},
+            "counts": {"watchlist": n, "yahooFail": fail, "kospiCodes": len(kospi), "kospiFrom": kospi_from, "nasdaqDates": f"{nasdaq_ok}/{len(us_dates)}", "usDataDays": f"{usd_ok}/{usd_n}", "usDataOfficial": len(official)},
             "warnings": warn, "events": events}
 
 
@@ -317,6 +319,12 @@ def selftest():
         assert all(nasdaq_symbols(t0) is None and nasdaq_econ(t0) is None for _ in range(20)) and len(calls) == NASDAQ_MAX_FAILS, "연속 실패 뒤엔 안 부른다"
     finally:
         urllib.request.urlopen, _nasdaq_fails = real, 0
+    def blocked(*a):
+        raise SystemExit("시간 초과")
+    for f in (blocked, lambda *a: []):
+        codes, src = kospi_codes(f)
+        assert "005930" in codes and "247540" not in codes and len(codes) > 700 and src.startswith("저장"), "포털이 막혀도 코스피 구분은 남는다"
+    assert kospi_codes(lambda *a: [{"ISU_CD": "005930"}]) == ({"005930"}, "공공데이터")
     print("build-events selftest OK")
 
 
@@ -330,7 +338,7 @@ def main():
     out = build(a.limit)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     c = out["counts"]
-    print(f"events: {len(out['events'])}건 · 관심 {c['watchlist']} · Yahoo 실패 {c['yahooFail']} · 코스피 코드 {c['kospiCodes']} · "
+    print(f"events: {len(out['events'])}건 · 관심 {c['watchlist']} · Yahoo 실패 {c['yahooFail']} · 코스피 코드 {c['kospiCodes']}({c['kospiFrom']}) · "
           f"Nasdaq {c['nasdaqDates']} · 미국지표 {c['usDataDays']} · 경고 {out['warnings']}")
 
 
