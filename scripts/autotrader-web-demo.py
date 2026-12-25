@@ -28,7 +28,8 @@ main_p.write_text(json.dumps({**BASE, "state_dir": str(td / "state")}), encoding
 _kr = [k for k, v in json.loads((Path(__file__).resolve().parent.parent / "docs/data/prices.json").read_text(encoding="utf-8"))["byTicker"].items()
        if v.get("market") == "KR"]                      # 계획 카드: 저장소의 실제 관심종목 데이터로 종목 카드를 띄운다
 (td / "profiles" / "plans.json").write_text(json.dumps({"strategy": "plan_trader", "mode": "paper", "markets": ["KR"],
-    "symbol_allowlist": _kr, "params": {"capital": 10_000_000}, "risk": {"KR": {"max_order_value": 5_000_000, "max_position_value": 5_000_000}},
+    "symbol_allowlist": _kr, "params": {"capital": 10_000_000, "exit_rule": "half_trend",
+        "gates": {"max_exposure_pct": 60, "max_drawdown_pct": 6, "max_vol_pct": 60}}, "risk": {"KR": {"max_order_value": 5_000_000, "max_position_value": 5_000_000}},
     "auto": "off", "run_at": ["09:05-15:15/5"]}), encoding="utf-8")
 for nm, mode in (("vixinv", "paper"), ("vixinv-live", "live")):        # 모의/실계좌 화면 분리 미리보기
     (td / "profiles" / f"{nm}.json").write_text(json.dumps({"strategy": "vix_inverse", "mode": mode, "markets": ["US"],
@@ -63,6 +64,13 @@ snap_pbr = {"at": (now - timedelta(minutes=41)).isoformat(), "mode": "paper", "m
     "totals": {"cost": 640000, "value": 655900, "pnl": 15900, "pnlPct": 2.48}}}, "realized": {}}
 (sd / "profiles" / "pbr" / "snapshot.json").write_text(json.dumps(snap_pbr), encoding="utf-8")
 
+_pl = {"market": "KR", "entryLow": 70000, "entryHigh": 71000, "stop": 68000, "target": 78000, "riskPct": 1, "capital": 10_000_000, "qty": 33,
+       "validUntil": "2099-12-31", "invalidation": "", "tag": "데모", "exit": "half_trend"}
+(sd / "profiles" / "plans").mkdir(parents=True)          # 계획 카드: 절반 매도한 것 하나, 관문에 막힌 것 하나
+(sd / "profiles" / "plans" / "plans.json").write_text(json.dumps({"plans": [{**_pl, "id": "d1", "symbol": "005930"}, {**_pl, "id": "d2", "symbol": "000660"}]}), encoding="utf-8")
+(sd / "profiles" / "plans" / "strategy_plan_trader.json").write_text(json.dumps({"gate": {"at": now.isoformat(timespec="minutes"), "exposurePct": 47.2, "dd": 1.3, "vol": 61.5},
+    "plans": {"d1": {"status": "held", "heldQty": 17, "halfDay": now.strftime("%Y-%m-%d")},
+              "d2": {"status": "wait", "blocked": {"day": now.strftime("%Y-%m-%d"), "why": "코스피 변동성 62% 가 한도 60% 이상"}}}}), encoding="utf-8")
 (sd / "channels.json").write_text(json.dumps({"updatedAt": "2026-09-22T21:00:00+09:00", "errors": {}, "posts": [   # 가짜 글(실제 채널 글은 저장소에 넣지 않는다)
     {"id": "mk_giant/1", "channel": "mk_giant", "at": "2026-09-22T11:28:00+00:00", "text": "✅ 예시전기 : +6.0% 상승 중\n\n현재주가 : 1,000,000원\n- 데모 문장입니다."},
     {"id": "wcforumxyz/2", "channel": "wcforumxyz", "at": "2026-09-22T09:10:00+00:00", "text": "비트코인 데모 소식 " + "긴 본문 " * 60},

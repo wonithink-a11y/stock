@@ -1108,6 +1108,7 @@ def _plan_memo(base: str, hid: str, row: dict, m: dict, prev: Optional[dict]) ->
         plan_html = (line("진입", f'{p["entryLow"]:,.0f} ~ {p["entryHigh"]:,.0f}원')
                      + line("손절", f'{p["stop"]:,.0f}원 ({(p["stop"] / p["entryHigh"] - 1) * 100:.1f}%)')
                      + line("목표", f'{p["target"]:,.0f}원 (+{(p["target"] / p["entryHigh"] - 1) * 100:.1f}%)')
+                     + (line("목표 뒤", "절반 매도 · 나머지는 종가가 20일 평균 아래일 때") if p.get("exit") == "half_trend" else "")
                      + line("수량 · 금액", f'{p["qty"]:,}주 · 약 {cost:,.0f}원')
                      + line("손절 때 손실", f'약 {loss:,.0f}원 (자본의 {loss / p["capital"] * 100:.1f}%)'))
         ok_btn = (f'<form method="post" action="{base}/plans" style="margin:0">{hid}'
@@ -1173,6 +1174,23 @@ def _plan_form(base: str, hid: str, cap, card: Optional[dict], vals: Optional[di
 <button name="op" value="preview" class="ghost">미리보기 (저장 안 함)</button><button name="op" value="new">계획 저장</button></form></div>'''
 
 
+def _plan_gates(c: dict, state: dict) -> str:
+    """위험 관문 — 켜 둔 한도와 마지막 점검 때 잰 값. 한도를 안 적었으면 칸이 없다."""
+    g, now = (c.get("params") or {}).get("gates") or {}, state.get("gate") or {}
+    rows = []
+    for key, label, cur, hit in (("max_exposure_pct", "총 노출", "exposurePct", False), ("max_drawdown_pct", "낙폭", "dd", True),
+                                 ("max_vol_pct", "코스피 변동성", "vol", True)):
+        if key in g:
+            v = now.get(cur)
+            cls = "warn" if v is None else "bad" if (v >= g[key] if hit else v > g[key]) else "ok"
+            rows.append(f'<div class="row"><span>{label}</span><span class="n"><span class="{cls}">{"모름" if v is None else format(v, ".1f") + "%"}</span>'
+                        f' <small class="mut">한도 {g[key]:g}%</small></span></div>')
+    if not rows:
+        return ""
+    at = f'{E(str(now["at"])[5:16].replace("T", " "))} 점검' if now.get("at") else "아직 점검 전"
+    return f'<div class="card"><h2>위험 관문 <span class="mut">새 매수만 막음 · {at}</span></h2>{"".join(rows)}</div>'
+
+
 def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", q: str = "", matches=None,
                  card: Optional[dict] = None, vals: Optional[dict] = None, notes=None,
                  view: Optional[dict] = None, sig: str = "", memo: Optional[dict] = None) -> bytes:
@@ -1182,7 +1200,8 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
     from .pnl import load_book
     name = str(c.get("profile", ""))
     plans = load_plans(sdir)
-    st = ((_load_json(Path(sdir) / "strategy_plan_trader.json") or {}).get("plans")) or {}
+    state = _load_json(Path(sdir) / "strategy_plan_trader.json") or {}
+    st = state.get("plans") or {}
     fb = fills_by_plan(Ledger(sdir).rows(), load_book(c))
     names = names_for([_load_json(Path(sdir) / "snapshot.json")])
     hid = f'<input type="hidden" name="csrf" value="{E(csrf)}"><input type="hidden" name="p" value="{E(name)}">'
@@ -1197,7 +1216,7 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
         status = s.get("status", "wait")
         rr = reward_risk((p["entryLow"] + p["entryHigh"]) / 2, p["stop"], p["target"])
         head = (f'<td>{_sym(p["symbol"], names)}<small class="mut">{E(p.get("tag") or "")}</small></td>'
-                f'<td>{E(STATUS_KO.get(status, status))}</td>')
+                f'<td style="white-space:nowrap">{E(STATUS_KO.get(status, status))}{"<br><small class=mut>절반 팜</small>" if s.get("halfDay") and status not in CLOSED else ""}</td>')
         if status in CLOSED:
             o = outcome(p, fb.get(p["id"], {}))
             if o["R"] is not None:
@@ -1211,10 +1230,12 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
         ctl = (f'<span class="warn">{req}</span>' if req else
                btn(p["id"], "cancel", "취소") if status == "wait" else
                btn(p["id"], "close", "지금 청산") if status in ("held", "exiting") else "")
-        act.append(f'<tr>{head}<td class="n">{p["entryLow"]:,.0f}~{p["entryHigh"]:,.0f}<br><small class="mut">손절 {p["stop"]:,.0f} · 목표 {p["target"]:,.0f}</small></td>'
-                   f'<td class="n">{p["qty"]}주<br><small class="mut">손익비 {"-" if rr is None else "1:" + format(rr, ".2f")} · ~{E(p["validUntil"][5:])}</small></td>'
+        act.append(f'<tr>{head}<td class="n">{p["entryLow"]:,.0f}~{p["entryHigh"]:,.0f}<br><small class="mut">손절 {p["stop"]:,.0f}<br>목표 {p["target"]:,.0f}{" 절반" if p.get("exit") == "half_trend" else ""}</small></td>'
+                   f'<td class="n">{p["qty"]}주<br><small class="mut">손익비 {"-" if rr is None else "1:" + format(rr, ".2f")}<br>~{E(p["validUntil"][5:])}</small></td>'
                    f'<td>{ctl}</td></tr>'
-                   + (f'<tr><td colspan=5 class="mut">무효: {E(p["invalidation"])}</td></tr>' if p.get("invalidation") else ""))
+                   + (f'<tr><td colspan=5 class="mut">무효: {E(p["invalidation"])}</td></tr>' if p.get("invalidation") else "")
+                   + (f'<tr><td colspan=5 class="warn">{E(s["blocked"]["day"][5:])} 매수 막힘: {E(s["blocked"]["why"])}</td></tr>'
+                      if status == "wait" and s.get("blocked") else ""))
     sm = summarize(rs)
     if sm["n"]:
         f2 = lambda x: "-" if x is None else format(x, "+.2f")     # noqa: E731
@@ -1241,7 +1262,7 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
     m = f'<div class="warn">{E(msg)}</div>' if msg else ""
     body = f'''<h1>매매 계획 · {E(name)} <span class="pill">모의</span></h1>{m}
 {memo_html}{watch_html}{cand_html}{search_html}{card_html}{_plan_notes(base, hid, view, sig)}{form_html}
-<div class="card"><h2>진행 중</h2><div class="tw"><table><tr><th>종목</th><th>상태</th><th class="n">진입 · 손절/목표</th><th class="n">수량</th><th></th></tr>
+{_plan_gates(c, state)}<div class="card"><h2>진행 중</h2><div class="tw"><table><tr><th>종목</th><th>상태</th><th class="n">진입 · 손절/목표</th><th class="n">수량</th><th></th></tr>
 {"".join(act) or "<tr><td colspan=5 class=mut>없음</td></tr>"}</table></div></div>
 <div class="card"><h2>결과 <span class="mut">실제 체결가 기준 R 배수</span></h2>{stat}
 <div class="mut" style="margin-top:6px">종료 {MIN_SAMPLE}건 전에는 기대값으로 판단하지 않는다 · 태그별 비교는 {MIN_TAG_SAMPLE}건부터 · 계획을 적은 매매만 센다.</div>

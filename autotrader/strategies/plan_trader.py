@@ -9,17 +9,31 @@
 
 params(프로필 파일):
     capital   자본(원) — 1회 손실 한도(riskPct)로 수량을 계산하는 기준. 없으면 웹이 계획을 안 받는다.
+    gates     위험 관문 3개(autotrader/gates.py) — 새 매수만 막는다. 없으면 꺼짐.
+    exit_rule "half_trend" 면 **새로 저장하는** 계획이 목표에서 절반, 나머지는 일봉 종가가 20일 평균 아래일 때 판다. 없으면 목표에서 전부.
 """
 from __future__ import annotations
 
 from datetime import time as dtime
-from typing import List
+from typing import List, Optional
 
+from autotrader import gates, stockcard
+from autotrader.config import REPO_ROOT
 from autotrader.models import Intent
-from autotrader.plans import load_plans, reason_tag, step
+from autotrader.plans import TREND_MA, load_plans, reason_tag, step
 from autotrader.strategy import Context, Strategy
 
 OPEN, CLOSE = dtime(9, 5), dtime(15, 15)
+ROOT = REPO_ROOT                # 지수·일봉 파일(저장소). 시험이 바꿔 끼운다
+
+
+def trend_broken(symbol: str, since: str, today) -> Optional[bool]:
+    """절반 판 날(since) 이후의 마지막 일봉 종가가 20일 평균 아래인가. 자료가 없거나 묵었거나 그 전 날짜면 None."""
+    x = ((stockcard._load("docs/data/prices.json", ROOT) or {}).get("byTicker") or {}).get(symbol) or {}
+    c, d = x.get("c") or [], x.get("d") or []
+    if len(c) < TREND_MA or not d or not gates.fresh(d[-1], today) or str(d[-1]).replace("-", "") < since.replace("-", ""):
+        return None
+    return c[-1] < sum(c[-TREND_MA:]) / TREND_MA
 
 
 class PlanTrader(Strategy):
@@ -35,9 +49,26 @@ class PlanTrader(Strategy):
         st = ctx.state.setdefault("plans", {})
         pos = ctx.positions("KR")
         out: List[Intent] = []
-        for p in load_plans(ctx.state_dir):
-            if p.get("market", "KR") != "KR":
-                continue
+        g, capital = ctx.params.get("gates") or {}, float(ctx.params.get("capital") or 0)
+        plans = [p for p in load_plans(ctx.state_dir) if p.get("market", "KR") == "KR"]
+        # 가진 것부터 — 팔고 난 뒤의 노출·낙폭으로 새 매수를 잰다
+        plans.sort(key=lambda p: (st.get(p["id"]) or {}).get("status", "wait") == "wait")
+        px, seen = {}, {}
+
+        def gate(p, last):
+            if not g:
+                return None
+            if not seen:                                # 첫 매수 후보에서 한 번만 잰다
+                seen.update(self._measure(ctx, g, plans, st, px, capital))
+            add = int(p["qty"]) * last
+            why = gates.block_reason(g, capital, seen["exposure"], add, seen["dd"], seen["vol"])
+            if why is None and seen["exposure"] is not None:
+                seen["exposure"] += add                 # 같은 점검에서 뒤에 오는 매수도 센다
+            elif why and (st[p["id"]].get("blocked") or {}).get("day") != today:
+                ctx.notes.append(f"새 매수 막음 {p['symbol']}: {why}")       # 계획마다 하루 한 번만 알린다
+            return why
+
+        for p in plans:
             s = st.setdefault(p["id"], {"status": "wait"})
             if s["status"] in ("done", "expired", "cancelled"):
                 continue
@@ -47,13 +78,25 @@ class PlanTrader(Strategy):
                 continue
             if last <= 0:
                 continue
+            px[p["symbol"]] = last
             held = pos[p["symbol"]].qty if p["symbol"] in pos else 0
-            act = step(p, s, held, last, today)
+            act = step(p, s, held, last, today, gate, lambda q, since: trend_broken(q["symbol"], since, ctx.now.date()) is True)
             if act:
                 side, qty, why = act
                 out.append(Intent(p["symbol"], side, qty, market="KR", order_type="market",
                                   reason=reason_tag(p["id"], why)))
+        if g and not seen:
+            self._measure(ctx, g, plans, st, px, capital)      # 살 것이 없어도 최고점과 화면 값은 갱신한다
         return out
+
+    @staticmethod
+    def _measure(ctx, g, plans, st, px, capital) -> dict:
+        b = gates.book(plans, st, px)
+        dd = gates.drawdown(ctx.state, b["pnl"], capital, g.get("drawdown_reset", ""))
+        vol = gates.kospi_vol(stockcard._load("ui/data/macro.json", ROOT), ctx.now.date()) if "max_vol_pct" in g else None
+        ctx.state["gate"] = {"at": ctx.now.isoformat(timespec="minutes"), "vol": vol, "dd": dd,
+                             "exposurePct": b["exposure"] / capital * 100 if capital and b["exposure"] is not None else None}
+        return {"exposure": b["exposure"], "dd": dd, "vol": vol}
 
 
 STRATEGY = PlanTrader

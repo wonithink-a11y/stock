@@ -196,6 +196,9 @@ def validate_config(cfg: dict) -> List[str]:
                     errs.append(f"web.{k} 는 양수")
             else:
                 errs.append(f"web.{k} 는 알 수 없는 키")
+    if cfg.get("strategy") == "plan_trader" and isinstance(cfg.get("params", {}), dict):
+        from .gates import config_errors
+        errs += config_errors(cfg.get("params", {}))
     for m, r in (cfg.get("risk") or {}).items():
         if m not in RISK_DEFAULTS or not isinstance(r, dict):
             errs.append(f"risk.{m} 형식 오류")
