@@ -13,7 +13,7 @@ description: 학회(KUVIC·SNUSMIC·YIG·S.T.A.R)·한국IR협의회 종목 리�
 ```
 PC 원본   reports/market-weekly-private/rr/reports.json   (gitignore, 개인 열람용)
 VM 서비스  ~/collector-venv/rr/reports.json  → GET https://wonithink-stock.duckdns.org/rr  (X-Pin-Key, 핸들러가 요청마다 파일을 읽어 재시작 불필요)
-화면      대시보드 이벤트·뉴스 > '종목 리포트' (docs/index.html renderRr)
+화면      대시보드 더보기 > '종목 리포트' (docs/index.html renderRr)
 갱신      scp reports/market-weekly-private/rr/reports.json stock-new:collector-venv/rr/reports.json
 ```
 
