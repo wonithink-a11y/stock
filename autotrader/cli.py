@@ -405,7 +405,7 @@ def cmd_channels_fetch(args) -> int:
 def cmd_serve(args) -> int:
     from .web import serve
     serve(_cfg(args), host=args.host, port=args.port, secure_cookie=not args.insecure_cookie, base=args.base_path,
-          config_path=args.config)
+          config_path=args.config, tailnet=args.tailnet)
     return 0
 
 
@@ -544,6 +544,7 @@ def main(argv=None) -> int:
     sv.add_argument("--port", type=int, default=8787)
     sv.add_argument("--base-path", default="", help="앞단 프록시가 이 경로 아래로 넘겨줄 때(예: /autotrader). 비우면 루트")
     sv.add_argument("--insecure-cookie", action="store_true", help="HTTPS 없이 로컬 시험할 때만")
+    sv.add_argument("--tailnet", action="store_true", help="이 기기의 Tailscale 주소에서도 듣는다(내 계정의 기기만 닿는다)")
     nt = sub.add_parser("notify-logins")
     nt.add_argument("--test", action="store_true", help="테스트 메시지 한 통만 보내고 끝낸다")
     nt.add_argument("--once", action="store_true", help="한 번만 확인하고 끝낸다(기본은 계속 감시)")
