@@ -580,6 +580,15 @@
   .more-g h2, .hx h2 { font-size: 15px; margin: 0; }
   .more-i { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; color: var(--text); font-size: 15px; text-decoration: none; text-align: left; cursor: pointer; }
   .more-g h2 + .more-i { border-top: 0; }
+  .gl-rule { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--muted); pointer-events: none; }
+  .gl-rule b { position: absolute; right: 0; bottom: 2px; font-size: 11px; font-weight: 600; background: var(--card); padding: 0 3px; }
+  .gl-rule.lo b { bottom: auto; top: 2px; }
+  .gl-why { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+  .gl-why li + li { margin-top: 4px; }
+  .gl-flag { margin-top: 10px; font-size: 13px; font-weight: 600; }
+  .gl-flag.warn { color: var(--warn); }
+  .gl-flag.bad { color: var(--crit); }
+  .gl-plan { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 10px; border-radius: 10px; background: var(--accent); color: #14121f; font-weight: 700; font-size: 15px; text-decoration: none; }
   .hx-lead { margin: 4px 0 14px; max-width: 760px; }
   .hx-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 24px; font-size: 13px; }
   .hx .card > .hx-h:first-child { margin-bottom: 8px; }
@@ -2161,6 +2170,11 @@ function modalShell(dt, inner) {
 // 1단계: ① 점수 막대(범주별 + 국내 중앙값 눈금 + 근거 신뢰도 띠) ② 가격 위치(52주 범위 점 + 기간 수익률 vs 국내 종목 중앙값) ③ 밸류(PBR 위치 + 증권사 목표가 범위).
 // 숫자는 해독 탭과 같은 계산(decodeCompute)을 다시 쓴다 — 같은 종목이면 두 탭 숫자가 같다. 관찰용 — 매수·매도 신호가 아니다(절대 규칙 1).
 // <glance-calc> — DOM 없는 순수 계산(scripts/test-glance-calc.js 가 이 구간을 그대로 떼어 실제 데이터로 검사한다)
+const glRuleLevels = (price, atr) => {   // 폰 매매 페이지·태블릿(stockcard.levels)과 같은 식: 손절 = 종가 − 3×ATR, 목표 = 손절 폭의 1.5배. ATR 을 모르면 선을 안 긋는다
+  if (!(price > 0) || !(atr > 0)) return null;
+  const hi = Math.round(price), stop = Math.round(hi - 3 * atr);
+  return stop > 0 ? { stop, target: Math.round(hi + 1.5 * (hi - stop)) } : null;
+};
 const GL_STRONG = 15;      // 강점·약점 문턱: 범주 점수가 같은 시장 중앙값보다 15점 이상 높/낮을 때만 적는다(작으면 생략)
 const GL_REV_DAYS = 30;    // 목표가 변경 집계 창: 파일 기준일(asOf)에서 30일 전까지
 // 목표가 변경 이력(invest-opinion.json rows: d 날짜·t 종목·b 증권사·tp 목표가·ptp 직전 목표가).
@@ -2340,9 +2354,11 @@ function glEvents(dt) {
     fetch('data/stock-events.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
       .then(j => { state.stockEvents = j; if (state.detail.open && state.detail.vtab === 'glance') renderStockModal(); });
   }
+  if (!state.prices) return glSec('가격과 사건', '', '<p class="muted gl-empty" style="min-height:190px">차트를 불러오는 중…</p>');
   if (!rec || !rec.c || rec.c.length < 20) return '';
-  const N = Math.min(120, rec.c.length), c = rec.c.slice(-N), d = rec.d.slice(-N), W = 340, H = 110;
-  const lo = Math.min(...c), hi = Math.max(...c), X = i => i / (N - 1) * W, Y = v => hi === lo ? H / 2 : 8 + (hi - v) / (hi - lo) * (H - 16);
+  const tl = ((state.tradeLevels || {}).byTicker || {})[dt.ticker], lv = glCand(dt) && tl ? glRuleLevels(tl.price, tl.atr14) : null;   // 선은 오늘 후보에만 — 계획을 적을 때 채워지는 값과 같다
+  const N = Math.min(120, rec.c.length), c = rec.c.slice(-N), d = rec.d.slice(-N), W = 340, H = lv ? 160 : 110;
+  const lo = Math.min(...c, ...(lv ? [lv.stop] : [])), hi = Math.max(...c, ...(lv ? [lv.target] : [])), X = i => i / (N - 1) * W, Y = v => hi === lo ? H / 2 : 8 + (hi - v) / (hi - lo) * (H - 16);
   const evs = ((((state.stockEvents || {}).items || {})[dt.ticker] || {}).events || [])
     .filter(e => e.d >= d[0] && e.d <= d[N - 1])
     .map(e => { let i = d.findIndex(x => x >= e.d); if (i < 0) i = N - 1; return { ...e, i }; })
@@ -2359,16 +2375,30 @@ function glEvents(dt) {
   const fd = x => `${x.slice(4, 6)}-${x.slice(6, 8)}`;
   const info = sel ? `<div class="gl-ev-info"><span class="num muted">${fd(sel.d)}</span>${sel.items.map(x => `<span class="gl-ev-it"><span class="gl-ev-cat">${esc(x.cat)}</span> ${esc(x.nm)}${x.rcept ? ` <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${esc(x.rcept)}" target="_blank" rel="noopener">원문↗</a>` : ''}</span>`).join('')}</div>`
     : dt.market === 'US' ? '' : `<div class="gl-ev-info muted">이 기간 주요 공시가 없습니다.</div>`;
-  return glSec('가격 위 사건', `${N}거래일 종가${dt.market === 'US' ? '' : ` · 점 = 주요 공시 ${evs.reduce((a, g) => a + g.items.length, 0)}건, 누르면 아래에`}`,
+  const rule = !lv ? '' : [['목표', lv.target], ['손절', lv.stop]].map(([t, v]) => `<span class="gl-rule num${v === lv.stop ? ' lo' : ''}" style="top:${(Y(v) / H * 100).toFixed(1)}%"><b>${t} ${money(v)}</b></span>`).join('');
+  return glSec('가격과 사건', `${N}거래일 종가${dt.market === 'US' ? '' : ` · 점 = 주요 공시 ${evs.reduce((a, g) => a + g.items.length, 0)}건, 누르면 아래에`}`,
     `<div class="gl-plot gl-ev-plot-pad" style="aspect-ratio:${W}/${H}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="종가 선">${line}</svg>${dots}
-      <span class="gl-hl muted num" style="left:${(X(hiI) / W * 100).toFixed(1)}%;top:0;transform:translate(${hx(hiI)},-115%)">최고 ${money(hi)}</span><span class="gl-hl muted num" style="left:${(X(loI) / W * 100).toFixed(1)}%;bottom:0;transform:translate(${hx(loI)},115%)">최저 ${money(lo)}</span></div>
-    <div class="gl-x muted num"><span>${fd(d[0])}</span>${next ? `<span>다음 ${esc(next.date.slice(5))} ${esc(next.title || '')} <b style="color:var(--text)">D-${dd}</b></span>` : ''}<span>${fd(d[N - 1])}</span></div>${info}`);
+      ${lv ? rule : `<span class="gl-hl muted num" style="left:${(X(hiI) / W * 100).toFixed(1)}%;top:0;transform:translate(${hx(hiI)},-115%)">최고 ${money(hi)}</span><span class="gl-hl muted num" style="left:${(X(loI) / W * 100).toFixed(1)}%;bottom:0;transform:translate(${hx(loI)},115%)">최저 ${money(lo)}</span>`}</div>
+    <div class="gl-x muted num"><span>${fd(d[0])}</span>${next ? `<span>다음 ${esc(next.date.slice(5))} ${esc(next.title || '')} <b style="color:var(--text)">D-${dd}</b></span>` : ''}<span>${fd(d[N - 1])}</span></div>${lv ? '<p class="muted gl-empty">점선은 규칙 계산값입니다(손절 = 하루 변동폭의 3배, 목표 = 손절 폭의 1.5배).</p>' : ''}${info}`);
+}
+// 오늘 점수 상위 20 후보면 그 줄, 아니면 null
+const glCand = dt => ((pk.data && pk.data.today) || []).find(x => x.ticker === dt.ticker) || null;
+function glWhy(dt) {   // 왜 후보에 올랐나 — 후보 검토와 같은 AI 주석(검사에서 지적된 문장은 뺀다)
+  const x = glCand(dt);
+  if (!x) return '';
+  const e = pk.data.eps.find(q => q.signalId === x.episodeSignalId) || {}, bad = new Set(((pk.data.rv[e.signalId] || {}).findings || []).map(f => f.id)), keep = l => (l || []).filter(q => !bad.has(q.id));
+  const rb = e.rebuttal || {}, fg = HOME_FLAG[rb.flag], hit = (rb.invalidations || []).filter(q => q.triggeredAt), li = l => l.map(q => `<li>${esc(q.claim)}</li>`).join('');
+  const why = keep((e.thesis || {}).claims).slice(0, 3), con = keep(rb.counters).slice(0, 2), day = String(e.asOf || '');
+  return glSec('왜 후보에 올랐나', `오늘 ${x.rank}위 · ${x.finalScore}점`, `${why.length ? `<p class="muted gl-empty">AI가 ${day.slice(4, 6)}-${day.slice(6)}에 쓴 글(그날 순위·점수 기준) · 매매 신호가 아닙니다.</p><ul class="gl-why">${li(why)}</ul>` : '<p class="muted gl-empty">이 후보에는 검토 글이 없습니다.</p>'}
+    ${fg ? `<div class="gl-flag ${fg[1]}">${fg[0]}</div>${con.length ? `<ul class="gl-why">${li(con)}</ul>` : ''}` : ''}
+    ${hit.length ? `<div class="gl-flag bad">깨진 조건 ${hit.length}개</div><ul class="gl-why">${hit.map(q => `<li>${esc(q.text)}</li>`).join('')}</ul>` : ''}
+    <a class="gl-plan" href="${TRADE_URL}#cand" target="_blank" rel="noopener noreferrer">매매 페이지에서 계획 적기</a>`);
 }
 function renderGlanceTab(dt) {
-  ensureDecodeRefs(); ensurePrices();
+  ensureDecodeRefs(); ensurePrices(); pkLoad();
   const r = ((state.latest && state.latest.results) || []).find(x => x.ticker === dt.ticker);
-  return `<div class="gl">${glScore(r)}${glPrice(dt, r)}${glTarget(dt, r)}${glPbr(dt, r)}${glFlows(dt)}${glEvents(dt)}
-    <p class="muted" style="font-size:11px;margin:12px 0 0">관찰용 그림입니다 — 매수·매도 신호가 아닙니다. 지표별 숫자·근거 문장은 🔎 해독 탭에 있습니다.</p></div>`;
+  return `<div class="gl">${glEvents(dt)}${glScore(r)}${glWhy(dt)}${glPrice(dt, r)}${glTarget(dt, r)}${glPbr(dt, r)}${glFlows(dt)}
+    <p class="muted" style="font-size:11px;margin:12px 0 0">관찰용 그림입니다 — 매수·매도 신호가 아닙니다. 지표별 숫자와 근거는 해독 탭에 있습니다.</p></div>`;
 }
 
 function renderStockModal() {
@@ -2383,7 +2413,7 @@ function renderStockModal() {
     if (rec && rec.c && rec.c.length >= 2) {
       dt.market = rec.market;
       const d1 = retN(rec.c, 1), last = rec.c[rec.c.length - 1];
-      head = `<div style="margin-bottom:10px"><div style="font-size:13px;color:var(--muted)">${esc(rec.d[rec.d.length - 1] || '')}${dt.market ? mktChip(dt.market) : ''} 종가</div>
+      head = `<div style="margin-bottom:10px"><div style="font-size:13px;color:var(--muted)">${esc(String(rec.d[rec.d.length - 1] || '').replace(/^\d{4}(\d\d)(\d\d)$/, '$1-$2'))} ${dt.market ? mktChip(dt.market) : ''} 종가</div>
         <div style="font-size:22px;font-weight:700">${dt.market === 'US' ? '$' + fmtNum(last) : fmtNum(last) + '원'} <span class="${d1 > 0 ? 'pos' : d1 < 0 ? 'neg' : 'muted'}" style="font-size:14px;font-weight:400">${d1 > 0 ? '+' : ''}${d1 != null ? d1.toFixed(2) : '-'}%</span></div></div>`;
     }
     el.innerHTML = modalShell(dt, `${head}<div class="group-filter" style="margin-bottom:12px">${detailVtabBtns(dt)}</div>${renderGlanceTab(dt)}`);
@@ -2413,7 +2443,7 @@ function renderStockModal() {
 
   const content = `
     <div style="margin-bottom:10px">
-      <div style="font-size:13px;color:var(--muted)">${esc(last.date || '')}${dt.market ? mktChip(dt.market) : ''} 종가</div>
+      <div style="font-size:13px;color:var(--muted)">${esc(String(last.date || '').replace(/^\d{4}(\d\d)(\d\d)$/, '$1-$2'))} ${dt.market ? mktChip(dt.market) : ''} 종가</div>
       <div style="font-size:22px;font-weight:700">${priceStr} <span class="${cls}" style="font-size:14px;font-weight:400">${d1 > 0 ? '+' : ''}${d1 != null ? d1.toFixed(2) : '-'}%</span></div>
     </div>
     <div class="group-filter" style="margin-bottom:12px">${vtabBtns}</div>
@@ -2425,11 +2455,11 @@ function renderStockModal() {
 
 function detailVtabBtns(dt) {
   return `
-    <button data-detail-vtab="glance" class="chip ${dt.vtab === 'glance' ? 'active' : ''}">👀 한눈에</button>
-    <button data-detail-vtab="chart" class="chip ${dt.vtab === 'chart' ? 'active' : ''}">📈 차트</button>
-    <button data-detail-vtab="flows" class="chip ${dt.vtab === 'flows' ? 'active' : ''}">💰 수급</button>
-    <button data-detail-vtab="decode" class="chip ${dt.vtab === 'decode' ? 'active' : ''}">🔎 해독</button>
-    <a class="chip" href="https://claude.ai/artifact/V8PbDHh47YRRbKw6YqHMkk" target="_blank" rel="noopener noreferrer" title="비공개 — 내 Claude 계정 로그인 필요">🧭 Claude 판정 ↗</a>`;
+    <button data-detail-vtab="glance" class="chip ${dt.vtab === 'glance' ? 'active' : ''}">한눈에</button>
+    <button data-detail-vtab="chart" class="chip ${dt.vtab === 'chart' ? 'active' : ''}">차트</button>
+    <button data-detail-vtab="flows" class="chip ${dt.vtab === 'flows' ? 'active' : ''}">수급</button>
+    <button data-detail-vtab="decode" class="chip ${dt.vtab === 'decode' ? 'active' : ''}">해독</button>
+    <a class="chip" href="https://claude.ai/artifact/V8PbDHh47YRRbKw6YqHMkk" target="_blank" rel="noopener noreferrer" title="비공개 — 내 Claude 계정 로그인 필요">Claude 판정 ↗</a>`;
 }
 
 // ---------- 기업 해독 카드 v0 (자동 데이터만 · 관찰용 · 점수·추천을 바꾸지 않는다) ----------
@@ -4105,7 +4135,7 @@ function pkLoad() {
   pk.loading = true;
   Promise.all([loadJson('pipeline/latest'), loadJson('pipeline/review')]).then(([p, r]) => {
     pk.data = { eps: (p && p.episodes) || [], today: (p && p.today) || [], asOf: (p && p.asOf) || '', rv: (r && r.reviews) || {} };
-    if (state.tab === 'picks' || state.tab === 'home') render();
+    if (state.tab === 'picks' || state.tab === 'home' || state.detail.open) render();
   });
 }
 function renderPicks() {
