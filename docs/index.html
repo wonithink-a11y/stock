@@ -589,6 +589,16 @@
   .gl-flag.warn { color: var(--warn); }
   .gl-flag.bad { color: var(--crit); }
   .gl-plan { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 10px; border-radius: 10px; background: var(--accent); color: #14121f; font-weight: 700; font-size: 15px; text-decoration: none; }
+  .rk-p { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 6px; }
+  .rk { display: grid; grid-template-columns: 118px 1fr 56px; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13.5px; text-align: left; }
+  button.rk { cursor: pointer; }
+  .rk.all { font-weight: 700; }
+  .rk-n { word-break: keep-all; line-height: 1.2; }
+  .rk > .num { text-align: right; }
+  .rk-t { position: relative; height: 12px; background: linear-gradient(var(--border), var(--border)) 50% 0 / 1px 100% no-repeat; }
+  .rk-t i { position: absolute; top: 0; bottom: 0; }
+  .rk-t .up { left: 50%; background: var(--up); border-radius: 0 4px 4px 0; }
+  .rk-t .dn { right: 50%; background: var(--down); border-radius: 4px 0 0 4px; }
   .hx-lead { margin: 4px 0 14px; max-width: 760px; }
   .hx-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 24px; font-size: 13px; }
   .hx .card > .hx-h:first-child { margin-bottom: 8px; }
@@ -4116,11 +4126,32 @@ function marketBreadthCard() {
     <div class="muted" style="font-size:11px;margin-top:6px">코스피+코스닥 보통주(폐지 종목 포함). 위치 = 이력 중 오늘 값 이하인 날의 비율. 그래프는 최근 1년. 합산 점수 없음 — 매매 신호가 아니라 맥락이다.</div></div>`;
 }
 
-const SECTOR_SUBS = [['heat', '히트맵'], ['tree', '테마 트리'], ['sens', '민감도'], ['rs', '상대강도']];
+const SECTOR_SUBS = [['heat', '순위·지도'], ['tree', '테마 트리'], ['sens', '민감도'], ['rs', '상대강도']];
+function secRankCard(d) {
+  const k = state.secRk || '1d', l = secRank(d, k);
+  if (l.length < 2) return '';
+  const big = d.groups.filter(g => g.capTop && g.capTopWeight >= 0.5).map(g => `${esc(g.group)}(${esc(g.capTop.name)} ${Math.round(g.capTopWeight * 100)}%)`), a = String(d.asOf || '');
+  const row = x => { const t = (Math.abs(x.v) * 100).toFixed(1), z = +t === 0, up = x.v > 0;
+    return `<span class="rk-n">${esc(x.n)}</span><span class="rk-t"><i class="${up ? 'up' : 'dn'}" style="width:${z ? 0 : x.w.toFixed(1)}%"></i></span><span class="num ${z ? '' : up ? 'pos' : 'neg'}">${z ? '' : up ? '+' : '−'}${t}%</span>`; };
+  return `<div class="card"><div class="hx-h"><b>업종 순위</b><span class="muted">${a.slice(4, 6)}-${a.slice(6)} 종가 · 시가총액 가중</span></div>
+    <div class="rk-p">${SEC_HEAT_WINS.map(([w, t]) => `<button class="chip${w === k ? ' active' : ''}" data-secrkwin="${w}" aria-pressed="${w === k}">${t}</button>`).join('')}</div>
+    ${l.map(x => x.all ? `<div class="rk all">${row(x)}</div>` : `<button class="rk" data-secrk="${esc(x.n)}">${row(x)}</button>`).join('')}
+    <p class="muted hx-f">누르면 아래 히트맵에 그 업종 종목만 보입니다. 시장 전체 = 코스피200+코스닥150.${big.length ? ` 한 종목이 절반 이상: ${big.join(', ')}` : ''}</p></div>`;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('[data-secrkwin],[data-secrk]');
+  if (!t) return;
+  if (t.dataset.secrkwin) { state.secRk = t.dataset.secrkwin; return render(); }
+  state.heatDrill = t.dataset.secrk; state.heatMarket = 'KR'; state.heatSel = null;
+  if (HEAT_WINS[state.secRk || '1d']) state.heatWin = state.secRk || '1d';   // 히트맵에는 6개월이 없다 — 그때는 보던 기간 그대로
+  render();
+  const c = document.getElementById('heatCard');
+  if (c) c.scrollIntoView({ block: 'start' });
+});
 function renderSectorTab() {
   const bar = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${SECTOR_SUBS.map(([k, l]) =>
     `<button class="chip${state.sectorSub === k ? ' active' : ''}" data-secsub="${k}">${l}</button>`).join('')}</div>`;
-  const f = { heat: () => surgeClusterCard() + marketHeatmap(state.sectorStrength || {}) + marketBreadthCard(), tree: renderThemeTree, sens: renderThemeSensitivity, rs: renderSector }[state.sectorSub] || renderSector;
+  const f = { heat: () => secRankCard(state.sectorStrength || {}) + surgeClusterCard() + marketHeatmap(state.sectorStrength || {}) + marketBreadthCard(), tree: renderThemeTree, sens: renderThemeSensitivity, rs: renderSector }[state.sectorSub] || renderSector;
   return bar + (f() || '<div class="card empty">데이터가 아직 없습니다.</div>');
 }
 
@@ -4866,6 +4897,11 @@ function homeTiles(items, W, H) {   // 이분할 트리맵: 넓이 = 값. 결과
   };
   if (a.length) lay(a, 0, 0, W, H);
   return out;
+}
+function secRank(d, k) {   // 업종 순위: 시가총액 가중 등락 큰 순, 시장 전체 줄을 제자리에. 값이 없는 업종은 뺀다(0 으로 안 채움). w = 막대 길이(반쪽 기준 %)
+  const l = (d.groups || []).map(g => ({ n: g.group, v: (g.capRet || {})[k] })).concat({ n: '시장 전체', v: (d.capBenchmark || {})[k], all: true })
+    .filter(x => typeof x.v === 'number').sort((a, b) => b.v - a.v), m = Math.max(...l.map(x => Math.abs(x.v)), 1e-9);
+  return l.map(x => ({ ...x, w: Math.abs(x.v) / m * 50 }));
 }
 function homeEvents(events, today, n) {   // 오늘부터 가까운 일정 n줄 — 같은 날 같은 제목은 종목 수로 묶는다
   const by = new Map();
