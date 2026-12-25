@@ -8,12 +8,16 @@
 
     python scripts/test-autotrader-plans.py
 """
+import socket
+import io
+import contextlib
 import json
 import math
 import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -45,6 +49,92 @@ PROF = {"strategy": "plan_trader", "mode": "paper", "markets": ["KR"], "symbol_a
         "auto": "execute", "run_at": ["09:05-15:15/5"]}
 FORM = {"symbol": "005930", "entryLow": "70000", "entryHigh": "71000", "stop": "68000", "target": "78000", "riskPct": "1",
         "validDays": "14", "invalidation": "20일선 이탈", "thesis": "t", "tag": "눌림"}
+
+
+def phone_switch_tests():
+    """폰에서 켜고 끄기(2026-12-26): 계획 화면의 단추·재확인 뒤 돌아가기·사설망 주소."""
+    import http.server
+    import threading
+    import time
+    import urllib.request
+    from urllib.parse import urlencode
+    from autotrader.config import kill_file
+    now, t = datetime.now(KST), [time.time()]
+    with tempfile.TemporaryDirectory() as td:
+        main_p, pd, sd = Path(td) / "main.json", Path(td) / "profiles", Path(td) / "st"
+        pd.mkdir(); sd.mkdir()
+        main_p.write_text(json.dumps({**PROF, "strategy": "target_weights", "params": {}, "state_dir": str(sd)}), encoding="utf-8")
+        (pd / "pl.json").write_text(json.dumps(PROF), encoding="utf-8")
+        cfg = json.loads(main_p.read_text(encoding="utf-8"))
+        store, secret = A.AuthStore(sd / "web_auth.json"), A.new_totp_secret()
+        store.save({"password": A.hash_password("x" * 12), "totpSecret": secret, "sessGen": 0})
+        app = web.WebApp(normalize_config(cfg), sd, store, A.Sessions(clock=lambda: t[0]), A.Lockout(), clock=lambda: t[0], secure_cookie=False,
+                         require_reauth=True, profiles=web._profile_loader(normalize_config(cfg), main_p))
+        tok = app.sessions.create()
+        h, csrf = {"Cookie": f"at_sess={tok}"}, app.sessions.get(tok)["csrf"]
+        get = lambda: app.handle("GET", "/plans?p=pl", h, b"", "1.1.1.1")[2].decode()                               # noqa: E731
+        post = lambda path, **f: app.handle("POST", path, h, urlencode({"csrf": csrf, "p": "pl", **f}).encode(), "1.1.1.1")   # noqa: E731
+        auto = lambda: load_profile(main_p, "pl")["auto"]                                                        # noqa: E731
+        beat = lambda at: (sd / "run_due.json").write_text(json.dumps({"at": at.isoformat(), "execute": True}), encoding="utf-8")   # noqa: E731
+        beat(now)
+        ck("스위치: 재확인 전에는 못 끈다", b"reauth" in post("/plans", op="auto-off")[2] and auto() == "execute")
+        ck("재확인 화면이 보던 계획 화면을 기억한다", 'name="next" value="/plans?p=pl"' in get())
+        r = post("/reauth", code=A.totp_now(secret, t[0]), next="/plans?p=pl")
+        ck("재확인 뒤 계획 화면으로 돌아간다", r[0] == 303 and r[1]["Location"] == "/plans?p=pl")
+        for bad in ("https://evil.test/", "//evil.test", "/plans?p=pl\r\nX: 1", "/plans?p=../x"):
+            t[0] += 60
+            ck(f"재확인 뒤 다른 곳으로 안 보낸다 {bad[:12]!r}", post("/reauth", code=A.totp_now(secret, t[0]), next=bad)[1]["Location"] == "/details")
+        ck("스위치: 켜져 있으면 끄기 단추만", 'value="auto-off"' in get() and 'value="auto-on"' not in get())
+        ck("스위치: 끄면 꺼지고 안내가 뜬다", "껐습니다" in unquote(post("/plans", op="auto-off")[1]["Location"]) and auto() == "off"
+           and due_slots(load_profile(main_p, "pl"), now.replace(hour=10, minute=0), []) == [])
+        ck("스위치: 꺼져 있으면 켜기 단추만", 'value="auto-on"' in get() and 'value="auto-off"' not in get())
+        ck("스위치: 다시 켜진다", post("/plans", op="auto-on")[0] == 303 and auto() == "execute")
+        ck("스위치: 위조 요청(CSRF)은 거부", post("/plans", op="auto-off", csrf="x")[0] == 403 and auto() == "execute")
+        psd = Path(load_profile(main_p, "pl")["state_dir"])
+        save_plans(psd, [{"id": "a", "symbol": "005930", "entryLow": 1, "entryHigh": 2, "stop": 0.5, "target": 4, "qty": 1, "validUntil": "2099-01-01"}])
+        (psd / "strategy_plan_trader.json").write_text(json.dumps({"plans": {"a": {"status": "held"}}}), encoding="utf-8")
+        ck("스위치: 보유 중이면 손절도 멈춘다고 알린다", "보유 중 1건의 손절" in get())
+        kill_file(load_profile(main_p, "pl")).write_text("x", encoding="utf-8")
+        ck("스위치: 긴급 정지면 켜기·끄기 대신 상세로", "상세에서 해제" in get() and 'value="auto-o' not in get())
+        kill_file(load_profile(main_p, "pl")).unlink()
+        post("/plans", op="auto-off")
+        (sd / "run_due.json").unlink()
+        ck("스위치: 점검이 안 도는 기기(PC)는 켜기 단추가 없고 요청도 거부", "이 기기는 주문 안 함" in get() and 'value="auto-on"' not in get()
+           and post("/plans", op="auto-on")[0] == 404 and auto() == "off")
+
+    class Ok(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200); self.send_header("Content-Length", "0"); self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    with socket.socket() as x:
+        x.bind(("127.0.0.1", 0)); port = x.getsockname()[1]
+    addr = [""]
+    with contextlib.redirect_stdout(io.StringIO()):
+        threading.Thread(target=web.listen_tailnet, args=(Ok, port, 0.05, lambda: addr[0]), daemon=True).start()
+
+        def up():
+            try:
+                return urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2).status == 200
+            except OSError:
+                return False
+        time.sleep(0.2); a0 = up()
+        addr[0] = "127.0.0.1"; time.sleep(0.4); a1 = up()
+        addr[0] = ""; time.sleep(1.0); a2 = up()
+    ck("사설망: 주소가 생기면 열고 사라지면 닫는다", (a0, a1, a2) == (False, True, False))
+    keep = web.socket.socket
+    try:
+        class S:
+            def __init__(self, *a): pass
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+            def connect(self, a): pass
+            def getsockname(self): return ("192.168.0.9", 1)
+        web.socket.socket = S
+        ck("사설망: 공유기 주소는 열지 않는다", web.tailnet_ip() == "")
+    finally:
+        web.socket.socket = keep
 
 
 def ready_tests(now):
@@ -298,6 +388,7 @@ def main():
     s9 = {"status": "exiting", "heldQty": 33, "preExitQty": 33, "sellQty": 33}
     ck("일부만 팔렸으면 남은 수량으로 다시 판단", step(p, s9, 13, 67000, d0) == ("SELL", 13, "손절"))
 
+    phone_switch_tests()
     ready_tests(now)
     gate_tests(p, now)
 

@@ -12,9 +12,11 @@ HTTPS 는 앞단(Caddy/nginx)이 맡는다 — 이 서버는 127.0.0.1 에만 �
 from __future__ import annotations
 
 import html
+import ipaddress
 import json
 import math
 import re
+import socket
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -1191,9 +1193,30 @@ def _plan_gates(c: dict, state: dict) -> str:
     return f'<div class="card"><h2>위험 관문 <span class="mut">새 매수만 막음 · {at}</span></h2>{"".join(rows)}</div>'
 
 
+def _plan_switch(c: dict, base: str, hid: str, server: Tuple[bool, str], held: int) -> str:
+    """이 기기의 자동 점검 켜기·끄기(모의 전용). 이 기기에서 5분 점검이 안 돌면 켜기 단추를 안 준다 — 눌러도 주문이 안 나가는 화면이다."""
+    on, killed = c.get("auto") == "execute", kill_file(c).exists()
+    btn = lambda op, label, cls: (f'<form method="post" action="{base}/plans" style="margin:10px 0 0">{hid}<input type="hidden" name="op" value="{op}">'   # noqa: E731
+                                  f'<button class="{cls}" style="margin:0">{label}</button></form>')
+    if killed:
+        pill, note, b = '<span class="pill bad">긴급 정지</span>', "긴급 정지가 켜져 있어 주문이 안 나갑니다. 해제는 상세 화면에서 합니다.", \
+            f'<a class="btn" href="{base}/details?p={quote(str(c.get("profile", "")))}">상세에서 해제</a>'
+    elif on:
+        pill = '<span class="pill ok">켜짐</span>' if server[0] else '<span class="pill warn">켜짐 · 점검 멈춤</span>'
+        note = ("평일 09:05~15:15, 5분마다 점검하고 모의 주문을 냅니다." if server[0] else "5분 점검 신호가 없습니다 — 태블릿이 꺼졌는지 보세요.") \
+            + (f' <b class="warn">끄면 보유 중 {held}건의 손절·목표 매도도 멈춥니다.</b>' if held else "")
+        b = btn("auto-off", "자동매매 끄기", "ghost")
+    elif server[0]:
+        pill, note, b = '<span class="pill">꺼짐</span>', "사고파는 주문이 모두 멈춰 있습니다(손절 포함).", btn("auto-on", "자동매매 켜기", "")
+    else:
+        pill, note, b = '<span class="pill">이 기기는 주문 안 함</span>', "여기에 저장한 계획은 기록만 됩니다. 모의 주문은 태블릿 화면에서 켭니다.", ""
+    return (f'<div class="card"><div class="row"><span style="font-weight:700">자동매매 <small class="mut">모의</small></span>{pill}</div>'
+            f'<div class="mut">{note}</div>{b}</div>')
+
+
 def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", q: str = "", matches=None,
                  card: Optional[dict] = None, vals: Optional[dict] = None, notes=None,
-                 view: Optional[dict] = None, sig: str = "", memo: Optional[dict] = None) -> bytes:
+                 view: Optional[dict] = None, sig: str = "", memo: Optional[dict] = None, server: Tuple[bool, str] = (False, "")) -> bytes:
     """직접매매 계획 카드(plan_trader 프로필) — 오늘 후보·입력 폼·진행 중·종료(R 배수)·통계. 재확인(지문) 뒤에만 불린다."""
     from .plans import (CLOSED, MIN_SAMPLE, MIN_TAG_SAMPLE, STATUS_KO, fills_by_plan, load_approvals, load_plans, outcome,
                         reward_risk, summarize, watching)
@@ -1261,7 +1284,7 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
     search_html, card_html, form_html = _plan_search(base, name, q, matches), render_card(card), _plan_form(base, hid, cap, card, vals, notes, sig)
     m = f'<div class="warn">{E(msg)}</div>' if msg else ""
     body = f'''<h1>매매 계획 · {E(name)} <span class="pill">모의</span></h1>{m}
-{memo_html}{watch_html}{cand_html}{search_html}{card_html}{_plan_notes(base, hid, view, sig)}{form_html}
+{_plan_switch(c, base, hid, server, sum(1 for p in plans if (st.get(p["id"]) or {}).get("status") in ("entering", "held", "exiting")))}{memo_html}{watch_html}{cand_html}{search_html}{card_html}{_plan_notes(base, hid, view, sig)}{form_html}
 {_plan_gates(c, state)}<div class="card"><h2>진행 중</h2><div class="tw"><table><tr><th>종목</th><th>상태</th><th class="n">진입 · 손절/목표</th><th class="n">수량</th><th></th></tr>
 {"".join(act) or "<tr><td colspan=5 class=mut>없음</td></tr>"}</table></div></div>
 <div class="card"><h2>결과 <span class="mut">실제 체결가 기준 R 배수</span></h2>{stat}
@@ -1402,7 +1425,7 @@ def render_reauth(csrf: str, msg: str = "", base: str = "", pk: bool = False, nx
 <script src="{E(base)}/static/passkey.js"></script>''', base=base, sub="재인증")
     return _page("재인증", f'''<h1>한 번 더 확인</h1><div class="card">{m}
 <div class="mut">금액·보유 내용은 인증앱 코드를 <b>새로</b> 입력해야 열립니다. 방금 로그인에 쓴 코드는 못 씁니다 — 코드가 바뀔 때까지(최대 30초) 기다렸다가 입력하세요.</div>
-<form method="post" action="{base}/reauth"><input type="hidden" name="csrf" value="{E(csrf)}">
+<form method="post" action="{base}/reauth"><input type="hidden" name="csrf" value="{E(csrf)}"><input type="hidden" name="next" value="{E(nxt)}">
 <input name="code" placeholder="인증앱 6자리 코드" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
 <button>확인</button></form></div><a class="btn" href="{base}/">← 요약으로</a>''', base=base, sub="재인증")
 
@@ -1655,7 +1678,7 @@ class WebApp:
                 self.sessions.destroy(tok)
                 self._log(ip, "logout")
                 return self._redirect("/", {"Set-Cookie": self._cookie("", 0)})
-            return self._reauth(field("code"), tok, sess, ip)
+            return self._reauth(field("code"), tok, sess, ip, field("next"))
         return self._not_found()
 
     # -------------------------------------------------------------- 매매 계획(plan_trader 프로필만)
@@ -1692,7 +1715,8 @@ class WebApp:
                     card, matches, qs = self._card(row["ticker"]), None, row["ticker"]
                 memo = build(row, view, card, c, self._repo_json("docs/data/breakout-scan.json"), self._now())
             return 200, self._hdrs(), render_plans(c, sdir, sess["csrf"], self.base, msg if msg in self._msgs else "",
-                                                   qs, None if card else matches, card, view=view, sig=sig, memo=memo)
+                                                   qs, None if card else matches, card, view=view, sig=sig, memo=memo,
+                                                   server=server_state(self.sdir, self._now()))
         op, plans, sig = field("op"), load_plans(sdir), field("signalId")[:120]
         if op == "preview":                             # 저장하지 않고 점검만 — 같은 폼을 값 그대로 다시 그린다
             from .stockcard import checks
@@ -1704,7 +1728,8 @@ class WebApp:
                                                           f" · 손절 시 약 −{plan['qty'] * (plan['entryHigh'] - plan['stop']):,.0f}원")]
             if plan:
                 notes += checks(card, plan["entryLow"], plan["entryHigh"], plan["stop"], plan["target"])
-            return 200, self._hdrs(), render_plans(c, sdir, sess["csrf"], self.base, "", "", None, card, vals, notes, view=view, sig=sig)
+            return 200, self._hdrs(), render_plans(c, sdir, sess["csrf"], self.base, "", "", None, card, vals, notes, view=view, sig=sig,
+                                                   server=server_state(self.sdir, self._now()))
         if op == "new":
             st = ((_load_json(sdir / "strategy_plan_trader.json") or {}).get("plans")) or {}
             active = sum(1 for p in plans if (st.get(p["id"]) or {}).get("status", "wait") not in CLOSED)
@@ -1738,6 +1763,11 @@ class WebApp:
                 return self._not_found()
             append_approval(sdir, self._now(), sig, "reject", reason=WATCH_ENDED)
             msg = "관망을 끝냈습니다"
+        elif op in ("auto-on", "auto-off"):              # 계획 저장과 같은 권한(재확인 5분). 모의만 — 실계좌 켜기는 패스키 경로뿐이다
+            if c.get("mode") != "paper" or (op == "auto-on" and not server_state(self.sdir, self._now())[0]):
+                return self._not_found()
+            web_set_auto(c, "execute" if op == "auto-on" else "off", self._now())
+            msg = "자동매매를 켰습니다 — 다음 점검(5분, 장중)부터" if op == "auto-on" else "자동매매를 껐습니다 — 다음 점검부터 사고파는 주문이 모두 안 나갑니다"
         elif op in ("cancel", "close"):
             hit = [p for p in plans if p["id"] == field("id")]
             if not hit:
@@ -2023,12 +2053,13 @@ class WebApp:
             self._sleep(self.fail_delay)
         return 401, self._hdrs(), render_login("로그인할 수 없습니다.", self.base)
 
-    def _reauth(self, code: str, tok: str, sess: dict, ip: str):
+    def _reauth(self, code: str, tok: str, sess: dict, ip: str, nxt: str = ""):
+        nxt = nxt if re.fullmatch(r"/plans\?p=[a-z0-9_-]{1,32}", nxt) else "/details"      # 이 서버의 계획 화면만 — 다른 주소로 못 보낸다
         if self._pk_ready():                            # 패스키가 있으면 재인증도 지문으로만(보안 재검토 N1 — 피싱된 인증앱 코드로 금액 보기 차단)
             self._log(ip, "reauth-totp-refused")
             return 403, self._hdrs(), render_reauth(sess["csrf"], "지문(패스키)으로 확인하세요.", self.base, pk=True)
         if self.lockout.is_locked(ip):
-            return 429, self._hdrs(), render_reauth(sess["csrf"], "잠시 후 다시 시도하세요.", self.base)
+            return 429, self._hdrs(), render_reauth(sess["csrf"], "잠시 후 다시 시도하세요.", self.base, nxt=nxt)
         rec = self.store.load()
         step = totp_verify(rec["totpSecret"], code, t=self.clock(), last_step=rec.get("lastTotpStep"))
         if step is None:
@@ -2036,12 +2067,12 @@ class WebApp:
             self._log(ip, "reauth-fail")
             if self.fail_delay:
                 self._sleep(self.fail_delay)
-            return 401, self._hdrs(), render_reauth(sess["csrf"], "코드가 맞지 않습니다.", self.base)
+            return 401, self._hdrs(), render_reauth(sess["csrf"], "코드가 맞지 않습니다.", self.base, nxt=nxt)
         self.store.set_last_step(step)
         self.lockout.ok(ip)
         self.sessions.mark_reauth(tok)
         self._log(ip, "reauth-ok")
-        return self._redirect("/details")
+        return self._redirect(nxt)
 
 
 def make_handler(app: WebApp):
@@ -2094,8 +2125,41 @@ def _profile_loader(cfg: dict, config_path) -> Callable[[], List[dict]]:
     return load
 
 
+def tailnet_ip() -> str:
+    """이 기기의 Tailscale 주소(100.64.0.0/10). 없으면 빈 문자열. 아무것도 보내지 않는다 — 어느 주소로 나갈지만 묻는다."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("100.100.100.100", 9))
+            ip = s.getsockname()[0]
+    except OSError:
+        return ""
+    return ip if ipaddress.ip_address(ip) in ipaddress.ip_network("100.64.0.0/10") else ""
+
+
+def listen_tailnet(handler, port: int, every: float = 60, find: Callable[[], str] = tailnet_ip) -> None:
+    """사설망 주소가 생기면 거기서도 듣는다(앱을 나중에 켜거나 주소가 바뀌어도). 공유기 쪽 주소는 열지 않는다."""
+    cur, srv = "", None
+    while True:
+        ip = find()
+        if ip != cur:
+            if srv:
+                srv.shutdown()
+                srv.server_close()
+            cur, srv = "", None
+            if ip:
+                try:
+                    srv = ThreadingHTTPServer((ip, port), handler)
+                    threading.Thread(target=srv.serve_forever, daemon=True).start()
+                    cur = ip
+                    print(f"tailnet — http://{ip}:{port}/", flush=True)
+                except OSError as e:
+                    srv = None
+                    print(f"tailnet 열기 실패: {e}", flush=True)
+        time.sleep(every)
+
+
 def serve(cfg: dict, host: str = "127.0.0.1", port: int = 8787, secure_cookie: bool = True, base: str = "",
-          config_path=None) -> None:
+          config_path=None, tailnet: bool = False) -> None:
     sdir = state_dir(cfg)
     w = cfg.get("web", {})
     hours = float(w.get("session_hours", 30 * 24))     # 기본 30일 유지 — 조작·실계좌 보기는 매번 지문(패스키)이 막는다
@@ -2106,7 +2170,10 @@ def serve(cfg: dict, host: str = "127.0.0.1", port: int = 8787, secure_cookie: b
                  require_reauth=bool(w.get("require_reauth_for_details", True)),
                  profiles=_profile_loader(cfg, config_path) if config_path else None,
                  rp_id=str(w.get("rp_id", "")), origin=str(w.get("origin", "")), quote_fetch=_fetch_us_quote)
-    httpd = ThreadingHTTPServer((host, port), make_handler(app))
+    handler = make_handler(app)
+    httpd = ThreadingHTTPServer((host, port), handler)
+    if tailnet:                                         # Tailscale 구간은 암호화돼 있어 HTTP 로 충분하다(안드로이드에는 tailscale serve 가 없다)
+        threading.Thread(target=listen_tailnet, args=(handler, port), daemon=True).start()
     from . import fresh
     fresh.start()                                       # 후보·가격을 GitHub main 에서 10분마다(읽기 전용)
     print(f"autotrader web — http://{host}:{port} (앞단 HTTPS 프록시 뒤에서만 쓴다)", flush=True)

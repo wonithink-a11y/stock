@@ -26,9 +26,9 @@ killcheck() {
 PLANS=autotrader/profiles/plans.json
 while true; do
   if [ -f "$PLANS" ]; then
-    # 계획을 적는 화면 — 이 태블릿 안에서만 열린다(127.0.0.1). web-setup 으로 비밀번호를 만든 뒤에만 띄우고, 죽으면 다시 띄운다.
+    # 계획을 적는 화면 — 이 태블릿 안(127.0.0.1)과 내 Tailscale 기기에서만 열린다(공유기 쪽은 안 연다). web-setup 으로 비밀번호를 만든 뒤에만 띄우고, 죽으면 다시 띄운다.
     [ -f autotrader/state/web_auth.json ] && ! pgrep -f 'autotrader.* serve' > /dev/null && \
-      nohup python -m autotrader --config autotrader/autotrader.local.json serve --insecure-cookie >> logs/web.log 2>&1 &
+      nohup python -m autotrader --config autotrader/autotrader.local.json serve --insecure-cookie --tailnet >> logs/web.log 2>&1 &
   fi
   killcheck                                     # 주문(run-due) 직전에도 한 번 본다
   python -m autotrader --config autotrader/autotrader.local.json run-due "$@" >> logs/autotrader.log 2>&1

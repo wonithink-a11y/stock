@@ -30,6 +30,7 @@ else
   echo "주의: 자동 시작 파일이 없다 — 재부팅하면 다시 켜야 한다"
 fi
 pkill -f 'run-loop\.sh' || true
+pkill -f 'autotrader.* serve' || true      # 화면도 새 코드로 — 반복 실행이 다시 띄운다
 sleep 1
 nohup bash autotrader/termux/run-loop.sh --execute > /dev/null 2>&1 &
 sleep 20
@@ -38,4 +39,5 @@ tail -n 3 logs/autotrader.log 2>/dev/null || true
 if [ ! -f autotrader/state/web_auth.json ]; then
   echo "남은 것: 계획을 적을 화면의 비밀번호 만들기 → python -m autotrader --config $CFG web-setup"
 fi
-echo "계획 화면(이 태블릿 브라우저에서만): http://127.0.0.1:8787/ → 로그인 → 매매 계획 (로그인 전에는 다른 주소가 전부 404)"
+grep "tailnet — " logs/web.log 2>/dev/null | tail -n 1 | sed "s/tailnet — /폰에서 열 주소(폰·태블릿 둘 다 Tailscale 켠 상태): /" || true
+echo "이 태블릿에서 열 주소: http://127.0.0.1:8787/ → 로그인 → 매매 계획 (로그인 전에는 다른 주소가 전부 404)"

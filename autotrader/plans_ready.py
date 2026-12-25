@@ -77,8 +77,7 @@ def main(argv: List[str]) -> int:
     if "--enable" in argv:
         enable(path)
         if load_profile(path, NAME)["auto"] != "execute":
-            print("  막힘: 웹에서 자동 주문을 꺼 둔 상태다 — 웹에서 켜야 한다")
-            return 1
+            print("  알림: 웹에서 자동매매를 꺼 둔 상태라 그대로 둔다 — 계획 화면에서 켠다")
     print("  통과: 모의 계좌 조회 · 위험 관문 · 긴급 정지 꺼짐 · 자료 최신")
     return 0
 
