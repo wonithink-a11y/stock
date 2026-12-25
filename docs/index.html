@@ -4073,6 +4073,34 @@ function renderSectorTab() {
 // A 종목별 흐름(제출 기관 전체 합산) · B 집중 운용사(규칙 b-1.0 으로 고른 30곳). 신규/이탈은 두 분기 모두 낸 기관만 센다.
 const u13 = { data: null, loading: false, sub: 'flow', adr: false, sort: 'net', q: '' };
 const usd = v => v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${Math.round(v / 1e6).toLocaleString()}M`;
+// 추세선 돌파 기록 — Actions breakout-scan 이 쓴다. 기록 전용(점수·후보·주문과 무관), 성적 평균은 일부러 내지 않는다.
+const bo = { data: null, loading: false, mkt: 'all' };
+const BO_STATE = { waiting: '다음 날 시가 대기', held: '보유 중', half: '절반 매도', closed: '종료', skipped: '건너뜀' };
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-bo]');
+  if (t) { bo.mkt = t.dataset.bo; render(); }
+});
+function renderBreakout() {
+  if (!bo.data) {
+    if (!bo.loading) {
+      bo.loading = true;
+      loadJson('breakout-scan').then(d => { bo.data = d || { missing: true }; if (state.tab === 'breakout') render(); });
+    }
+    return '<div class="card empty">불러오는 중…</div>';
+  }
+  const d = bo.data;
+  if (d.missing) return '<div class="card empty">돌파 기록이 아직 없습니다.</div>';
+  const px = (r, v) => v == null ? '-' : r.market === 'kr' ? fmtNum(Math.round(v)) + '원' : '$' + Number(v).toFixed(2);
+  const rows = d.rows.filter(r => bo.mkt === 'all' || r.market === bo.mkt);
+  const head = `<div class="card"><b>추세선 돌파 기록</b> <span class="muted">모의 기록 · 주문 없음 · 결과는 비용 전 · 국내 ${esc(d.asOfKR || '-')} · 미국 ${esc(d.asOfUS || '-')} 종가</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${[['all', '전체'], ['kr', '국내'], ['us', '미국']].map(([k, l]) =>
+      `<button class="chip${bo.mkt === k ? ' active' : ''}" data-bo="${k}">${l}</button>`).join('')}</div></div>`;
+  if (!rows.length) return head + '<div class="card empty">아직 돌파한 종목이 없습니다.</div>';
+  return head + `<div class="card"><div class="table-wrap"><table><thead><tr><th>종목</th><th>상태</th><th class="m-hide">종가</th><th class="m-hide">거래량</th><th>손절</th><th class="m-hide">매수</th><th class="m-hide">목표</th><th>결과</th></tr></thead><tbody>${rows.map(r =>
+    `<tr><td style="white-space:normal"><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.date.slice(5))} 돌파${r.top20 ? ' · 점수 상위 20' : ''}</div></td><td>${BO_STATE[r.status]}</td>
+      <td class="m-hide">${px(r, r.close)}</td><td class="m-hide">${r.volx.toFixed(1)}배</td><td>${px(r, r.stop)}</td><td class="m-hide">${px(r, r.entry)}</td><td class="m-hide">${px(r, r.target)}</td>
+      <td class="${r.pct == null ? '' : r.pct >= 0 ? 'pos' : 'neg'}">${r.pct == null ? '-' : (r.pct >= 0 ? '+' : '') + r.pct.toFixed(1) + '%'}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
 function renderUs13f() {
   if (!u13.data) {
     if (!u13.loading) {
@@ -5213,6 +5241,7 @@ function render() {
   else if (state.tab === 'rr') el.innerHTML = renderRr();
   else if (state.tab === 'links') el.innerHTML = renderLinks();
   else if (state.tab === 'us13f') el.innerHTML = renderUs13f();
+  else if (state.tab === 'breakout') el.innerHTML = renderBreakout();
   else if (state.tab === 'holders') el.innerHTML = renderHolders();
   else if (state.tab === 'crypto') el.innerHTML = renderCrypto();
   else if (state.tab === 'cryptolab') el.innerHTML = renderCryptoLab();
@@ -5971,7 +6000,7 @@ function renderSupplyMap(d, ind, esc, pct) {
 // ---------- 내비게이션: 그룹(위) + 서브탭(아래). state.tab 은 예전처럼 세부 키이고 그룹은 그 위의 묶음일 뿐이다 ----------
 const NAV_GROUPS = [
   ['today', '오늘', [['day', '하루'], ['today', '모아보기'], ['mreport', '마감 리포트'], ['yt', '영상 요약'], ['links', '바로가기']]],
-  ['stock', '종목', [['scores', '스코어'], ['a5', '전 종목(A5)'], ['reco', '추천 이력'], ['holdings', '내 포트폴리오'], ['live', '실시간⚡'], ['backtest', '검증(백테스트)'], ['research', '연구 목록']]],
+  ['stock', '종목', [['scores', '스코어'], ['a5', '전 종목(A5)'], ['reco', '추천 이력'], ['breakout', '돌파 기록'], ['holdings', '내 포트폴리오'], ['live', '실시간⚡'], ['backtest', '검증(백테스트)'], ['research', '연구 목록']]],
   ['market', '시장·섹터', [['regime', '국면·매크로'], ['flows', '시장수급'], ['sector', '섹터강도'], ['supply', '공급망'], ['holders', '기관 보유(5%)'], ['us13f', '미국 기관(13F)'], ['cycle', '경기사이클🥚']]],
   ['event', '이벤트·뉴스', [['events', '일정📅'], ['disclosures', '공시'], ['news', '뉴스'], ['opinions', '증권사 의견'], ['rr', '종목 리포트']]],
   ['etf', 'ETF', [['etfwatch', '관심·상위'], ['etf', '전체 목록']]],

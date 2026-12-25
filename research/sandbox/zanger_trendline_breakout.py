@@ -21,73 +21,11 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parent / "strategy-lab"
-sys.path.insert(0, str(HERE)); sys.path.insert(0, str(LAB))
-K = 5
+sys.path.insert(0, str(HERE)); sys.path.insert(0, str(LAB)); sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+from breakout_rules import pivots, signals, trade   # noqa: E402
+
 COST = {"us": 0.0005, "kr": 0.00335}
 MODES = ("half", "all_2R", "all_trend", "all_trend_raw")
-
-
-def pivots(x, sign):
-    """앞뒤 K일보다 엄격히 높은(sign=1)/낮은(-1) 날의 위치."""
-    y, n = x * sign, len(x)
-    if n < 2 * K + 1:
-        return np.array([], int)
-    w = np.lib.stride_tricks.sliding_window_view(y, 2 * K + 1)
-    side = np.delete(w, K, axis=1).max(axis=1)
-    return np.flatnonzero(w[:, K] > side) + K
-
-
-def signals(o, h, l, c, v):
-    n, ph = len(c), pivots(h, 1)
-    vavg = pd.Series(v).rolling(20).mean().shift(1).to_numpy()
-    touched, out = 0, []
-    for t in range(25, n - 1):
-        j = np.searchsorted(ph, t - 1 - K, side="right")          # 어제까지 확인된 고점
-        if j < 2:
-            continue
-        a, b = ph[j - 2], ph[j - 1]
-        if h[b] >= h[a]:
-            continue
-        s = (h[b] - h[a]) / (b - a)
-        line, prev = h[b] + s * (t - b), h[b] + s * (t - 1 - b)
-        if c[t - 1] > prev or h[t] <= line:
-            continue
-        touched += 1
-        if c[t] > line and c[t] > o[t] and v[t] > 1.5 * vavg[t]:
-            out.append(t)
-    return out, touched
-
-
-def trade(o, h, l, c, pl, t, mode):
-    """돌파일 t → (진입 위치, [(청산 위치, 가격, 비중, 시가청산?)], 손절폭) 또는 None."""
-    e, n = t + 1, len(c)
-    px, stop = o[e], l[t]
-    if px > c[t] * 1.03 or stop >= px or (px - stop) / px > 0.08:
-        return None
-    risk, tgt = px - stop, px + 2 * (px - stop)
-    j = np.searchsorted(pl, e - 1 - K, side="right")
-    anchor = pl[j - 1] if j else None
-    legs, left, hit = [], 1.0, False
-    for d in range(e, n):
-        if l[d] <= stop:                                           # 손절 먼저(보수)
-            p = min(o[d], stop) if d > e else stop
-            legs.append((d, p, left, False)); return e, legs, risk / px
-        if not hit and h[d] >= tgt:
-            hit, p = True, max(o[d], tgt)
-            if mode == "all_2R":
-                legs.append((d, p, 1.0, False)); return e, legs, risk / px
-            if mode == "half":
-                legs.append((d, p, 0.5, False)); left = 0.5
-            if mode != "all_trend_raw":
-                stop = px
-        if hit and anchor is not None and d + 1 < n:
-            q = pl[np.searchsorted(pl, e):np.searchsorted(pl, d - K, side="right")]
-            if len(q) and l[q[-1]] > l[anchor]:
-                b = q[-1]
-                if c[d] < l[b] + (l[b] - l[anchor]) / (b - anchor) * (d - b):
-                    legs.append((d + 1, o[d + 1], left, True)); return e, legs, risk / px
-    legs.append((n - 1, c[-1], left, False))                       # 자료 끝·폐지
-    return e, legs, risk / px
 
 
 def load_us():
@@ -150,13 +88,13 @@ def run(px, cost):
         pl, ix = pivots(l, -1), d.index
         for mode in MODES:
             busy = -1
-            for t in sig:
+            for t, _, _ in sig:
                 if t <= busy or not m[t]:
                     continue
                 r = trade(o, h, l, c, pl, t, mode)
                 if r is None:
                     continue
-                e, legs, rk = r
+                e, legs, rk, _ = r
                 busy = legs[-1][0]
                 g = sum(w * (p / o[e] - 1) for _, p, w, _ in legs)
                 b = sum(w * ((bo if at_open else bc).loc[ix[x]] / bo.loc[ix[e]] - 1) for x, _, w, at_open in legs)

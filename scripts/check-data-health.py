@@ -62,6 +62,8 @@ FILES = [
     ("contract-liab", "계약부채", "updatedAt", "10일"),
     ("backtest", "주간 검증", "updatedAt", "10일"),
     ("insider-forward", "임원 매수 확인 시험 수집", "completeThrough", "10일"),
+    ("breakout-scan", "돌파 기록(국내)", "asOfKR", "2거래일"),
+    ("breakout-scan", "돌파 기록(미국)", "asOfUS", "6일"),
     ("a5-latest", "전 종목 점수(A5)", "asOf", "50일"),
 ]
 # 거시 지표별 허용(달력 날). 발표 자체가 늦는 것만 따로 둔다 — 나머지는 연휴를 넘길 만큼
@@ -92,7 +94,7 @@ def problems(load, today, sessions):
     """load(이름) → dict 또는 예외. 반환 {id: 설명}"""
     out = {}
     for name, label, key, allow in FILES:
-        pid = f"{name}:{key}" if name == "watchlist-daily" else name
+        pid = f"{name}:{key}" if name in ("watchlist-daily", "breakout-scan") else name
         try:
             j = load(name)
             d = to_date(key(j) if callable(key) else j[key])
