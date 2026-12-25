@@ -5,6 +5,7 @@
 //   10 21 * * 1-5  미국 마감 요약(KST 06:10, 서머타임이어도 마감 뒤) — S&P500·나스닥100·감시 종목  [텔레그램만]
 // 상태: KV ALERTS — targets · fired · vix_last · move_state · kakao_token. 시크릿: TELEGRAM_BOT_TOKEN · TELEGRAM_CHAT_ID · KAKAO_REST_API_KEY · (KAKAO_CLIENT_SECRET) · ADMIN_KEY
 import { vixAlert, checkTargets, parseNaverQuote, checkMoves, checkVixLevel, digestMessage, marketOpen, etDate, tid, evalStops, stopLine, stopId, deadmanDue, reportDue, MAX_STOPS } from './core.js';
+import { phone, phoneAdmin, pending } from './phone.js';
 
 const DASH = 'https://wonithink-a11y.github.io/stock/';
 const UA = { 'User-Agent': 'Mozilla/5.0' };
@@ -240,15 +241,18 @@ async function killHandler(request, env, url) {
 }
 
 // ---------- 관리용 HTTP(Bearer ADMIN_KEY) ----------
+const PHONE = { kvJson, hmacHex, sameHex, esc, send };            // 폰 페이지(phone.js)가 쓰는 공용 함수
 async function admin(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/ack' && ['GET', 'POST'].includes(request.method)) return ackHandler(request, env, url);   // 서명 링크로 인증(Bearer 아님)
   if (url.pathname === '/k' && ['GET', 'POST'].includes(request.method)) return killHandler(request, env, url);      // 서명 링크(켜기 전용)
+  if (/^\/app(\/(enroll|ch|do))?$/.test(url.pathname)) return phone(request, env, url, PHONE);                         // 폰 페이지 — 패스키로 인증
   const auth = request.headers.get('Authorization') || '';
   if (!S(env, 'ADMIN_KEY') || auth !== `Bearer ${S(env, 'ADMIN_KEY')}`) return new Response('Not Found', { status: 404 });   // 존재를 숨긴다
   const { pathname } = url, json = (o) => Response.json(o);
+  const ph = await phoneAdmin(request, env, pathname, BASE, PHONE); if (ph) return ph;
   if (pathname === '/stops' && request.method === 'GET') {
-    return json({ stops: await kvJson(env, 'stops', []), breach: await kvJson(env, 'stops_breach', {}), ack: await kvJson(env, 'stops_ack', {}), hb: await kvJson(env, 'hb', null), dm: await kvJson(env, 'dm', null) });
+    return json({ stops: await kvJson(env, 'stops', []), breach: await kvJson(env, 'stops_breach', {}), ack: await kvJson(env, 'stops_ack', {}), hb: await kvJson(env, 'hb', null).then((h) => h && { t: h.t }), dm: await kvJson(env, 'dm', null) });
   }
   if (pathname === '/stops' && request.method === 'PUT') {          // ?src=engine|manual — 그 출처의 항목만 통째로 바꾼다
     const src = url.searchParams.get('src');
@@ -260,7 +264,7 @@ async function admin(request, env) {
     await env.ALERTS.put('stops', JSON.stringify(merged));
     return json({ ok: true, count: merged.length });
   }
-  if (pathname === '/kill' && request.method === 'GET') return json({ kill: await kvJson(env, 'kill_req', null) });          // 태블릿이 매분 본다
+  if (pathname === '/kill' && request.method === 'GET') return json({ kill: await kvJson(env, 'kill_req', null), cmds: pending(await kvJson(env, 'app_cmd', []), await kvJson(env, 'hb', null)) });   // 태블릿이 매분 본다(cmds = 폰 요청)
   if (pathname === '/kill' && request.method === 'POST') return json({ kill: await killRequest(env, 'PC·관리 키') });
   if (pathname === '/kill/ack' && request.method === 'POST') {                                                            // 태블릿이 KILL 을 켠 뒤 부른다 — 요청을 지우고 적용을 알린다
     const had = await kvJson(env, 'kill_req', null);
@@ -270,7 +274,6 @@ async function admin(request, env) {
     return json({ ok: true, had: !!had });
   }
   if (pathname === '/kill/link' && request.method === 'GET') return json({ link: await killLink(env) });                  // 폰 즐겨찾기용(한 번만 읽어 간다)
-  if (pathname === '/hb' && request.method === 'POST') { await env.ALERTS.put('hb', JSON.stringify({ t: Date.now() })); return json({ ok: true }); }
   if (pathname === '/targets' && request.method === 'GET') {
     const fired = new Set(JSON.parse((await env.ALERTS.get('fired')) || '[]'));
     return json(JSON.parse((await env.ALERTS.get('targets')) || '[]').map((t) => ({ ...t, fired: fired.has(tid(t)) })));

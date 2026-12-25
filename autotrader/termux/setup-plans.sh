@@ -40,4 +40,5 @@ if [ ! -f autotrader/state/web_auth.json ]; then
   echo "남은 것: 계획을 적을 화면의 비밀번호 만들기 → python -m autotrader --config $CFG web-setup"
 fi
 grep "tailnet — " logs/web.log 2>/dev/null | tail -n 1 | sed "s/tailnet — /폰에서 열 주소(폰·태블릿 둘 다 Tailscale 켠 상태): /" || true
+echo "폰에서(VPN 없이, 등록한 지문으로): https://stock-alerts.wonithink.workers.dev/app"
 echo "이 태블릿에서 열 주소: http://127.0.0.1:8787/ → 로그인 → 매매 계획 (로그인 전에는 다른 주소가 전부 404)"
