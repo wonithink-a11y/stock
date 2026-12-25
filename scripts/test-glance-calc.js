@@ -22,8 +22,17 @@ const calc = grab(/\/\/ <glance-calc>[\s\S]*?\/\/ <\/glance-calc>/, 'glance-calc
 const cats = grab(/const DECODE_CATS = \[[^\n]*\];/, 'DECODE_CATS');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(`${cats}\n${calc}\nthis.api = { glTargetRevisions, glStrengths, glFlowSums, GL_STRONG, GL_REV_DAYS, DECODE_CATS };`, ctx);
-const { glTargetRevisions, glStrengths, glFlowSums, GL_STRONG, GL_REV_DAYS } = ctx.api;
+vm.runInContext(`${cats}\n${calc}\nthis.api = { glRuleLevels, glTargetRevisions, glStrengths, glFlowSums, GL_STRONG, GL_REV_DAYS, DECODE_CATS };`, ctx);
+const { glRuleLevels, glTargetRevisions, glStrengths, glFlowSums, GL_STRONG, GL_REV_DAYS } = ctx.api;
+
+// ---- 0) 규칙 손절·목표 선 = autotrader/stockcard.py levels (3×ATR · 1.5배) ----
+{
+  const v = glRuleLevels(10000, 200);
+  ok(v && v.stop === 9400 && v.target === 10900, `손절 9400·목표 10900 (got ${JSON.stringify(v)})`);
+  ok(glRuleLevels(10000, null) === null && glRuleLevels(null, 200) === null && glRuleLevels(100, 50) === null, 'ATR·가격 없음, 손절 0 이하면 선 없음');
+  const py = fs.readFileSync(path.join(ROOT, 'autotrader/stockcard.py'), 'utf8');
+  ok(/^STOP_ATR\s*=\s*3(\.0)?\b/m.test(py) && /^REWARD_RISK\s*=\s*1\.5\b/m.test(py), 'stockcard.py 상수가 3·1.5 그대로');
+}
 
 // ---- 1) 목표가 변경 ----
 {
