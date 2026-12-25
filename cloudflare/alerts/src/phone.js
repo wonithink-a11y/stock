@@ -113,13 +113,15 @@ button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:48px;
 const JS = `const $=s=>document.querySelector(s),msg=(t,c)=>{const m=$('#msg');m.textContent=t;m.className=c||'m'};
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
 const post=async(p,o)=>{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'서버 오류 '+r.status);return j};
-const why=e=>e.name==='NotAllowedError'?'지문 확인이 취소됐습니다.':e.message;let busy=false;
+const INAPP='앱 안에서 열린 화면이라 지문을 쓸 수 없습니다. 오른쪽 위 ⋮ 메뉴에서 크롬(브라우저)으로 열어 주세요.';
+const why=e=>e.name==='NotAllowedError'?'지문 확인이 취소됐습니다.':e.name==='NotSupportedError'||e.name==='TypeError'&&!window.PublicKeyCredential||/Web Authentication service/.test(e.message)?INAPP:e.message;let busy=false;
 async function act(b){busy=true;b.disabled=true;msg('지문을 확인하는 중…');try{const op=b.dataset.op,id=b.dataset.id||'',c=await post('/app/ch',{op,id});
 const k=await navigator.credentials.get({publicKey:{challenge:new TextEncoder().encode(c.ch),rpId:location.hostname,userVerification:'required',timeout:90000}}),r=k.response;
 await post('/app/do',{op,id,t:c.t,cred:{id:k.id,authData:b64(r.authenticatorData),clientData:b64(r.clientDataJSON),sig:b64(r.signature)}});location.replace('/app')}catch(e){msg(why(e),'bad');b.disabled=false;busy=false}}
 async function enroll(b){busy=true;b.disabled=true;try{const q=new URLSearchParams(location.hash.slice(1)),k=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{id:location.hostname,name:'모의 자동매매'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'폰',displayName:'폰'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'},timeout:90000}});
 await post('/app/enroll',{x:q.get('x'),n:q.get('n'),s:q.get('s'),id:k.id,spki:b64(k.response.getPublicKey())});history.replaceState(null,'','/app/enroll');msg('등록됐습니다. 이제 지문으로 로그인하세요.','ok');b.remove();$('#go').hidden=false}catch(e){msg(why(e),'bad');b.disabled=false}busy=false}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;b.id==='enroll'?enroll(b):b.dataset.op&&act(b)});
+if(/; wv\\)/.test(navigator.userAgent)&&$('#msg')&&!$('#msg').textContent)msg(INAPP,'warn');       // 텔레그램 등 앱 안 브라우저(WebView)는 패스키가 안 된다(2026-12-26 실측)
 const every=+document.body.dataset.every;if(every)setInterval(()=>{if(!busy&&!document.hidden)location.reload()},every*1000);`;
 
 function html(body, every = 0) {
