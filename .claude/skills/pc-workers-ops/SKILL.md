@@ -12,6 +12,7 @@ description: 서버 없이 도는 알림(Cloudflare Workers)과 PC 작업 스케
 |---|---|---|
 | SVIX 신호·가격 목표·SVIX/SOXL 10% 단계·장중 VIX 단계·마감 요약 | Cloudflare Workers `stock-alerts` (크론 4개) | `cloudflare/alerts/src/`, 상수는 `index.js` 상단 |
 | 마감 리포트가 안 올라온 날(07:40 미국·18:40 한국, 휴장은 조용) | 같은 Workers, 매분 크론 안의 `reportMissingJob` | `core.js reportDue` · 숫자 검산은 Actions `market-report-check` |
+| 폰 페이지 `/app`(지문 로그인 · 모의 자동매매 켜기/끄기 · 계획 취소) | 같은 Workers `src/phone.js` + 태블릿 `autotrader/phone.py`(run-loop 이 매분 부름) | 시험 `scripts/test-autotrader-phone.py`(서버 쪽 `test/phone.mjs` 포함) · 등록 링크 `POST /app/invite`(텔레그램으로만 감) · 폰 분실 `DELETE /app/keys` — 둘 다 관리 키 |
 | 자동매매 웹 + 모의 스냅샷 | 이 PC 작업 스케줄러 `stock-autotrader-web`·`-snapshot` | `scripts/run-autotrader-pc.ps1`, 상태 `autotrader\state\`(gitignore) |
 
 ## 1. Workers 를 고칠 때

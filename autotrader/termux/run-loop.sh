@@ -9,7 +9,10 @@ termux-wake-lock 2>/dev/null || true         # 화면이 꺼져도 CPU 를 재�
 # 엔진 멈춤 알림용 하트비트: .env 에 ALERTS_URL(https://stock-alerts.…workers.dev)·ALERTS_ADMIN_KEY 가 있을 때만 5분마다 POST. 키는 명령줄에 안 나온다.
 ALERTS_URL=$(grep -m1 '^ALERTS_URL=' .env 2>/dev/null | cut -d= -f2-)
 ALERTS_KEY=$(grep -m1 '^ALERTS_ADMIN_KEY=' .env 2>/dev/null | cut -d= -f2-)
-hb() { [ -n "$ALERTS_URL" ] && [ -n "$ALERTS_KEY" ] && printf 'header = "Authorization: Bearer %s"\n' "$ALERTS_KEY" | curl -s --max-time 10 -K - -X POST "$ALERTS_URL/hb" > /dev/null; return 0; }
+hb() { [ -n "$ALERTS_URL" ] && [ -n "$ALERTS_KEY" ] && printf 'header = "Authorization: Bearer %s"\n' "$ALERTS_KEY" | curl -s --max-time 10 -K - -X POST ${1:+--data-binary "@$1"} "$ALERTS_URL/hb" > /dev/null; return 0; }
+# 폰 페이지용 상태를 하트비트에 실어 보낸다(계획 프로필이 있을 때만). 상태를 못 만들어도 살아 있다는 신호는 보낸다.
+CFG=autotrader/autotrader.local.json; PLANS=autotrader/profiles/plans.json; HBF=autotrader/state/phone-hb.json
+beat() { if [ -f "$PLANS" ] && python -m autotrader.phone status "$CFG" > "$HBF" 2>> logs/autotrader.log; then hb "$HBF"; else hb; fi; }
 # 원격 킬: Workers 에 요청(PC·정지 링크)이 있으면 KILL 을 기본+모든 프로필에 켜고 ack 한다. 켜기만 한다 — 해제는 사람이 `resume-all`.
 # 매분 부르므로 주문 전 1~2분 안에 닿는다. 켜기에 실패하면 ack 하지 않아 다음 분에 다시 시도한다.
 killcheck() {
@@ -20,10 +23,11 @@ killcheck() {
     if python -m autotrader --config autotrader/autotrader.local.json kill-all >> logs/autotrader.log 2>&1; then
       printf 'header = "Authorization: Bearer %s"\n' "$ALERTS_KEY" | curl -s --max-time 10 -K - -X POST "$ALERTS_URL/kill/ack" > /dev/null
     fi;; esac
+  case "$r" in *'"cmds":[{'*)                    # 폰에서 누른 켜기·끄기·계획 취소(모의만). 킬을 먼저 처리한 뒤에 본다
+    [ -f "$PLANS" ] && printf '%s' "$r" | python -m autotrader.phone apply "$CFG" >> logs/autotrader.log 2>&1 && beat;; esac
   return 0
 }
 . autotrader/termux/repo-data.sh
-PLANS=autotrader/profiles/plans.json
 while true; do
   if [ -f "$PLANS" ]; then
     # 계획을 적는 화면 — 이 태블릿 안(127.0.0.1)과 내 Tailscale 기기에서만 열린다(공유기 쪽은 안 연다). web-setup 으로 비밀번호를 만든 뒤에만 띄우고, 죽으면 다시 띄운다.
@@ -39,7 +43,7 @@ while true; do
   [ -f "$PLANS" ] && fetch_repo_data            # 점검이 끝난 뒤에 받는다 — 느린 인터넷이 킬 확인·손절을 늦추지 않게(한 파일 60초까지)
   # 5분마다 한 줄 — 멈춘 시각과 공인 IP 가 바뀐 시각을 여기서 본다(no-net = 인터넷 끊김). 이 파일은 폰에만 있고 커밋되지 않는다.
   echo "$(date '+%F %T') $(curl -s --max-time 5 https://api.ipify.org || echo no-net)" >> logs/heartbeat.log
-  hb
+  beat
   for f in logs/autotrader.log logs/heartbeat.log logs/web.log; do   # 로그가 5MB 를 넘으면 뒤쪽 1MB 만 남긴다
     [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -gt 5000000 ] && tail -c 1000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
   done
