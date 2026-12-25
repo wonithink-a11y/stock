@@ -387,7 +387,73 @@ def card_tests(now):
         ck("CSRF 없는 거절은 403·기록 없음", app.handle("POST", "/plans", h, f"p=pl&op=reject&signalId={uq(s2)}&reasonCode=other".encode(), "1.1.1.1")[0] == 403
            and len(load_approvals(sdir_pl)) == 2)
         page = app.handle("GET", "/plans?p=pl", h, b"", "1.1.1.1")[2].decode()
-        ck("결정한 후보는 목록에 표시", "계획 저장됨" in page and "거절함" in page)
+        ck("결정한 후보는 목록에 표시", "계획 저장됨" in page and "기각함" in page)
+
+        # ---- 결정 메모·관망(2026-12-25)
+        from autotrader import memo as MM
+        from autotrader.plans import append_approval, watching
+        G = lambda q: app.handle("GET", "/plans?p=pl" + q, h, b"", "1.1.1.1")[2].decode()                   # noqa: E731
+        P = lambda b: app.handle("POST", "/plans", h, f"csrf={csrf}&p=pl&{b}".encode(), "1.1.1.1")[0]          # noqa: E731
+        rvw = {"reviews": {"cand:20260929:CR-1.0:005930": {"quarter": "2026년 2분기 주당순이익 10원, 1년 전 같은 기간 8원. 25% 증가.",
+               "scenarios": [{"id": "P1", "story": "뺀 <i>경로", "watch": "w"}, {"id": "P2", "story": "남은 경로", "watch": "발주"}],
+               "findings": [{"id": "P1", "verdict": "contradicts", "basis": "b", "reason": "인용과 다름"}]}}}
+        (root / "docs" / "data" / "pipeline" / "review.json").write_text(json.dumps(rvw, ensure_ascii=False), encoding="utf-8")
+        page = G(f"&q=005930&sig={uq(s1)}")
+        ck("메모: 후보를 고르면 맨 위 한 장 + 버튼 셋", page.index("결정 메모") < page.index("오늘 후보") and "승인 · 모의 계획으로 저장" in page
+           and 'value="watch"' in page and 'value="reject"' in page and "결정 메모" not in G(""))
+        ck("메모: 검사관이 뺀 실패 가정은 대표로 쓰지 않고 이스케이프", "남은 경로" in page.split("오늘 후보")[0] and "뺀" not in page.split("오늘 후보")[0].split("가장 먼저 의심할 것")[1]
+           and "<i>경로" not in page)
+        ck("메모: 막힌 이유를 적는다(무효 닿음·반증·검사관)", "확인 필요" in page and "무효 조건에 닿음: 60일선 이탈" in page and "검사관이 뺀 문장 1개" in page)
+        ck("메모: 주소의 종목이 후보와 다르면 후보를 따른다", 'name="symbol" value="005930"' in G(f"&q=000660&sig={uq(s1)}"))
+        n1, k1 = len(load_plans(sdir_pl)), len(load_approvals(sdir_pl))
+        ck("관망: 한 줄 기록, 계획은 안 생기고 메모는 40자", P(f"op=watch&signalId={uq(s2)}&note={uq('<b>실적 확인' + 'ㄱ' * 60)}") == 303
+           and len(load_plans(sdir_pl)) == n1 and len(load_approvals(sdir_pl)) == k1 + 1 and load_approvals(sdir_pl)[-1]["decision"] == "watch"
+           and len(load_approvals(sdir_pl)[-1]["note"]) == 40)
+        page = G("")
+        ck("관망 목록·표시, 메모 글 이스케이프", "관망 1" in page and "관망 중" in page and "<b>실적" not in page and "&lt;b&gt;실적" in page)
+        ck("관망: 오늘 후보가 아니면 404 · CSRF 없으면 403 · 기록 없음", P("op=watch&signalId=cand:fake") == 404
+           and app.handle("POST", "/plans", h, f"p=pl&op=watch&signalId={uq(s1)}".encode(), "1.1.1.1")[0] == 403 and len(load_approvals(sdir_pl)) == k1 + 1)
+        vf = root / "docs" / "data" / "pipeline" / "latest.json"
+        s9 = "cand:20261001:CR-1.0:009150"
+        vf.write_text(json.dumps({**view, "asOf": "20261001", "today": [{**view["today"][1], "signalId": s9}]}, ensure_ascii=False), encoding="utf-8")
+        import os as _os
+        _os.utime(vf, (2e9, 2e9))                                     # 캐시는 수정 시각으로 갈린다
+        ck("다음 날 다시 후보면 관망이 이어진다", "관망 중" in G("") and "부터 관망 중" in G(f"&q=009150&sig={uq(s9)}"))
+        vf.write_text(json.dumps({**view, "asOf": "20261001", "today": view["today"][:1]}, ensure_ascii=False), encoding="utf-8")
+        _os.utime(vf, (2.1e9, 2.1e9))
+        ck("후보에서 빠져도 관망 목록에 남고 끝낼 수 있다", "지금은 후보 아님" in G("") and P(f"op=unwatch&signalId={uq(s2)}") == 303
+           and load_approvals(sdir_pl)[-1]["reasonCode"] == "watch-ended" and "관망 1" not in G("") and P(f"op=unwatch&signalId={uq(s2)}") == 404)
+        ck("관망 끝냄은 고르는 기각 사유가 아니다", P(f"op=reject&signalId={uq(s1)}&reasonCode=watch-ended") == 404)
+        ck("마지막 결정이 이긴다", list(watching([{"signalId": "c:1:A", "decision": "watch"}, {"signalId": "c:2:B", "decision": "watch"},
+                                         {"signalId": "c:3:A", "decision": "approve"}])) == ["B"])
+        try:
+            append_approval(sdir_pl, now, "x", "buy"); bad_dec = False
+        except AssertionError:
+            bad_dec = True
+        ck("모르는 결정은 못 쓴다", bad_dec)
+
+        # 메모 계산: 모르는 것은 세지 않는다 · 한도를 넘으면 위험 절반 · 묵은 자료
+        t0 = datetime(2026, 9, 30, 21, 0, tzinfo=KST)
+        cfg = normalize_config({**PROF, "state_dir": "x"})
+        cd = {"code": "005930", "name": "삼성전자", "price": 71000, "dailyAsOf": "20260930", "ma20": 70000, "ma60": None,
+              "levels": {"entryLow": 70000, "entryHigh": 71000, "stop": 68000, "target": 77000}}
+        row0, v0 = view["today"][0], {"asOf": "20260930", "today": view["today"], "episodes": []}
+        m0 = MM.build(row0, v0, cd, cfg, {"asOfKR": "2026-09-30", "rows": [{"market": "kr", "symbol": "005930", "date": "2026-09-28"}]}, t0)
+        ck("메모: 아는 조건만 분모(60일선·분기 모름)", (m0["met"], m0["known"], m0["status"]) == (2, 2, "ready") and m0["orders"])
+        ck("메모: 돌파 기록이 묵었으면 '자료 없음'", dict(MM.signals(cd, None, {"asOfKR": "2026-09-20", "rows": []}, t0.date()))["최근 7일 안 추세선 돌파"] is None
+           and dict(MM.signals(cd, None, None, t0.date()))["최근 7일 안 추세선 돌파"] is None)
+        tight = {**cd, "levels": {"entryLow": 70000, "entryHigh": 71000, "stop": 69800, "target": 74000}}
+        m1 = MM.build(row0, v0, tight, cfg, None, t0)
+        ck("메모: 1% 로 한도를 넘으면 0.5%", m1["plan"] and m1["plan"]["riskPct"] == 0.5 and m1["form"]["riskPct"] == "0.5")
+        ck("메모: 자료가 없으면 계획 불가(승인 버튼 없음)", MM.build(row0, v0, None, cfg, None, t0)["status"] == "blocked"
+           and 'value="new"' not in web._plan_memo("", "", row0, MM.build(row0, v0, None, cfg, None, t0), None))
+        old = MM.build(row0, v0, cd, cfg, None, datetime(2026, 10, 5, 9, 0, tzinfo=KST))
+        ck("메모: 묵은 후보·가격은 확인 필요", old["status"] == "check" and len(old["reasons"]) == 2)
+        ck("메모: 주말 하나는 묵은 것이 아니다", MM.build(row0, {**v0, "asOf": "20261002"}, {**cd, "dailyAsOf": "20261002"}, cfg, None, datetime(2026, 10, 5, 8, 0, tzinfo=KST))["status"] == "ready")
+        msrc = (ROOT / "autotrader" / "memo.py").read_text(encoding="utf-8")
+        ck("메모 모듈은 저장·주문을 모른다", not any(x in msrc for x in (".place(", "broker", "save_plans", "append_approval", "write_text")))
+        ck("전략·엔진은 관망 기록을 읽지 않는다", not any("approvals" in f.read_text(encoding="utf-8") for f in
+           [ROOT / "autotrader" / "engine.py", *(ROOT / "autotrader").glob("strateg*/*.py"), *(ROOT / "autotrader").glob("strateg*.py")]))
         ck("웹이 쓰는 파일은 plans.json·approvals.jsonl 뿐(상태 폴더)", {f.name for f in sdir_pl.iterdir()} <= {"plans.json", "approvals.jsonl", "web_login.log"})
         src = "".join((ROOT / "autotrader" / f).read_text(encoding="utf-8") for f in ("plans.py",))
         ck("계획 모듈에 주문 호출이 없다", ".place(" not in src and "broker" not in src.replace("브로커", ""))

@@ -1029,7 +1029,7 @@ _CHECK_KO = {"risk-state-added": "공시 위험 상태", "score-below": "점수 
              "drawdown-from-signal": "낙폭", "candidate-dropped": "후보 탈락", "manual": "직접 확인"}
 
 
-def _plan_candidates(base: str, name: str, view: Optional[dict], allow, decided: Dict[str, str]) -> str:
+def _plan_candidates(base: str, name: str, view: Optional[dict], allow, decided: Dict[str, str], watched=()) -> str:
     """오늘 후보(파이프라인) — 저장소의 화면용 파일을 읽어 그 자리에서 그린다. 초안을 저장하지 않는다."""
     if not view or not view.get("today"):
         return ""
@@ -1043,7 +1043,8 @@ def _plan_candidates(base: str, name: str, view: Optional[dict], allow, decided:
                  + (_FLAG_PILL.get(rb["flag"], "") if rb else '<span class="pill">주석 없음</span>')
                  + (f'<span class="pill bad">무효 조건 {hit}</span>' if hit else "")
                  + ('' if x["ticker"] in allow else '<span class="pill">허용 종목 아님</span>')
-                 + {"approve": '<span class="pill ok">계획 저장됨</span>', "reject": '<span class="pill">거절함</span>'}.get(decided.get(x["signalId"]), ""))
+                 + {"approve": '<span class="pill ok">계획 저장됨</span>', "reject": '<span class="pill">기각함</span>',
+                    "watch": '<span class="pill warn">관망 중</span>'}.get(decided.get(x["signalId"]) or ("watch" if x["ticker"] in watched else ""), ""))
         rows.append(f'<div class="row"><span><a href="{base}/plans?p={quote(name)}&q={quote(x["ticker"])}&sig={quote(x["signalId"])}">'
                     f'{x["rank"]}. {E(x.get("name") or x["ticker"])}</a> <span class="code">{E(x["ticker"])}</span><br>{pills}</span>'
                     f'<span class="n">{x["finalScore"]}</span></div>')
@@ -1060,8 +1061,7 @@ def _plan_candidates(base: str, name: str, view: Optional[dict], allow, decided:
 
 
 def _plan_notes(base: str, hid: str, view: Optional[dict], sig: str) -> str:
-    """고른 후보의 논리·반증·무효 조건 + 거절 버튼. 주석은 그 사건의 첫 날에 붙어 있다."""
-    from .plans import REJECT_REASONS
+    """고른 후보의 논리·반증·무효 조건·실패 가정. 주석은 그 사건의 첫 날에 붙어 있다."""
     row = next((x for x in (view or {}).get("today") or [] if x.get("signalId") == sig), None)
     if not row:
         return ""
@@ -1082,14 +1082,69 @@ def _plan_notes(base: str, hid: str, view: Optional[dict], sig: str) -> str:
             f'{" · 코드가 매일 점검" if i["check"]["kind"] != "manual" else ""}</small></span>'
             f'<span>{"<span class=bad>닿음 " + E(str(i["triggeredAt"])) + "</span>" if i.get("triggeredAt") else ""}</span></div>'
             for i in rb.get("invalidations") or [])
+    rv = (view.get("reviews") or {}).get(row.get("episodeSignalId")) or {}
+    if rv.get("scenarios"):
+        body += '<h2 style="margin-top:12px">6개월 뒤 30% 떨어졌다면</h2>' + "".join(
+            f'<div class="row" style="display:block"><b>{E(s["id"])}</b> {E(s["story"])}<div class="mut">먼저 볼 것: {E(s["watch"])}</div></div>' for s in rv["scenarios"])
+    if rv.get("findings"):
+        body += '<h2 style="margin-top:12px">검사관 지적</h2>' + "".join(
+            f'<div class="row" style="display:block"><b>{E(f["id"])}</b> {E(f["reason"])}</div>' for f in rv["findings"])
     if not body:
         body = '<div class="mut">이 후보에는 주석이 없다(주석은 후보에 처음 오른 날에만 쓴다 · 한도·검증 탈락).</div>'
-    opts = "".join(f'<option value="{k}">{E(v)}</option>' for k, v in REJECT_REASONS.items())
     return (f'<div class="card"><h2>후보 주석 · {E(row.get("name") or row["ticker"])} <span class="mut">{row["rank"]}위 · {row["finalScore"]}점</span></h2>'
-            f'<div class="mut">AI 주석 — 사람 검토 안 됨. 인용은 코드가 근거와 대조해 통과한 것만 남겼다. 매매 신호가 아니다.</div>{body}'
-            f'<form method="post" action="{base}/plans" style="margin-top:12px">{hid}<input type="hidden" name="signalId" value="{E(sig)}">'
-            f'<label>이 후보를 거절하는 이유</label><select name="reasonCode">{opts}</select>'
-            f'<button name="op" value="reject" class="ghost">거절로 기록</button></form></div>')
+            f'<div class="mut">AI 주석 — 사람 검토 안 됨. 인용은 코드가 근거와 대조해 통과한 것만 남겼다. 매매 신호가 아니다.</div>{body}</div>')
+
+
+def _plan_memo(base: str, hid: str, row: dict, m: dict, prev: Optional[dict]) -> str:
+    """결정 메모 한 장 + 승인·관망·기각. 값은 memo.build 가 모은 것 — 여기서는 그리기만 한다."""
+    from .plans import REJECT_REASONS
+    hid += f'<input type="hidden" name="signalId" value="{E(row["signalId"])}">'
+    line = lambda k, v: f'<div class="row"><span>{k}</span><span class="n">{v}</span></div>'                        # noqa: E731
+    mark = {True: '<span class="ok">예</span>', False: '<span class="mut">아니오</span>', None: '<span class="mut">자료 없음</span>'}
+    cls = {"blocked": "bad", "check": "warn", "ready": "ok"}[m["status"]]
+    p, plan_html, ok_btn = m["plan"], '<div class="mut">계산된 계획 없음</div>', ""
+    if p:
+        cost, loss = p["qty"] * p["entryHigh"], p["qty"] * (p["entryHigh"] - p["stop"])
+        plan_html = (line("진입", f'{p["entryLow"]:,.0f} ~ {p["entryHigh"]:,.0f}원')
+                     + line("손절", f'{p["stop"]:,.0f}원 ({(p["stop"] / p["entryHigh"] - 1) * 100:.1f}%)')
+                     + line("목표", f'{p["target"]:,.0f}원 (+{(p["target"] / p["entryHigh"] - 1) * 100:.1f}%)')
+                     + line("수량 · 금액", f'{p["qty"]:,}주 · 약 {cost:,.0f}원')
+                     + line("손절 때 손실", f'약 {loss:,.0f}원 (자본의 {loss / p["capital"] * 100:.1f}%)'))
+        ok_btn = (f'<form method="post" action="{base}/plans" style="margin:0">{hid}'
+                  + "".join(f'<input type="hidden" name="{k}" value="{E(v)}">' for k, v in m["form"].items())
+                  + '<button name="op" value="new">승인 · 모의 계획으로 저장</button></form>')
+    opts = "".join(f'<option value="{k}">{E(v)}</option>' for k, v in REJECT_REASONS.items())
+    was = (f'<div class="mut">{E(str(prev.get("at", ""))[5:10])}부터 관망 중{" · " + E(prev["note"]) if prev.get("note") else ""}</div>' if prev else "")
+    return (f'<div class="card"><h2>결정 메모 · {E(row.get("name") or row["ticker"])} <span class="pill {cls}">{E(m["statusKo"])}</span></h2>'
+            f'<div class="mut">{row["rank"]}위 · {row["finalScore"]}점 · 모의{"" if m["orders"] else " · 주문 꺼짐"}</div>{was}'
+            + "".join(f'<div class="{cls}">· {E(r)}</div>' for r in m["reasons"])
+            + f'<h2 style="margin-top:12px">자리 <span class="mut">조건 {m["known"]}개 중 {m["met"]}개</span></h2>'
+            + "".join(line(E(k), mark[v]) for k, v in m["signals"])
+            + (f'<div class="mut">{E(m["quarter"])}</div>' if m["quarter"] else "")
+            + f'<h2 style="margin-top:12px">계획 <span class="mut">규칙 계산값</span></h2>{plan_html}'
+            + (f'<h2 style="margin-top:12px">가장 먼저 의심할 것</h2><div>{E(m["scenarios"][0]["story"])}</div>'
+               f'<div class="mut">먼저 볼 것: {E(m["scenarios"][0]["watch"])}</div>' if m["scenarios"] else "")
+            + f'<h2 style="margin-top:14px">결정</h2>{ok_btn}'
+            f'<form method="post" action="{base}/plans" style="margin:0">{hid}<input name="note" maxlength="40" placeholder="무엇을 보고 다시 정할지 (선택, 40자)" autocomplete="off">'
+            f'<button name="op" value="watch" class="ghost">관망</button></form>'
+            f'<form method="post" action="{base}/plans" style="margin:0">{hid}<select name="reasonCode" aria-label="기각 이유">{opts}</select>'
+            f'<button name="op" value="reject" class="ghost">기각</button></form></div>')
+
+
+def _plan_watch(base: str, name: str, hid: str, view: Optional[dict], watched: Dict[str, dict], names) -> str:
+    """관망 목록 — 오늘 후보에서 빠져도 끝낼 때까지 남는다."""
+    if not watched:
+        return ""
+    today = {x["ticker"]: x for x in (view or {}).get("today") or []}
+    rows = []
+    for t, a in sorted(watched.items(), key=lambda x: str(x[1].get("at")), reverse=True):
+        sig = f'&sig={quote(today[t]["signalId"])}' if t in today else ""
+        label = (today.get(t) or {}).get("name") or names.get(t) or t
+        rows.append(f'<div class="row"><span><a href="{base}/plans?p={quote(name)}&q={quote(t)}{sig}">{E(label)}</a> <span class="code">{E(t)}</span><br>'
+                    f'<small class="mut">{E(str(a.get("at", ""))[5:10])}부터{" · " + E(a["note"]) if a.get("note") else ""}{"" if sig else " · 지금은 후보 아님"}</small></span>'
+                    f'<form method="post" action="{base}/plans" style="margin:0;width:auto">{hid}<input type="hidden" name="signalId" value="{E(str(a["signalId"]))}">'
+                    f'<button name="op" value="unwatch" class="ghost" style="padding:6px 10px;margin:0;width:auto">끝내기</button></form></div>')
+    return f'<div class="card"><h2>관망 {len(rows)}</h2>{"".join(rows)}</div>'
 
 
 def _plan_form(base: str, hid: str, cap, card: Optional[dict], vals: Optional[dict], notes, sig: str = "") -> str:
@@ -1120,10 +1175,10 @@ def _plan_form(base: str, hid: str, cap, card: Optional[dict], vals: Optional[di
 
 def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", q: str = "", matches=None,
                  card: Optional[dict] = None, vals: Optional[dict] = None, notes=None,
-                 view: Optional[dict] = None, sig: str = "") -> bytes:
+                 view: Optional[dict] = None, sig: str = "", memo: Optional[dict] = None) -> bytes:
     """직접매매 계획 카드(plan_trader 프로필) — 오늘 후보·입력 폼·진행 중·종료(R 배수)·통계. 재확인(지문) 뒤에만 불린다."""
     from .plans import (CLOSED, MIN_SAMPLE, MIN_TAG_SAMPLE, STATUS_KO, fills_by_plan, load_approvals, load_plans, outcome,
-                        reward_risk, summarize)
+                        reward_risk, summarize, watching)
     from .pnl import load_book
     name = str(c.get("profile", ""))
     plans = load_plans(sdir)
@@ -1175,12 +1230,17 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
     cap = (c.get("params") or {}).get("capital")
     if sig and not any(x.get("signalId") == sig for x in (view or {}).get("today") or []):
         sig = ""                                                 # 오늘 후보가 아닌 값은 버린다(주소로 들어온 값을 믿지 않는다)
-    decided = {a.get("signalId"): a.get("decision") for a in load_approvals(sdir)}
-    cand_html = _plan_candidates(base, name, view, set(c.get("symbol_allowlist") or []), decided)
+    approvals = load_approvals(sdir)
+    decided, watched = {a.get("signalId"): a.get("decision") for a in approvals}, watching(approvals)
+    cand_html = _plan_candidates(base, name, view, set(c.get("symbol_allowlist") or []), decided, watched)
+    row = next((x for x in (view or {}).get("today") or [] if sig and x.get("signalId") == sig), None)
+    memo_html = _plan_memo(base, hid, row, memo, watched.get(row["ticker"])) if memo and row else ""
+    names = {**names, **({card["code"]: card["name"]} if card else {})}
+    watch_html = _plan_watch(base, name, hid, view, watched, names)
     search_html, card_html, form_html = _plan_search(base, name, q, matches), render_card(card), _plan_form(base, hid, cap, card, vals, notes, sig)
     m = f'<div class="warn">{E(msg)}</div>' if msg else ""
     body = f'''<h1>매매 계획 · {E(name)} <span class="pill">모의</span></h1>{m}
-{cand_html}{search_html}{card_html}{_plan_notes(base, hid, view, sig)}{form_html}
+{memo_html}{watch_html}{cand_html}{search_html}{card_html}{_plan_notes(base, hid, view, sig)}{form_html}
 <div class="card"><h2>진행 중</h2><div class="tw"><table><tr><th>종목</th><th>상태</th><th class="n">진입 · 손절/목표</th><th class="n">수량</th><th></th></tr>
 {"".join(act) or "<tr><td colspan=5 class=mut>없음</td></tr>"}</table></div></div>
 <div class="card"><h2>결과 <span class="mut">실제 체결가 기준 R 배수</span></h2>{stat}
@@ -1580,7 +1640,8 @@ class WebApp:
     # -------------------------------------------------------------- 매매 계획(plan_trader 프로필만)
     def _plans(self, method, raw_path, sess, field, ip):
         """보기·입력 모두 재확인(지문) 5분 안에서만. 웹은 plans.json·approvals.jsonl 만 쓴다 — 주문은 run-due 가 엔진 검사를 거쳐 낸다."""
-        from .plans import CLOSED, REJECT_REASONS, append_approval, build_plan, load_plans, origin_for, save_plans
+        from .plans import (CLOSED, REJECT_REASONS, WATCH_ENDED, append_approval, build_plan, load_approvals, load_plans, origin_for,
+                            save_plans, watching)
         q = parse_qs(urlsplit(raw_path).query)
         name = field("p") if method == "POST" else (q.get("p") or [""])[0]
         match = [c for c in self.profiles() if c.get("profile") == name and c.get("strategy") == "plan_trader"]
@@ -1601,8 +1662,16 @@ class WebApp:
             qs = (q.get("q") or [""])[0].strip()[:30]
             matches = self._search(qs) if qs else None
             card = self._card(matches[0][0]) if matches and len(matches) == 1 else None
+            sig = (q.get("sig") or [""])[0][:120]
+            row = next((x for x in (view or {}).get("today") or [] if sig and x.get("signalId") == sig), None)
+            memo = None
+            if row:
+                from .memo import build
+                if not card or card["code"] != row["ticker"]:      # 주소의 종목과 후보가 다르면 후보를 따른다 — 남의 계획에 이름을 붙이지 않는다
+                    card, matches, qs = self._card(row["ticker"]), None, row["ticker"]
+                memo = build(row, view, card, c, self._repo_json("docs/data/breakout-scan.json"), self._now())
             return 200, self._hdrs(), render_plans(c, sdir, sess["csrf"], self.base, msg if msg in self._msgs else "",
-                                                   qs, None if card else matches, card, view=view, sig=(q.get("sig") or [""])[0][:120])
+                                                   qs, None if card else matches, card, view=view, sig=sig, memo=memo)
         op, plans, sig = field("op"), load_plans(sdir), field("signalId")[:120]
         if op == "preview":                             # 저장하지 않고 점검만 — 같은 폼을 값 그대로 다시 그린다
             from .stockcard import checks
@@ -1630,13 +1699,24 @@ class WebApp:
                 save_plans(sdir, plans + [plan])
                 if origin:                                  # 승인 = 계획이 저장된 것. 주문은 여전히 엔진이 위험 검사를 거쳐 낸다
                     append_approval(sdir, self._now(), sig, "approve", plan_id=plan["id"])
-                msg = f"계획을 저장했습니다 — {plan['symbol']} {plan['qty']}주, 다음 점검(5분, 장중)부터 봅니다"
+                msg = f"계획을 저장했습니다 — {plan['symbol']} {plan['qty']}주, " + (
+                    "다음 점검(5분, 장중)부터 봅니다" if c.get("auto") == "execute" else "이 프로필은 주문이 꺼져 있어 기록만 됩니다")
         elif op == "reject":
             reason = field("reasonCode")
             if reason not in REJECT_REASONS or not any(x.get("signalId") == sig for x in (view or {}).get("today") or []):
                 return self._not_found()
             append_approval(sdir, self._now(), sig, "reject", reason=reason)
-            msg = f"거절로 기록했습니다 — {REJECT_REASONS[reason]}"
+            msg = f"기각으로 기록했습니다 — {REJECT_REASONS[reason]}"
+        elif op == "watch":
+            if not any(x.get("signalId") == sig for x in (view or {}).get("today") or []):
+                return self._not_found()
+            append_approval(sdir, self._now(), sig, "watch", note=" ".join(field("note").split()))
+            msg = "관망으로 기록했습니다 — 끝낼 때까지 관망 목록에 남습니다"
+        elif op == "unwatch":                           # 후보에서 빠진 종목도 끝낼 수 있어야 한다 — 지금 관망 중인 기록만
+            if sig not in {a.get("signalId") for a in watching(load_approvals(sdir)).values()}:
+                return self._not_found()
+            append_approval(sdir, self._now(), sig, "reject", reason=WATCH_ENDED)
+            msg = "관망을 끝냈습니다"
         elif op in ("cancel", "close"):
             hit = [p for p in plans if p["id"] == field("id")]
             if not hit:
@@ -1657,9 +1737,13 @@ class WebApp:
 
     def _pipeline_view(self) -> Optional[dict]:
         """파이프라인 화면용 파일(저장소의 docs/data/pipeline/latest.json). 없거나 깨졌으면 후보 칸이 안 보일 뿐이다."""
+        v = self._repo_json("docs/data/pipeline/latest.json")
+        return v and {**v, "reviews": (self._repo_json("docs/data/pipeline/review.json") or {}).get("reviews") or {}}
+
+    def _repo_json(self, rel: str) -> Optional[dict]:
         from .stockcard import _load as _load_repo
         try:
-            return _load_repo("docs/data/pipeline/latest.json", *([self.data_root] if self.data_root else []))
+            return _load_repo(rel, *([self.data_root] if self.data_root else []))
         except Exception:                               # noqa: BLE001
             return None
 
