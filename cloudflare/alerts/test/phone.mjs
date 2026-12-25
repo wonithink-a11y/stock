@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { webcrypto as wc, createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import worker from '../src/index.js';
-import { addCmd, pending, view } from '../src/phone.js';
+import { addCmd, argOk, pending } from '../src/phone.js';
+import { clientData, view } from '../src/phone-ui.js';
 
 let n = 0; const t = async (name, f) => { await f(); n++; };
 const kv = new Map(), O = 'https://stock-alerts.wonithink.workers.dev'; let puts = 0, sent = [];
@@ -55,7 +56,7 @@ await t('조작 거부: 남의 열쇠·다른 사이트·지문 확인 없음·�
   for (const [k, o] of [[stranger, {}], [{ ...stranger, id: phone.id }, {}], [phone, { origin: 'https://evil.test' }], [phone, { rp: 'evil.test' }], [phone, { flags: 1 }], [phone, { type: 'webauthn.create' }], [phone, { op: 'on' }], [phone, { dt: 1 }], [phone, { dt: -4 * 60e3 }]]) assert.equal((await act(k, 'off', '', o)).status, 403, JSON.stringify(o));
   assert.equal((await act(phone, 'cancel', 'p1', { id: 'p2' })).status, 403);
   assert.equal((await req('/app/do', 'POST', { op: 'on', t: Date.now(), cred: null })).status, 403);
-  for (const b of ['{', { op: 'live' }, { op: 'constructor' }, { op: 'cancel', id: '../x' }, { op: 'on', id: 'x' }]) assert.equal((await req('/app/ch', 'POST', b)).status, 400);
+  for (const b of ['{', { op: 'live' }, { op: 'constructor' }, { op: 'new', id: '{}' }, { op: 'cancel', id: '../x' }, { op: 'on', id: 'x' }]) assert.equal((await req('/app/ch', 'POST', b)).status, 400);
   assert.equal((await req('/app/do', 'POST', 'x'.repeat(9000))).status, 413);
   assert.equal((await req('/app/do', 'POST', { op: 'on' }, { Cookie: cookie })).status, 403);  // 로그인 쿠키만으로는 조작 못 한다
   assert.equal(puts, 0); assert.equal(kv.has('app_cmd'), false);
@@ -90,11 +91,43 @@ await t('목록·화면: 켜기·끄기는 마지막 하나, 묵은 신호는 �
   assert.match(view({ t: now, app: { ...on, plans: [{ id: 'a', status: 'held', ko: '보유' }] } }, [], now, e), /보유 중 1건의 손절/);
 });
 
+await t('요청 모양: 새 계획·관망·기각·청산은 정해진 칸만, 내용은 서명에 묶인다', async () => {
+  const S = 'cand:20261224:CR-1.0:000660', P = { symbol: '000660', entryLow: '100', entryHigh: '101', stop: '95', target: '115', riskPct: '1', validDays: '5' }, J = JSON.stringify;
+  for (const [op, arg, want] of [['new', J(P), true], ['new', J({ ...P, sig: S, thesis: '<b>' }), true], ['new', J({ ...P, qty: '999' }), false], ['new', J({ ...P, stop: '-1' }), false], ['new', J({ ...P, stop: 95 }), false], ['new', J({ ...P, symbol: '../x' }), false], ['new', '[]', false], ['new', 'null', false], ['new', '', false],
+    ['watch', J({ sig: S, note: '메모' }), true], ['watch', J({ sig: 'x' }), false], ['unwatch', J({ sig: S }), true], ['reject', J({ sig: S, reason: 'chart' }), true], ['reject', J({ sig: S, reason: 'constructor' }), false], ['close', '261228-091000', true], ['close', '', false], ['kill', '', true], ['resume', 'x', false], ['live', '', false]]) assert.equal(argOk(op, arg), want, `${op} ${arg}`);
+  assert.equal((await act(phone, 'new', J(P), { id: J({ ...P, stop: '1' }) })).status, 403);          // 지문을 댄 내용과 다른 손절가
+  assert.equal((await act(phone, 'new', J(P))).status, 200);
+  const c = (await (await adm('/kill')).json()).cmds; assert.deepEqual([c.at(-1).op, JSON.parse(c.at(-1).id).stop], ['new', '95']);     // 앞 시험이 남긴 끄기도 같이 있다
+  await adm('/hb', 'POST', { app: { ...APP, acked: c.map((x) => x.n) } });
+});
+
+await t('긴급 정지: 원격 킬 길로 가고, 아직 안 간 켜기·해제는 지운다. 해제는 지문 요청으로만', async () => {
+  await act(phone, 'on'); await act(phone, 'resume'); sent = [];
+  assert.equal((await act(phone, 'kill')).status, 200);
+  const r = await (await adm('/kill')).json(); assert.ok(r.kill.t); assert.deepEqual(r.cmds, []); assert.match(sent[0].text, /긴급 정지 요청/);
+  assert.match(await (await req('/app', 'GET', undefined, { Cookie: cookie })).text(), /긴급 정지 요청을 보냈습니다/);
+  await adm('/kill/ack', 'POST'); await adm('/hb', 'POST', { app: { ...APP, v: 2, killed: true } });
+  assert.match(await (await req('/app', 'GET', undefined, { Cookie: cookie })).text(), /data-op="resume"/);
+  await act(phone, 'resume'); assert.equal((await (await adm('/kill')).json()).cmds[0].op, 'resume');
+  await adm('/hb', 'POST', { app: APP });
+});
+
+await t('화면: 청산·보유 손익·주문·관문이 보이고 태블릿이 보낸 글자는 그대로 실행되지 않는다', async () => {
+  const x = '<img src=x onerror=1>', a = { ...APP, v: 2, auto: 'execute', gates: [{ ko: '낙폭', cur: 16, max: 15 }, { ko: '변동성', cur: null, max: 60 }], pos: [{ sym: '000660', name: x, qty: 10, avg: 1000, px: 900 }], posAt: '12-28 09:10', watch: [{ sym: '1', name: x, sig: 's"', at: '12-28', note: x }],
+    orders: [{ at: '12-28 09:10', side: 'BUY', name: x, qty: 3, px: null, st: '접수', why: x }], plans: [{ id: 'p1', status: 'held', ko: '보유', name: x, qty: 10, held: 5, half: true }, { id: 'p2', status: 'held', ko: '보유', close: true, qty: 1 }], done: [{ name: x, R: -1.2, why: x }], allow: ['</script>'], limits: {} };
+  kv.set('hb', JSON.stringify({ t: Date.now(), app: a }));
+  const h = await (await req('/app', 'GET', undefined, { Cookie: cookie })).text();
+  assert.ok(!h.includes('<img')); assert.ok(!h.includes('["</script>')); assert.match(h, /−1,000원 \(−10\.0%\)/); assert.match(h, /class="bad">16\.0%/); assert.match(h, /아직 안 잼/); assert.match(h, /−1\.20R/);
+  assert.match(h, /data-op="close" data-id="p1"/); assert.ok(!h.includes('data-op="close" data-id="p2"')); assert.match(h, /보유 5\/10주 · 절반 팖/);
+  const old = view({ t: Date.now(), app: APP }, [], Date.now(), (s) => String(s)); assert.match(old, /업데이트하면/); assert.ok(!old.includes('id="plan"'));       // 옛 태블릿이면 새 기능을 안 보인다
+  assert.deepEqual(clientData(APP).allow, []);
+});
+
 await t('앱 안 브라우저(텔레그램 등)에서는 크롬으로 열라고 안내한다', async () => {
-  const js = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(await (await req('/app/enroll')).text())[1];
+  const js = /<script nonce="[^"]+">([\s\S]*)<\/script><\/body>/.exec(await (await req('/app/enroll')).text())[1];
   for (const [ua, err, want] of [['Android 16; wv) Chrome/140', null, /크롬/], ['Android 16) Chrome/140', null, /^$/], ['Android 16) Chrome/140', 'NotSupportedError', /크롬/], ['Android 16) Chrome/140', 'NotAllowedError', /취소/]]) {
     const m = { textContent: '' }; let click;
-    const b = { id: 'enroll', dataset: {}, disabled: false }, doc = { querySelector: () => m, body: { dataset: {} }, addEventListener: (_, f) => { click = f; } };
+    const b = { id: 'enroll', dataset: {}, disabled: false }, doc = { querySelector: (s) => (s === '#msg' ? m : null), querySelectorAll: () => [], body: { dataset: {} }, addEventListener: (_, f) => { click = f; } };
     new Function('document', 'navigator', 'window', 'location', 'setInterval', js)(doc, { userAgent: ua, credentials: { create: async () => { throw Object.assign(new Error('x'), { name: err }); } } }, { PublicKeyCredential: 1 }, { hash: '#x=1', hostname: 'h' }, () => {});
     if (err) { click({ target: { closest: () => b } }); await new Promise((r) => setTimeout(r, 5)); }
     assert.match(m.textContent, want);

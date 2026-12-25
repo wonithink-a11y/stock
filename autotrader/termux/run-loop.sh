@@ -13,8 +13,8 @@ hb() { [ -n "$ALERTS_URL" ] && [ -n "$ALERTS_KEY" ] && printf 'header = "Authori
 # 폰 페이지용 상태를 하트비트에 실어 보낸다(계획 프로필이 있을 때만). 상태를 못 만들어도 살아 있다는 신호는 보낸다.
 CFG=autotrader/autotrader.local.json; PLANS=autotrader/profiles/plans.json; HBF=autotrader/state/phone-hb.json
 beat() { if [ -f "$PLANS" ] && python -m autotrader.phone status "$CFG" > "$HBF" 2>> logs/autotrader.log; then hb "$HBF"; else hb; fi; }
-# 원격 킬: Workers 에 요청(PC·정지 링크)이 있으면 KILL 을 기본+모든 프로필에 켜고 ack 한다. 켜기만 한다 — 해제는 사람이 `resume-all`.
-# 매분 부르므로 주문 전 1~2분 안에 닿는다. 켜기에 실패하면 ack 하지 않아 다음 분에 다시 시도한다.
+# 원격 킬: Workers 에 요청(PC·정지 링크)이 있으면 KILL 을 기본+모든 프로필에 켜고 ack 한다.
+# 여기서는 켜기만 한다 — 해제는 태블릿 `resume-all` 이나 폰 페이지(지문, phone.py resume)로 사람이 한다. 매분 부르므로 주문 전 1~2분 안에 닿는다. 켜기에 실패하면 ack 하지 않아 다음 분에 다시 시도한다.
 killcheck() {
   [ -n "$ALERTS_URL" ] && [ -n "$ALERTS_KEY" ] || return 0
   r=$(printf 'header = "Authorization: Bearer %s"\n' "$ALERTS_KEY" | curl -s --max-time 10 -K - "$ALERTS_URL/kill")
@@ -22,8 +22,9 @@ killcheck() {
     echo "$(date '+%F %T') 원격 킬 요청 수신" >> logs/heartbeat.log
     if python -m autotrader --config autotrader/autotrader.local.json kill-all >> logs/autotrader.log 2>&1; then
       printf 'header = "Authorization: Bearer %s"\n' "$ALERTS_KEY" | curl -s --max-time 10 -K - -X POST "$ALERTS_URL/kill/ack" > /dev/null
+      beat                                       # 폰 화면이 바로 '긴급 정지'로 바뀌게
     fi;; esac
-  case "$r" in *'"cmds":[{'*)                    # 폰에서 누른 켜기·끄기·계획 취소(모의만). 킬을 먼저 처리한 뒤에 본다
+  case "$r" in *'"cmds":[{'*)                    # 폰에서 누른 요청(모의만). 킬을 먼저 처리한 뒤에 본다
     [ -f "$PLANS" ] && printf '%s' "$r" | python -m autotrader.phone apply "$CFG" >> logs/autotrader.log 2>&1 && beat;; esac
   return 0
 }

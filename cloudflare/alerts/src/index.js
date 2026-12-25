@@ -221,7 +221,7 @@ async function ackHandler(request, env, url) {
 }
 
 // 원격 킬 — 태블릿 엔진은 PC 웹의 킬 파일을 못 본다. 여기서 요청을 받아 두면 태블릿이 매분 가져가 KILL 을 켜고 ack 한다.
-// 켜는 쪽만 열려 있다(서명 링크 /k — 새어도 거래가 멈출 뿐). 해제(resume)는 태블릿에서 사람이 한다.
+// 서명 링크 /k 는 켜기만 된다(새어도 거래가 멈출 뿐). 해제는 태블릿 `resume-all` 이나 폰 페이지(/app, 매번 지문)로 사람이 한다.
 const killLink = async (env) => `${BASE}/k?s=${await hmacHex(env, 'kill-v1')}`;
 async function killRequest(env, how) {
   const cur = await kvJson(env, 'kill_req', null);
@@ -235,13 +235,13 @@ async function killHandler(request, env, url) {
   if (!S(env, 'ADMIN_KEY')) return new Response('Not Found', { status: 404 });
   const q = request.method === 'POST' ? new URLSearchParams(await request.text()) : url.searchParams;
   if (!sameHex(q.get('s') || '', await hmacHex(env, 'kill-v1'))) return page('<p>링크가 올바르지 않습니다.</p>');
-  if (request.method === 'GET') return page(`<p><b>긴급 정지</b><br>태블릿 자동매매 엔진의 킬 스위치를 켤까요?<br><small>해제는 태블릿에서 직접 합니다.</small></p><form method="post" action="/k"><input type="hidden" name="s" value="${esc(q.get('s'))}"><button style="font-size:20px;padding:12px 24px;background:#c33;color:#fff;border:0;border-radius:10px">긴급 정지</button></form>`);
+  if (request.method === 'GET') return page(`<p><b>긴급 정지</b><br>태블릿 자동매매 엔진의 킬 스위치를 켤까요?<br><small>해제는 폰 페이지(지문)나 태블릿에서 합니다.</small></p><form method="post" action="/k"><input type="hidden" name="s" value="${esc(q.get('s'))}"><button style="font-size:20px;padding:12px 24px;background:#c33;color:#fff;border:0;border-radius:10px">긴급 정지</button></form>`);
   await killRequest(env, '정지 링크');
   return page('<p>요청했습니다. 태블릿이 1~2분 안에 킬 스위치를 켜고 매매방에 알립니다.</p>');
 }
 
 // ---------- 관리용 HTTP(Bearer ADMIN_KEY) ----------
-const PHONE = { kvJson, hmacHex, sameHex, esc, send };            // 폰 페이지(phone.js)가 쓰는 공용 함수
+const PHONE = { kvJson, hmacHex, sameHex, esc, send, killRequest };            // 폰 페이지(phone.js)가 쓰는 공용 함수
 async function admin(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/ack' && ['GET', 'POST'].includes(request.method)) return ackHandler(request, env, url);   // 서명 링크로 인증(Bearer 아님)
@@ -270,7 +270,7 @@ async function admin(request, env) {
     const had = await kvJson(env, 'kill_req', null);
     await env.ALERTS.delete('kill_req');
     // had 가 null 이어도 알린다 — KV 읽기가 늦게 반영될 수 있다(11-16 실측: 요청은 사라졌는데 적용 알림만 누락)
-    await send(env, '[긴급 정지 적용] 태블릿 엔진의 킬 스위치가 켜졌습니다. 해제는 태블릿에서 `python -m autotrader resume-all` 로 직접 하세요.', { chat: 'trade', kakao: false });
+    await send(env, '[긴급 정지 적용] 태블릿 엔진의 킬 스위치가 켜졌습니다. 해제: 폰 페이지(지문) 또는 태블릿에서 `python -m autotrader resume-all`.', { chat: 'trade', kakao: false });
     return json({ ok: true, had: !!had });
   }
   if (pathname === '/kill/link' && request.method === 'GET') return json({ link: await killLink(env) });                  // 폰 즐겨찾기용(한 번만 읽어 간다)
