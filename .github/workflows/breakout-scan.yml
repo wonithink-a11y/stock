@@ -1,0 +1,56 @@
+name: breakout-scan
+
+# 추세선 돌파 스캔(기록 전용, 주문 없음) → data/breakout/ledger.json · docs/data/breakout-scan.json · 새 돌파가 있으면 텔레그램.
+# 규칙 ZB-1.0 은 scripts/breakout_rules.py. 기록이 쌓이는 동안 바꾸지 않는다. 하루 빠져도 다음 실행이 따라잡는다.
+on:
+  schedule:
+    - cron: '20 12 * * 1-5'   # 21:20 KST 국내 (20:40 후보 작업 뒤)
+    - cron: '10 22 * * 1-5'   # 07:10 KST 미국 (겨울 마감 06:00 뒤)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: breakout-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy pandas tzdata
+      - name: Scan
+        env:
+          PYTHONIOENCODING: utf-8
+          MARKETS: ${{ github.event.schedule == '20 12 * * 1-5' && 'kr' || github.event.schedule == '10 22 * * 1-5' && 'us' || 'us kr' }}
+        run: |
+          python scripts/test-breakout-scan.py
+          python scripts/breakout-scan.py $MARKETS --msg "$RUNNER_TEMP/msg.txt"
+      - name: Commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/breakout/ledger.json docs/data/breakout-scan.json
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: update docs/data/breakout-scan.json (추세선 돌파 기록)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+      - name: Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          [ -f "$RUNNER_TEMP/msg.txt" ] || exit 0
+          python scripts/breakout-scan.py --notify "$RUNNER_TEMP/msg.txt"
