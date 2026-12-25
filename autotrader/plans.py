@@ -22,6 +22,7 @@ TICKER = re.compile(r"^[0-9A-Z]{6}$")
 MAX_ACTIVE = 20               # 동시에 살아 있는 계획 수 상한(실수로 대량 입력 방지)
 MAX_RISK_PCT = 5.0            # 한 계획이 잃어도 되는 자본 비율의 상한
 MAX_EXIT_TRIES = 3            # 청산 주문은 계획당 하루 3번까지(휴장일에 5분마다 실패 알림이 쌓이지 않게)
+TREND_MA = 20                 # 절반 매도 뒤 나머지: 일봉 종가가 이 일수 평균 아래면 판다(내가 정한 값 — 성과 검증 안 됨)
 MIN_SAMPLE = 30               # 종료 30건 전에는 기대값을 판정에 쓰지 않는다(설계 §5 — 결과 보기 전에 고정)
 MIN_TAG_SAMPLE = 20           # 태그별 비교는 태그마다 20건 이상일 때만
 
@@ -162,15 +163,18 @@ def build_plan(form: Dict[str, str], cfg: dict, now: datetime, active: int) -> T
             "riskPct": risk, "capital": capital, "qty": qty,
             "validUntil": (now + timedelta(days=days)).strftime("%Y-%m-%d"),
             "invalidation": str(form.get("invalidation", ""))[:200], "thesis": str(form.get("thesis", ""))[:200],
-            "tag": str(form.get("tag", "")).strip()[:20], "createdAt": now.isoformat()}, ""
+            "tag": str(form.get("tag", "")).strip()[:20], "createdAt": now.isoformat(),
+            **({"exit": "half_trend"} if (cfg.get("params") or {}).get("exit_rule") == "half_trend" else {})}, ""      # 저장할 때 고정 — 나중에 설정을 바꿔도 옛 계획은 그대로
 
 
 # ------------------------------------------------------------------ 상태 전이(전략이 부른다)
-def step(p: dict, s: dict, held: int, last: float, today: str) -> Optional[Tuple[str, int, str]]:
+def step(p: dict, s: dict, held: int, last: float, today: str, gate=None, trend=None) -> Optional[Tuple[str, int, str]]:
     """계획 하나를 한 걸음 진행한다. s(진행 상태)를 고치고, 낼 주문이 있으면 (방향, 수량, 사유).
 
     held = 지금 계좌의 그 종목 수량(다른 전략 몫이 섞여 있을 수 있다 — 그래서 주문 전 수량과의 차이로만 센다).
     알림·체결은 엔진·스냅샷이 맡는다. 여기서는 주문을 '내겠다'까지만 정한다.
+    gate(p, last) → 새 매수를 막는 이유 또는 None(위험 관문). 파는 쪽에는 쓰지 않는다.
+    trend(p, 절반 매도한 날) → 추세가 꺾였으면 True. 모르면 False — 손절은 그대로 살아 있다.
     """
     st = s.get("status", "wait")
     if st in CLOSED:
@@ -185,6 +189,11 @@ def step(p: dict, s: dict, held: int, last: float, today: str) -> Optional[Tuple
         if s.get("entryDay") == today:                      # 진입 시도는 하루 한 번(재시도로 중복 매수하지 않는다)
             return None
         if p["entryLow"] <= last <= p["entryHigh"]:
+            why = gate(p, last) if gate else None
+            if why:                                         # 진입 시도로 세지 않는다 — 풀리면 다음 점검에서 산다
+                s["blocked"] = {"day": today, "why": why}
+                return None
+            s.pop("blocked", None)
             s.update(status="entering", entryDay=today, preQty=held, entryRef=last)
             return ("BUY", int(p["qty"]), "진입")
         return None
@@ -197,26 +206,51 @@ def step(p: dict, s: dict, held: int, last: float, today: str) -> Optional[Tuple
                 s["status"] = "wait"
             return None
     if s["status"] == "exiting":
-        sold = int(s["preExitQty"]) - held
-        if sold >= int(s["sellQty"]):
+        sold = max(0, min(int(s["preExitQty"]) - held, int(s["sellQty"])))
+        _realize(p, s, sold, s.get("exitRef"))
+        half = s.pop("half", False)
+        if sold >= int(s["sellQty"]) and not half:
             s.update(status="done", closedAt=today)
             return None
-        s.update(status="held", heldQty=max(0, int(s["heldQty"]) - max(0, sold)))     # 덜 팔렸다 — 남은 만큼 다시 판단
+        s.update(status="held", heldQty=max(0, int(s["heldQty"]) - sold))     # 덜 팔렸거나 절반만 판 것 — 남은 만큼 다시 판단
+        if half and sold:
+            s["halfLeft"] = int(s["halfLeft"]) - sold
+            s.setdefault("halfDay", today)
     # held
     qty = min(int(s.get("heldQty", 0)), held)
     if qty <= 0:
+        _realize(p, s, int(s.get("heldQty", 0)), last)      # 어디에 팔렸는지 모른다 — 지금 가격으로 어림
         s.update(status="done", closedAt=today, exitReason="계좌에서 사라짐(수동 매도 등)")
         return None
-    reason = ("손절" if last <= p["stop"] else "목표" if last >= p["target"]
-              else "지금 청산 요청" if p.get("closeReq") else None)
+    half = False
+    if p.get("exit") == "half_trend" and int(s.get("heldQty", 0)) + (1 if s.get("halfDay") else 0) > 1:     # 1주는 나눌 수 없다 — 목표에서 전부
+        left = int(s.setdefault("halfLeft", qty // 2))
+        reason = ("손절" if last <= p["stop"] else "지금 청산 요청" if p.get("closeReq")
+                  else "목표 절반" if left > 0 and last >= p["target"]
+                  else "추세 이탈" if s.get("halfDay") and trend and trend(p, s["halfDay"]) else None)
+        half = reason == "목표 절반"
+        qty = min(qty, left) if half else qty
+    else:
+        reason = ("손절" if last <= p["stop"] else "목표" if last >= p["target"]
+                  else "지금 청산 요청" if p.get("closeReq") else None)
     if not reason:
         return None
     tries = (s.get("exitTries") or {}).get(today, 0)
-    if tries >= MAX_EXIT_TRIES:
+    if tries >= MAX_EXIT_TRIES - (1 if half else 0):        # 절반 매도가 하루 몫을 다 써서 손절이 막히면 안 된다
         return None
+    if s.get("halfDay") and not half:
+        reason = f"절반 매도 뒤 {reason}"
+    if half:
+        s["half"] = True
     s.update(status="exiting", exitTries={today: tries + 1}, exitDay=today, exitReason=reason, exitRef=last,
              preExitQty=held, sellQty=qty)
     return ("SELL", qty, reason)
+
+
+def _realize(p: dict, s: dict, qty: int, ref: Optional[float]) -> None:
+    """점검 때 본 가격 기준 실현 손익 누적(위험 관문의 낙폭용 근사)."""
+    if qty > 0 and ref:
+        s["realized"] = float(s.get("realized") or 0) + qty * (ref - float(s.get("entryRef") or p["entryHigh"]))
 
 
 def reason_tag(pid: str, why: str) -> str:

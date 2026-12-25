@@ -47,6 +47,142 @@ FORM = {"symbol": "005930", "entryLow": "70000", "entryHigh": "71000", "stop": "
         "validDays": "14", "invalidation": "20일선 이탈", "thesis": "t", "tag": "눌림"}
 
 
+def gate_tests(p, now):
+    """4단계(2026-12-25): 위험 관문 3개 + 절반 매도·추세 이탈. 경계값까지."""
+    import math
+    from datetime import date
+    from autotrader import gates as G, stockcard
+    from autotrader.strategies import plan_trader as PT
+    d0, d1 = "2026-09-28", "2026-09-29"
+
+    # 절반 매도·추세 이탈 — 계획에 exit 가 적힌 것만
+    q = {**p, "exit": "half_trend"}
+    yes, no = (lambda *_: True), (lambda *_: False)
+    s = {"status": "held", "heldQty": 33, "entryRef": 70500}
+    ck("절반: 목표에 닿으면 33주 중 16주만", step(q, s, 33, 78000, d0, None, yes) == ("SELL", 16, "목표 절반"))
+    ck("절반: 팔리면 17주 보유로 계속", step(q, s, 17, 78500, d0, None, no) is None and s["status"] == "held" and s["heldQty"] == 17 and s["halfDay"] == d0)
+    ck("절반: 목표 위에 있어도 또 팔지 않는다", step(q, s, 17, 79000, d1, None, no) is None)
+    ck("실현 손익 누적 16 × 7,500", s["realized"] == 16 * 7500)
+    sh = json.loads(json.dumps(s))
+    ck("추세 이탈: 나머지 전부", step(q, s, 17, 76000, d1, None, yes) == ("SELL", 17, "절반 매도 뒤 추세 이탈"))
+    ck("추세 이탈: 팔리면 종료", step(q, s, 0, 76000, d1, None, yes) is None and s["status"] == "done" and s["realized"] == 16 * 7500 + 17 * 5500)
+    ck("절반 뒤에도 손절은 살아 있다", step(q, sh, 17, 68000, d1, None, no) == ("SELL", 17, "절반 매도 뒤 손절"))
+    ck("절반 전에는 추세가 꺾여도 안 판다(손절이 맡는다)", step(q, {"status": "held", "heldQty": 33}, 33, 72000, d0, None, yes) is None)
+    ck("1주는 나눌 수 없어 목표에서 전부", step(q, {"status": "held", "heldQty": 1}, 1, 78000, d0) == ("SELL", 1, "목표"))
+    sp = {"status": "held", "heldQty": 33}
+    step(q, sp, 33, 78000, d0)
+    ck("절반 주문이 일부만 체결(5주)되면 남은 11주만 더", step(q, sp, 28, 78000, d0) == ("SELL", 11, "목표 절반") and sp["heldQty"] == 28)
+    sx = {"status": "held", "heldQty": 33}
+    n = sum(1 for _ in range(5) if step(q, sx, 33, 78000, d0))
+    ck("절반이 계속 안 팔려도 그날 손절 몫은 남는다", n == MAX_EXIT_TRIES - 1 and step(q, sx, 33, 67000, d0) == ("SELL", 33, "손절"))
+    ck("exit 가 없는 옛 계획은 그대로 전부 매도", step(p, {"status": "held", "heldQty": 33}, 33, 78000, d0, None, yes) == ("SELL", 33, "목표"))
+    hcfg = normalize_config({**PROF, "state_dir": "x", "params": {"capital": 10_000_000, "exit_rule": "half_trend"}})
+    ck("규칙은 저장할 때 계획에 박힌다", build_plan(FORM, hcfg, now, 0)[0]["exit"] == "half_trend" and "exit" not in p)
+
+    # 설정 검사
+    V = lambda pr: validate_config({**PROF, "params": {"capital": 1, **pr}})                            # noqa: E731
+    ck("관문 설정: 정상 통과", V({"gates": {"max_exposure_pct": 60, "max_drawdown_pct": 6, "max_vol_pct": 40, "drawdown_reset": "2026-10-01"}}) == [])
+    ck("관문 설정: 오타·0·문자·참거짓·100 초과·날짜 형식은 오류", all(V({"gates": x}) for x in
+       ({"max_exposure": 60}, {"max_vol_pct": 0}, {"max_vol_pct": "40"}, {"max_vol_pct": True}, {"max_exposure_pct": 101}, {"drawdown_reset": "10/1"}, 5))
+       and V({"exit_rule": "half"}) != [])
+
+    # 관문 순수 계산
+    B = lambda g, ex=0, add=0, dd=0.0, vol=10.0: G.block_reason(g, 10_000_000, ex, add, dd, vol)          # noqa: E731
+    ck("노출: 한도와 같으면 통과, 1원 넘으면 막음", B({"max_exposure_pct": 60}, 4_000_000, 2_000_000) is None and "총 노출" in B({"max_exposure_pct": 60}, 4_000_000, 2_000_001))
+    ck("낙폭: 닿으면 막음", B({"max_drawdown_pct": 6}, dd=5.99) is None and "낙폭" in B({"max_drawdown_pct": 6}, dd=6.0))
+    ck("변동성: 닿으면 막음", B({"max_vol_pct": 40}, vol=39.9) is None and "변동성" in B({"max_vol_pct": 40}, vol=40.0))
+    ck("모르면 막는다(셋 다)", all(B(g, ex=None, dd=None, vol=None) for g in ({"max_exposure_pct": 60}, {"max_drawdown_pct": 6}, {"max_vol_pct": 40})))
+    ck("적지 않은 관문은 보지 않는다", B({}, None, 0, None, None) is None)
+    stt = {}
+    ck("낙폭: 최고 손익에서 잰다", G.drawdown(stt, 0, 1e7) == 0 and G.drawdown(stt, 1e6, 1e7) == 0 and abs(G.drawdown(stt, 450_000, 1e7) - 5.0) < 1e-9)
+    ck("낙폭: 시세를 모르면 최고점을 안 건드린다", G.drawdown(stt, None, 1e7) is None and stt["peakPnl"] == 1e6)
+    ck("낙폭: 처음부터 잃어도 잡힌다", abs(G.drawdown({}, -600_000, 1e7) - 6.0) < 1e-9)
+    ck("낙폭: 푸는 날짜를 적으면 그때부터 다시, 한 번만", G.drawdown(stt, 450_000, 1e7, "2026-10-01") == 0 and G.drawdown(stt, 0, 1e7, "2026-10-01") > 0)
+    bk = G.book([{**p, "id": "a"}, {**p, "id": "b", "symbol": "000660"}, {**p, "id": "c"}],
+                {"a": {"status": "held", "heldQty": 10, "entryRef": 70000}, "b": {"status": "entering", "entryRef": 71000}, "c": {"status": "done", "realized": -5000}},
+                {"005930": 72000})
+    ck("장부: 보유 평가 + 진입 주문 + 실현 손익", bk == {"exposure": 720_000 + 33 * 71000, "pnl": 20_000 - 5000})
+    ck("장부: 보유 시세를 모르면 전부 모름", G.book([p], {p["id"]: {"status": "held", "heldQty": 1}}, {}) == {"exposure": None, "pnl": None})
+
+    def macro(day="2026-09-25", n=21, step_=0.01):
+        v = [100.0]
+        for i in range(n - 1):
+            v.append(v[-1] * math.exp(step_ if i % 2 else -step_))
+        return {"series": {"krKospi": {"history": [{"date": "x", "value": x, "asOf": day} for x in v]}}}
+    td_ = date(2026, 9, 28)
+    ck("변동성 계산: ±1% 를 번갈아 20일 = 연 16.3%", abs(G.kospi_vol(macro(), td_) - 0.01 * math.sqrt(20 / 19 * 252) * 100) < 1e-6)
+    ck("변동성: 날이 모자라거나 묵었거나 미래면 모름", G.kospi_vol(macro(n=20), td_) is None and G.kospi_vol(macro("2026-09-22"), td_) is None
+       and G.kospi_vol(macro("2026-09-29"), td_) is None and G.kospi_vol(None, td_) is None and G.kospi_vol(macro("2026-09-23"), td_) is not None)
+
+    # 엔진을 거친 흐름(가짜 브로커, 임시 자료)
+    strat, keep = load_strategy("plan_trader"), PT.ROOT
+    with tempfile.TemporaryDirectory() as td:
+        PT.ROOT = Path(td)
+        (PT.ROOT / "ui" / "data").mkdir(parents=True); (PT.ROOT / "docs" / "data").mkdir(parents=True)
+        mf, pf = PT.ROOT / "ui" / "data" / "macro.json", PT.ROOT / "docs" / "data" / "prices.json"
+        mf.write_text(json.dumps(macro()), encoding="utf-8")
+
+        def run(name, gates_, plans_, state=None, quotes=None, held=(), mins=0, **over):
+            sd = Path(td) / name
+            c = normalize_config({**PROF, "state_dir": str(sd), "params": {"capital": 10_000_000, **({"gates": gates_} if gates_ else {})}, **over})
+            save_plans(sd, plans_)
+            if state is not None:
+                (sd / "strategy_plan_trader.json").write_text(json.dumps(state), encoding="utf-8")
+            fb = FakeBroker(positions={"KR": [Position(a, "KR", n_, 1.0, 1.0) for a, n_ in held]}, cash={"KR": 5e7}, quotes=quotes or {"005930": 70500, "000660": 70500})
+            rep = run_once(c, fb, strat, execute=True, env=PAPER, now=now.replace(minute=mins))
+            return fb, rep, json.loads((sd / "strategy_plan_trader.json").read_text(encoding="utf-8"))
+        try:
+            two = [{**p, "id": "a"}, {**p, "id": "b", "symbol": "000660"}]                              # 하나에 33 × 70,500 = 자본의 23.3%
+            fb, rep, js = run("exp", {"max_exposure_pct": 40}, two)
+            ck("같은 점검에서 앞선 매수도 노출로 센다(둘째만 막음)", [x["symbol"] for x in fb.placed] == ["005930"] and js["plans"]["b"]["status"] == "wait"
+               and "총 노출 47%" in js["plans"]["b"]["blocked"]["why"] and len(rep["notes"]) == 1)
+            fb, rep, js = run("exp", {"max_exposure_pct": 40}, two, held=[("005930", 33)], mins=5)
+            ck("막힌 계획은 같은 날 다시 알리지 않는다", fb.placed == [] and "notes" not in rep)
+            fb, rep, js = run("exp", {"max_exposure_pct": 50}, two, held=[("005930", 33)], mins=10)
+            ck("풀리면 같은 날 바로 산다", [x["symbol"] for x in fb.placed] == ["000660"] and "blocked" not in js["plans"]["b"])
+            fb, _, js = run("vol", {"max_vol_pct": 16}, two)
+            ck("변동성 한도 이상이면 둘 다 막음", fb.placed == [] and abs(js["gate"]["vol"] - 16.3) < 0.1)
+            mf.unlink()
+            fb, _, _ = run("nov", {"max_vol_pct": 90}, two)
+            ck("지수 파일이 없으면 막음", fb.placed == [])
+            fb, _, _ = run("off", None, two)
+            ck("관문을 안 적으면 지금까지와 같다", len(fb.placed) == 2)
+            hs = {"plans": {"a": {"status": "held", "heldQty": 33, "entryRef": 70500}}}
+            all3 = {"max_exposure_pct": 1, "max_drawdown_pct": 0.1, "max_vol_pct": 1}
+            fb, _, _ = run("sell", all3, two[:1], hs, {"005930": 67000}, [("005930", 33)])
+            ck("관문이 셋 다 걸려도 손절은 나간다", [x["side"] for x in fb.placed] == ["SELL"])
+            fb, _, js = run("dd", {"max_drawdown_pct": 1}, two, hs, {"005930": 67000 + 1100, "000660": 70500}, [("005930", 33)])
+            ck("낙폭은 평가 손실까지 본다: 33 × 2,400 = 0.8% → 통과", len(fb.placed) == 1 and abs(js["gate"]["dd"] - 0.792) < 1e-6)
+            fb, _, js = run("dd2", {"max_drawdown_pct": 0.7}, two, hs, {"005930": 68100, "000660": 70500}, [("005930", 33)])
+            ck("낙폭 한도를 넘으면 새 매수 막음", fb.placed == [] and js["plans"]["b"]["status"] == "wait")
+            fb, _, js = run("unk", {"max_exposure_pct": 90}, two, hs, {"000660": 70500}, [("005930", 33)])
+            ck("보유 종목 시세를 모르면 새 매수 막음", fb.placed == [] and js["gate"]["exposurePct"] is None)
+            fb, _, js = run("none", {"max_drawdown_pct": 6}, two[:1], hs, {"005930": 75000}, [("005930", 33)])
+            ck("살 것이 없어도 최고점은 갱신", js["peakPnl"] == 33 * 4500)
+
+            # 추세 이탈 — 저장소 일봉으로
+            hh = {"plans": {"a": {"status": "held", "heldQty": 17, "entryRef": 70500, "halfDay": "2026-09-25", "halfLeft": 0}}}
+
+            def bars(last, day):
+                pf.write_text(json.dumps({"byTicker": {"005930": {"c": [75000] * 19 + [last], "d": ["20260901"] * 19 + [day]}}}), encoding="utf-8")
+                stockcard._cache.clear()
+                return run("tr", None, [{**q, "id": "a"}], hh, {"005930": 74000}, [("005930", 17)])[0].placed
+            ck("종가가 20일 평균 아래면 나머지 매도", [(x["side"], x["qty"]) for x in bars(74900, "20260925")] == [("SELL", 17)])
+            ck("종가가 평균과 같거나 위면 보유", bars(75000, "20260925") == [])
+            ck("절반 판 날보다 앞선 종가로는 판단하지 않는다", bars(70000, "20260924") == [])
+            hh["plans"]["a"]["halfDay"] = "2026-09-18"
+            ck("묵은 일봉으로는 판단하지 않는다", bars(70000, "20260922") == [])
+            stp = web._plan_gates({"params": {"gates": {"max_exposure_pct": 60, "max_vol_pct": 40}}}, {"gate": {"at": "2026-09-28T10:00+09:00", "exposurePct": 61.0, "vol": None}})
+            ck("화면: 넘은 것은 빨강, 모르는 것은 '모름', 안 켠 것은 없음", 'class="bad">61.0%' in stp and "모름" in stp and "낙폭" not in stp and web._plan_gates({"params": {}}, {}) == "")
+        finally:
+            PT.ROOT = keep
+            stockcard._cache.clear()
+    live = json.loads((ROOT / "autotrader" / "profiles" / "plans.json").read_text(encoding="utf-8"))
+    ck("모의 프로필은 여전히 모의·주문 꺼짐, 설정 오류 없음", live["mode"] == "paper" and live["auto"] == "dry" and validate_config(live) == [])
+    gsrc = "".join((ROOT / "autotrader" / f).read_text(encoding="utf-8") for f in ("engine.py", "risk.py"))
+    ck("다른 전략이 쓰는 엔진·위험 검사는 이 관문을 모른다", "gates" not in gsrc)
+
+
 def main():
     now = datetime(2026, 9, 28, 10, 0, tzinfo=KST)
     cfg = normalize_config({**PROF, "state_dir": "x"})
@@ -109,6 +245,8 @@ def main():
     ck("취소 요청이면 취소", step({**p, "cancel": True}, s8, 0, 70500, d0) is None and s8["status"] == "cancelled")
     s9 = {"status": "exiting", "heldQty": 33, "preExitQty": 33, "sellQty": 33}
     ck("일부만 팔렸으면 남은 수량으로 다시 판단", step(p, s9, 13, 67000, d0) == ("SELL", 13, "손절"))
+
+    gate_tests(p, now)
 
     # ---- R 배수
     rows = [{"kind": "order", "executed": True, "orderNo": "1", "side": "BUY", "reason": f"plan:{p['id']} 진입"},
