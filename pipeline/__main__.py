@@ -2,6 +2,7 @@
 
     python -m pipeline candidates   점수 상위 후보(CR-1.0)
     python -m pipeline agents       새 사건에 논리·반증 주석 (GEMINI_API_KEY 없으면 건너뛴다)
+    python -m pipeline review       최근 사건에 실패 가정·검사관·분기 비교 (사건 로그 밖의 별도 파일)
     python -m pipeline monitor      무효 조건 점검
     python -m pipeline outcomes     만기 도래분 사후 수익
     python -m pipeline view         화면용 latest.json 전체 재생성
@@ -113,6 +114,41 @@ def cmd_agents(a, now):
     diag_update(a.root, now.strftime("%Y%m%d"), "agents", diag)
 
 
+REVIEW_RUNS = 5        # 최근 5번 실행 안에 시작한 사건만 — 한도·장애로 못 쓴 것은 다음 실행이 채운다
+
+
+def _reviews(root: Path) -> list:
+    return [_json(f) for f in sorted((root / "review").glob("*/*.json"))]
+
+
+def cmd_review(a, now):
+    """논리가 있는 최근 사건에 검토 한 장씩. 새로 쓸 것이 없어도 화면 파일의 기준일은 올린다('안 돌았다'와 '없다'를 가른다)."""
+    from . import agents as A
+    from . import review as R
+    log = E.read(a.root / "events")
+    runs = sorted({e["asOf"] for e in log if e["type"] == "CANDIDATE_SELECTED"})
+    folded, quarters = E.fold(log), _json(ROOT / "data" / "eps-ttm" / "quarters.json") or {}
+    eps, todo = (_json(DATA / "eps-ttm.json") or {}).get("items") or {}, []
+    for c in sorted(_starts(log), key=lambda e: (e["asOf"], -e["payload"]["rank"]), reverse=True):
+        f, t = folded[c["eventId"]], c["ticker"]
+        b = _json(a.root / "bundles" / c["asOf"] / f"{t}.json")
+        if c["asOf"] in runs[-REVIEW_RUNS:] and f["thesis"] and b and not (a.root / "review" / c["asOf"] / f"{t}.json").exists():
+            todo.append({"bundle": b, "thesis": f["thesis"][0], "rebuttal": (f["rebuttal"] or [None])[0],
+                         "fact": R.quarter_fact(quarters.get(t), eps.get(t), c["asOf"])})
+    key = A.dg.load_env().get("GEMINI_API_KEY")
+    out, diag = R.run(todo[:a.max], call=lambda text, schema: A.dg.gemini(text, key, a.model, schema=schema, temperature=0)[0],
+                      now=lambda: _at(datetime.now(KST)), model=a.model) if key else ([], {"todo": len(todo), "noKey": True})
+    for r in out:
+        p = a.root / "review" / r["asOf"] / f"{r['ticker']}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    p = _view_path(a).with_name("review.json")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"asOf": runs[-1] if runs else None, "reviews": {r["signalId"]: r for r in _reviews(a.root)[-40:]}},
+                            ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    diag_update(a.root, now.strftime("%Y%m%d"), "review", diag)
+
+
 def cmd_monitor(a, now):
     from . import monitor as M
     log = E.read(a.root / "events")
@@ -190,7 +226,7 @@ def cmd_view(a, now):
     print("view", json.dumps(v["counts"], ensure_ascii=False))
 
 
-def message(view: dict, diag: dict) -> str:
+def message(view: dict, diag: dict, reviews: dict = {}) -> str:
     """새 사건이나 무효 조건 닿음이 있을 때만 글이 나온다(없으면 빈 문자열 — 매일 같은 알림을 보내지 않는다)."""
     new = [x for x in view.get("today") or [] if x["isNew"]]
     trig = (diag.get("monitor") or {}).get("triggered") or []
@@ -202,13 +238,21 @@ def message(view: dict, diag: dict) -> str:
     for x in new:
         rb = (eps.get(x["signalId"]) or {}).get("rebuttal")
         lines.append(f"· {x['rank']}위 {x['name']}({x['ticker']}) {x['finalScore']}{ko.get(rb['flag'], '') if rb else ' (주석 없음)'}")
+        rv = reviews.get(x["signalId"]) or {}
+        bad = {f["id"] for f in rv.get("findings") or []}
+        sc = next((s for s in rv.get("scenarios") or [] if s["id"] not in bad), None)
+        if sc:
+            lines.append(f"  ↳ 6개월 뒤 −30%라면: {sc['story']}")
+        if bad:
+            lines.append(f"  ↳ 검사관이 뺀 문장 {len(bad)}개")
     lines += [f"✖ {t['name']}({t['ticker']}) — {t['text']}" for t in trig]
     lines.append("관찰용 — 주석은 점수·주문에 쓰이지 않는다. 계획은 웹에서 직접 정한다.")
     return "\n".join(lines)
 
 
 def cmd_notify(a, now):
-    text = message(_json(_view_path(a)) or {}, _json(a.root / "diagnostics" / f"{now.strftime('%Y%m%d')}.json") or {})
+    text = message(_json(_view_path(a)) or {}, _json(a.root / "diagnostics" / f"{now.strftime('%Y%m%d')}.json") or {},
+                   (_json(_view_path(a).with_name("review.json")) or {}).get("reviews") or {})
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if not (text and token and chat):
         print("notify skipped", {"text": bool(text), "token": bool(token and chat)})
@@ -229,7 +273,7 @@ def cmd_judge(a, now):
     print(json.dumps(J.run(E.read(a.root / "events"), diags, baselines, now.strftime("%Y-%m-%d"), semis), ensure_ascii=False, indent=1))
 
 
-CMDS = {"candidates": cmd_candidates, "agents": cmd_agents, "monitor": cmd_monitor, "outcomes": cmd_outcomes,
+CMDS = {"candidates": cmd_candidates, "agents": cmd_agents, "review": cmd_review, "monitor": cmd_monitor, "outcomes": cmd_outcomes,
         "view": cmd_view, "notify": cmd_notify, "judge": cmd_judge}
 
 

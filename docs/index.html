@@ -4073,6 +4073,37 @@ function renderSectorTab() {
 // A 종목별 흐름(제출 기관 전체 합산) · B 집중 운용사(규칙 b-1.0 으로 고른 30곳). 신규/이탈은 두 분기 모두 낸 기관만 센다.
 const u13 = { data: null, loading: false, sub: 'flow', adr: false, sort: 'net', q: '' };
 const usd = v => v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${Math.round(v / 1e6).toLocaleString()}M`;
+// 후보 검토 — 점수 상위 20 에 새로 든 종목의 AI 주석(Actions pipeline). 읽기 전용: 점수·순위·주문과 무관하고, 사후 수익은 판정 전이라 싣지 않는다.
+const pk = { data: null, loading: false };
+function renderPicks() {
+  if (!pk.data) {
+    if (!pk.loading) {
+      pk.loading = true;
+      Promise.all([loadJson('pipeline/latest'), loadJson('pipeline/review')]).then(([p, r]) => {
+        pk.data = { eps: (p && p.episodes) || [], asOf: p && p.asOf, rv: (r && r.reviews) || {} };
+        if (state.tab === 'picks') render();
+      });
+    }
+    return '<div class="card empty">불러오는 중…</div>';
+  }
+  const day = s => `${s.slice(4, 6)}-${s.slice(6)}`;
+  const eps = pk.data.eps.filter(e => e.thesis).slice(0, 15);
+  if (!eps.length) return '<div class="card empty">검토한 후보가 아직 없습니다.</div>';
+  const list = (title, xs) => !xs.length ? '' : `<div class="muted" style="font-size:12px;font-weight:600;margin:12px 0 2px">${title}</div>
+    <ul style="margin:0;padding-left:18px;line-height:1.6">${xs.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  return `<div class="card"><b>후보 검토</b> <span class="muted">점수 상위 20에 새로 든 국내 종목 · ${day(pk.data.asOf)} 기준 · AI가 쓴 참고 글</span></div>` + eps.map((e, i) => {
+    const r = pk.data.rv[e.signalId], bad = new Map(((r && r.findings) || []).map(f => [f.id, f]));
+    const all = [...e.thesis.claims, ...((e.rebuttal && e.rebuttal.counters) || []), ...((r && r.scenarios) || [])];
+    const keep = xs => (xs || []).filter(x => !bad.has(x.id));
+    return `<details class="card"${i < 2 ? ' open' : ''}><summary style="cursor:pointer"><b>${esc(e.name)}</b> <span class="muted">${day(e.asOf)} · ${e.rank}위 · ${e.finalScore}점${r ? '' : ' · 추가 검토 없음'}</span></summary>
+      ${r && r.quarter ? `<div style="margin-top:10px">${esc(r.quarter)}</div>` : ''}
+      ${list('살 이유', keep(e.thesis.claims).map(x => esc(x.claim)))}
+      ${list('반대 이유', keep(e.rebuttal && e.rebuttal.counters).map(x => esc(x.claim)))}
+      ${list('6개월 뒤 30% 떨어졌다면', keep(r && r.scenarios).map(x => `${esc(x.story)}<div class="muted" style="font-size:12px">먼저 볼 것: ${esc(x.watch)}</div>`))}
+      ${list('검사관이 뺀 문장', all.filter(x => bad.has(x.id)).map(x => `<s>${esc(x.claim)}</s><div class="muted" style="font-size:12px">${esc(bad.get(x.id).reason)}</div>`))}
+    </details>`;
+  }).join('');
+}
 // 추세선 돌파 기록 — Actions breakout-scan 이 쓴다. 기록 전용(점수·후보·주문과 무관), 성적 평균은 일부러 내지 않는다.
 const bo = { data: null, loading: false, mkt: 'all' };
 const BO_STATE = { waiting: '다음 날 시가 대기', held: '보유 중', half: '절반 매도', closed: '종료', skipped: '건너뜀' };
@@ -5242,6 +5273,7 @@ function render() {
   else if (state.tab === 'links') el.innerHTML = renderLinks();
   else if (state.tab === 'us13f') el.innerHTML = renderUs13f();
   else if (state.tab === 'breakout') el.innerHTML = renderBreakout();
+  else if (state.tab === 'picks') el.innerHTML = renderPicks();
   else if (state.tab === 'holders') el.innerHTML = renderHolders();
   else if (state.tab === 'crypto') el.innerHTML = renderCrypto();
   else if (state.tab === 'cryptolab') el.innerHTML = renderCryptoLab();
@@ -6000,7 +6032,7 @@ function renderSupplyMap(d, ind, esc, pct) {
 // ---------- 내비게이션: 그룹(위) + 서브탭(아래). state.tab 은 예전처럼 세부 키이고 그룹은 그 위의 묶음일 뿐이다 ----------
 const NAV_GROUPS = [
   ['today', '오늘', [['day', '하루'], ['today', '모아보기'], ['mreport', '마감 리포트'], ['yt', '영상 요약'], ['links', '바로가기']]],
-  ['stock', '종목', [['scores', '스코어'], ['a5', '전 종목(A5)'], ['reco', '추천 이력'], ['breakout', '돌파 기록'], ['holdings', '내 포트폴리오'], ['live', '실시간⚡'], ['backtest', '검증(백테스트)'], ['research', '연구 목록']]],
+  ['stock', '종목', [['scores', '스코어'], ['a5', '전 종목(A5)'], ['reco', '추천 이력'], ['picks', '후보 검토'], ['breakout', '돌파 기록'], ['holdings', '내 포트폴리오'], ['live', '실시간⚡'], ['backtest', '검증(백테스트)'], ['research', '연구 목록']]],
   ['market', '시장·섹터', [['regime', '국면·매크로'], ['flows', '시장수급'], ['sector', '섹터강도'], ['supply', '공급망'], ['holders', '기관 보유(5%)'], ['us13f', '미국 기관(13F)'], ['cycle', '경기사이클🥚']]],
   ['event', '이벤트·뉴스', [['events', '일정📅'], ['disclosures', '공시'], ['news', '뉴스'], ['opinions', '증권사 의견'], ['rr', '종목 리포트']]],
   ['etf', 'ETF', [['etfwatch', '관심·상위'], ['etf', '전체 목록']]],
