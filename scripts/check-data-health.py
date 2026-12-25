@@ -61,6 +61,7 @@ FILES = [
     ("binance-listings", "크립토 신규 상장", "updatedAt", "3일"),
     ("contract-liab", "계약부채", "updatedAt", "10일"),
     ("backtest", "주간 검증", "updatedAt", "10일"),
+    ("insider-forward", "임원 매수 확인 시험 수집", "completeThrough", "10일"),
     ("a5-latest", "전 종목 점수(A5)", "asOf", "50일"),
 ]
 # 거시 지표별 허용(달력 날). 발표 자체가 늦는 것만 따로 둔다 — 나머지는 연휴를 넘길 만큼
