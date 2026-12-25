@@ -38,4 +38,4 @@ tail -n 3 logs/autotrader.log 2>/dev/null || true
 if [ ! -f autotrader/state/web_auth.json ]; then
   echo "남은 것: 계획을 적을 화면의 비밀번호 만들기 → python -m autotrader --config $CFG web-setup"
 fi
-echo "계획 화면(이 태블릿 브라우저에서만): http://127.0.0.1:8787/plans?p=plans"
+echo "계획 화면(이 태블릿 브라우저에서만): http://127.0.0.1:8787/ → 로그인 → 매매 계획 (로그인 전에는 다른 주소가 전부 404)"
