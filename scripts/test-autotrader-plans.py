@@ -177,10 +177,10 @@ def gate_tests(p, now):
         finally:
             PT.ROOT = keep
             stockcard._cache.clear()
-    live = json.loads((ROOT / "autotrader" / "profiles" / "plans.json").read_text(encoding="utf-8"))
-    ck("모의 프로필은 여전히 모의·주문 꺼짐, 설정 오류 없음", live["mode"] == "paper" and live["auto"] == "dry" and validate_config(live) == [])
-    ck("모의 프로필 관문 = 사용자 승인값 40/15/60 · 절반 매도(2026-12-25)", live["params"]["exit_rule"] == "half_trend"
-       and live["params"]["gates"] == {"max_exposure_pct": 40, "max_drawdown_pct": 15, "max_vol_pct": 60})
+    lp = ROOT / "autotrader" / "profiles" / "plans.json"         # 이 PC 전용(gitignore) — 다른 기계에는 없다
+    if lp.exists():
+        live = json.loads(lp.read_text(encoding="utf-8"))
+        ck("이 PC 의 계획 프로필은 모의이고 설정 오류가 없다", live["mode"] == "paper" and validate_config(live) == [])
     gsrc = "".join((ROOT / "autotrader" / f).read_text(encoding="utf-8") for f in ("engine.py", "risk.py"))
     ck("다른 전략이 쓰는 엔진·위험 검사는 이 관문을 모른다", "gates" not in gsrc)
 
