@@ -432,6 +432,37 @@ def card_tests(now):
             bad_dec = True
         ck("모르는 결정은 못 쓴다", bad_dec)
 
+        # 최신 자료 직접 읽기(fresh.py) — 네트워크 없이
+        import re as _re
+        from autotrader import fresh, stockcard as sc2
+        srcs = "".join((ROOT / "autotrader" / f).read_text(encoding="utf-8") for f in ("web.py", "stockcard.py"))
+        ck("fresh: 웹이 읽는 저장소 자료를 빠짐없이 받는다", set(_re.findall(r'"((?:docs|ui)/data/[\w/.-]+\.json)"', srcs)) == set(fresh.FILES))
+        calls, one = [], fresh.FILES[0]
+
+        def fake(body):
+            def get(rel, etag):
+                calls.append((rel, etag))
+                if rel != one:
+                    raise OSError("끊김")
+                return body
+            return get
+        local = sc2._load(one)
+        try:
+            r1 = fresh.refresh(fake((b'{"asOf": "20991231"}', "e1")))
+            ck("fresh: 받은 것이 먼저, 실패한 파일은 이 폴더 것", r1[0] == 1 and len(r1[1]) == len(fresh.FILES) - 1
+               and sc2._load(one) == {"asOf": "20991231"} and fresh.FILES[1] not in sc2._remote)
+            ck("fresh: 다른 폴더(시험·시연)를 읽을 때는 끼어들지 않는다", sc2._load(one, root) != {"asOf": "20991231"})
+            fresh.refresh(fake(None))
+            ck("fresh: 안 바뀌면 그대로, 확인표를 보낸다", calls[-len(fresh.FILES)] == (one, "e1") and sc2._load(one)["asOf"] == "20991231")
+            for junk in (b"<html>", b"", b"[]", b"{}"):
+                fresh.refresh(fake((junk, "e2")))
+            ck("fresh: 깨진 응답은 마지막 정상 자료를 덮지 않는다", sc2._load(one)["asOf"] == "20991231" and fresh._etag[one] == "e1")
+        finally:
+            sc2._remote.clear(); fresh._etag.clear()
+        ck("fresh: 비우면 이 폴더 파일로 돌아간다", sc2._load(one) == local)
+        fsrc = (ROOT / "autotrader" / "fresh.py").read_text(encoding="utf-8")
+        ck("fresh: 키·디스크·주문을 모른다", not any(x in fsrc for x in ("environ", "write_", "open(\"", ".place(", "Authorization", "broker")))
+
         # 메모 계산: 모르는 것은 세지 않는다 · 한도를 넘으면 위험 절반 · 묵은 자료
         t0 = datetime(2026, 9, 30, 21, 0, tzinfo=KST)
         cfg = normalize_config({**PROF, "state_dir": "x"})

@@ -2086,5 +2086,7 @@ def serve(cfg: dict, host: str = "127.0.0.1", port: int = 8787, secure_cookie: b
                  profiles=_profile_loader(cfg, config_path) if config_path else None,
                  rp_id=str(w.get("rp_id", "")), origin=str(w.get("origin", "")), quote_fetch=_fetch_us_quote)
     httpd = ThreadingHTTPServer((host, port), make_handler(app))
+    from . import fresh
+    fresh.start()                                       # 후보·가격을 GitHub main 에서 10분마다(읽기 전용)
     print(f"autotrader web — http://{host}:{port} (앞단 HTTPS 프록시 뒤에서만 쓴다)", flush=True)
     httpd.serve_forever()

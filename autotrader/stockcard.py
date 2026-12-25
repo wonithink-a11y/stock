@@ -29,10 +29,13 @@ RULE_NOTE = ("손절 = 진입 상단 − 3×ATR, 목표 = 진입 상단 + 1.5×�
              "진입 구간(현재가 −1%~현재가)은 체결 여유일 뿐 규칙이 아니다. 투자 자문이 아니라 규칙 계산값이다.")
 
 _cache: Dict[Path, tuple] = {}
+_remote: Dict[str, dict] = {}      # fresh.py 가 GitHub main 에서 받아 둔 최신본 — 있으면 이 폴더의 파일보다 먼저
 
 
 def _load(rel: str, root: Path = REPO_ROOT):
     """파일이 바뀔 때만 다시 읽는다(prices.json 16MB)."""
+    if root == REPO_ROOT and rel in _remote:
+        return _remote[rel]
     p = root / rel
     try:
         m = p.stat().st_mtime
