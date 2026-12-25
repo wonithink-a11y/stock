@@ -38,7 +38,7 @@ description: 서버 없이 도는 알림(Cloudflare Workers)과 PC 작업 스케
 
 ## 3. 함정 (이번에 다 물렸다)
 
-- `npx` 는 PowerShell 실행 정책에 막힌다 → **`npx.cmd`**. `tailscale` 은 설치 직후 새 PowerShell 에서.
+- `npx` 는 PowerShell 실행 정책에 막힌다 → **`npx.cmd`**. 새 wrangler 가 나오면 `npx.cmd wrangler` 가 설치를 묻고 멈춘다(12-26) → 남아 있는 `%LOCALAPPDATA%\npm-cache\_npx\*\node_modules\.bin\wrangler.cmd` 를 직접 실행하면 설치 없이 배포된다. `tailscale` 은 설치 직후 새 PowerShell 에서.
 - **Git Bash 는 `/autotrader` 인자를 `C:/Program Files/Git/autotrader` 로 바꾼다**(MSYS) → `--base-path` 가 틀어져 404. 경로 인자가 있는 프로세스는 PowerShell 로.
 - **관리자 창으로 알림·카카오 스크립트를 돌리면 `~\collector-venv\kakao\token.json` 이 관리자 소유로 바뀌어 일반 권한이 못 읽는다**(EPERM). 복구: 관리자 창에서 `takeown /f <파일>; icacls <파일> /grant 'namwon\user:F'`. 스크립트는 일반 창에서 돌린다.
 - `run_in_terminal` 은 변수·파이프·괄호·여러 줄을 거부한다 — 복잡한 건 파일로 쓰고 실행하거나 사용자가 직접 친다. 한 번에 여러 `navigate` 를 배치하면 같은 탭을 덮어쓴다.
