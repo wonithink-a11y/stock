@@ -6104,6 +6104,9 @@ if (/^#mreport=/.test(location.hash)) state.tab = 'mreport';   // 텔레그램 �
 else if (/^#day=\d{4}-\d{2}-\d{2}$/.test(location.hash)) dayP.sel = location.hash.slice(5);
 else if (!/^#(yt|pinkey)=/.test(location.hash)) { const t = lsGet('lastTab', ''); if (TAB_IDS.has(t) && t !== 'today' && !NAV_HIDDEN[t]) state.tab = t; }   // 다시 열면 마지막으로 보던 탭에서 시작('오늘' 묶음은 늘 '하루'부터)
 try { history.replaceState({ tab: state.tab }, ''); } catch { /* 무시 */ }
+// 설치된 앱은 며칠씩 켜진 채로 남아 옛 화면·옛 링크를 보여 준다(2026-12-26 매매 버튼) — 한 시간 넘은 화면으로 돌아오면 새로 연다
+const LOADED_AT = Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine && Date.now() - LOADED_AT > 3600e3) location.reload(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* 오프라인 캐시 없이도 동작 */ });
 renderNav();
 
