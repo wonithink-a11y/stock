@@ -90,6 +90,17 @@ await t('목록·화면: 켜기·끄기는 마지막 하나, 묵은 신호는 �
   assert.match(view({ t: now, app: { ...on, plans: [{ id: 'a', status: 'held', ko: '보유' }] } }, [], now, e), /보유 중 1건의 손절/);
 });
 
+await t('앱 안 브라우저(텔레그램 등)에서는 크롬으로 열라고 안내한다', async () => {
+  const js = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(await (await req('/app/enroll')).text())[1];
+  for (const [ua, err, want] of [['Android 16; wv) Chrome/140', null, /크롬/], ['Android 16) Chrome/140', null, /^$/], ['Android 16) Chrome/140', 'NotSupportedError', /크롬/], ['Android 16) Chrome/140', 'NotAllowedError', /취소/]]) {
+    const m = { textContent: '' }; let click;
+    const b = { id: 'enroll', dataset: {}, disabled: false }, doc = { querySelector: () => m, body: { dataset: {} }, addEventListener: (_, f) => { click = f; } };
+    new Function('document', 'navigator', 'window', 'location', 'setInterval', js)(doc, { userAgent: ua, credentials: { create: async () => { throw Object.assign(new Error('x'), { name: err }); } } }, { PublicKeyCredential: 1 }, { hash: '#x=1', hostname: 'h' }, () => {});
+    if (err) { click({ target: { closest: () => b } }); await new Promise((r) => setTimeout(r, 5)); }
+    assert.match(m.textContent, want);
+  }
+});
+
 await t('폰 분실: 등록을 지우면 로그인돼 있던 화면도 닫힌다', async () => {
   assert.equal((await req('/app/keys', 'DELETE')).status, 404);
   await adm('/app/keys', 'DELETE');
