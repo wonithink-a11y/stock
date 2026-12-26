@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory() as td:
     ck("주문 기록: 최근 것부터, 체결·실패", [(o["st"], o["why"], o["px"]) for o in s["orders"]] == [("실패", "손절", None), ("체결", "진입", 100500)])
     ck("보유: 수량·평균·현재가", s["pos"][0]["qty"] == 16 and s["pos"][0]["avg"] == 100500 and s["pos"][0]["name"])
     ck("상태에 계좌번호·예수금이 없다", not any(x in json.dumps(s) for x in ("12345678", "98765432")) and set(s) == {"v", "cap", "limits", "allow", "decided", "watch", "gates", "pos",
-       "posAt", "orders", "auto", "killed", "server", "plans", "done", "acked", "last"})
+       "posAt", "orders", "auto", "killed", "server", "rules", "plans", "done", "acked", "last"})
     (pd / "plans.json").write_text(json.dumps({**ex, "mode": "live"}), encoding="utf-8")
     for f in (lambda: run((N + 20, "on")), lambda: phone.status(main_p, now)):
         try:

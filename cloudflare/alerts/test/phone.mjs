@@ -159,4 +159,20 @@ await t('폰 분실: 등록을 지우면 로그인돼 있던 화면도 닫힌다
   await adm('/app/keys', 'DELETE');
   assert.match(await (await req('/app', 'GET', undefined, { Cookie: cookie })).text(), /지문으로 로그인/); assert.equal((await act(phone, 'on')).status, 403);
 });
+await t('규칙 탭: 모의까지만 켠다. 같은 규칙은 마지막 요청만 남고, 긴급 정지는 기다리던 켜기를 지운다', async () => {
+  for (const [x, ok] of [['rule-pbr:execute', true], ['rule-pbr:dry', true], ['rule-pbr:live', false], ['plans:execute', false], ['rule-pbr', false], ['rule-<b>:off', false]]) assert.equal(argOk('rule', x), ok, x);
+  let l = addCmd([], 'rule', 'rule-pbr:execute', 10); l = addCmd(l, 'rule', 'rule-b:dry', 11); l = addCmd(l, 'on', '', 12); l = addCmd(l, 'rule', 'rule-pbr:off', 13);
+  assert.deepEqual(l.map((c) => c.op + c.id), ['rulerule-b:dry', 'on', 'rulerule-pbr:off']);
+  const rule = { id: 'rule-pbr', ko: 'PBR 결합', about: 'x', auto: 'execute', killed: false, cap: 1e7, day: '2027-01-04', started: true, ret: -1.234, cash: 1, why: '', items: [{ n: '<i>가', qty: 3, avg: 100, px: 90, why: '팔 예정' }, { n: '나', qty: null, avg: null, px: null, why: '살 예정' }] };
+  const esc = (s) => String(s).replace(/</g, '&lt;'), v = (r, c = [], o = {}) => view({ t: Date.now(), app: { ...APP, v: 2, rules: r && [{ ...rule, ...r }], ...o } }, c, Date.now(), esc);
+  const h = v({}); assert.ok(h.includes('&lt;i>가') && !h.includes('<i>가') && h.includes('−1.23%') && h.includes('−10.0%') && h.includes('보유 1종목의 교체와 매도도'));
+  assert.match(h, /data-id="rule-pbr:execute" aria-pressed="true" disabled/); assert.match(h, /<button type="button" disabled>실계좌/); assert.ok(!h.includes(':live'));
+  assert.match(v({ auto: 'off' }, [], { killed: true }), /rule-pbr:execute" aria-pressed="false" disabled/);
+  assert.match(v({ auto: 'off' }, [{ n: 1, op: 'rule', id: 'rule-pbr:execute' }]), /바꾸는 요청을 보냈습니다/);
+  assert.match(v(null), /업데이트하면 보입니다/);
+  kv.set('app_keys', JSON.stringify([{ id: phone.id, spki: phone.spki }])); kv.set('app_cmd', '[]'); await adm('/hb', 'POST', { app: { ...APP } });
+  assert.equal((await act(phone, 'rule', 'rule-pbr:execute')).status, 200); assert.match(kv.get('app_cmd'), /rule-pbr:execute/);
+  assert.equal((await act(phone, 'kill')).status, 200); assert.ok(!kv.get('app_cmd').includes('rule-pbr'));
+});
+
 console.log(`OK ${n}/${n}`);

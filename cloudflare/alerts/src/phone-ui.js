@@ -2,12 +2,13 @@
 // 오늘 후보·주석·변동폭은 공개 화면(GitHub Pages)에 있는 파일을 브라우저가 직접 읽는다 — 태블릿·서버 부담 없음, 무료 CPU 한도와 무관.
 const PAGES = 'https://wonithink-a11y.github.io';
 const STALE_MS = 12 * 60e3;
-export const LABEL = { login: '로그인', on: '자동매매 켜기', off: '자동매매 끄기', cancel: '계획 취소', close: '지금 청산', kill: '긴급 정지', resume: '긴급 정지 해제', new: '새 계획 저장', watch: '관망', unwatch: '관망 끝내기', reject: '기각', fav: '관심종목 추가', unfav: '관심종목 빼기' };
+export const LABEL = { login: '로그인', rule: '규칙 바꾸기', on: '자동매매 켜기', off: '자동매매 끄기', cancel: '계획 취소', close: '지금 청산', kill: '긴급 정지', resume: '긴급 정지 해제', new: '새 계획 저장', watch: '관망', unwatch: '관망 끝내기', reject: '기각', fav: '관심종목 추가', unfav: '관심종목 빼기' };
 export const REASONS = { valuation: '가격이 비싸다', chart: '차트가 안 좋다', 'already-held': '이미 들고 있다', rebuttal: '반증을 보고 접었다', size: '자금·한도', other: '기타' };   // 태블릿 plans.REJECT_REASONS 와 같게
 
 const CSS = `:root{--bg:#0c0e13;--fg:#f2f4f7;--card:#161a22;--mut:#8a93a3;--line:rgba(255,255,255,.07);--chip:#212734;--acc:#3b82f6;--acct:#7fb0ff;--up:#f04452;--dn:#5b9bff;--ok:#2fca8b;--bad:#f5616a;--warn:#f5b73b}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:560px;padding:20px 16px calc(96px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
 h1{font-size:22px;margin:4px 0 16px}h2{font-size:17px;margin:0 0 4px}h3{font-size:14px;margin:14px 0 4px;color:var(--mut)}.c{background:var(--card);border-radius:18px;padding:18px;margin:0 0 12px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 6px;background:var(--chip);border-radius:12px;padding:4px}.seg button{margin:0;padding:10px 2px;font-size:14px;background:none;color:var(--fg);border-radius:9px}.seg button[aria-pressed=true]{background:var(--acc);color:#fff;opacity:1}.seg button:disabled:not([aria-pressed=true]){color:var(--mut);opacity:.6}
 .r{display:flex;justify-content:space-between;align-items:center;gap:12px}.r>:last-child{text-align:right}#books .r>:last-child{white-space:nowrap}.i{border-top:1px solid var(--line);padding:12px 0}.i:last-child{padding-bottom:0}h2+.i,.r+.i:first-of-type{margin-top:8px}.m{color:var(--mut);font-size:14px}
 .p{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--chip);font-size:14px;font-weight:700;white-space:nowrap}.p.t{padding:2px 9px;font-size:12px;margin:2px 4px 0 0}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.up{color:var(--up)}.dn{color:var(--dn)}.c .warn{font-size:14px}
 button,input,select{font:inherit}button{font-weight:700;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--acc);color:#fff}button:disabled{opacity:.45}.w{width:100%;margin-top:14px}.g{background:var(--chip);color:var(--fg)}.x{background:rgba(245,97,106,.14);color:var(--bad)}.s{min-height:44px;font-size:14px;margin:10px 8px 0 0}.r .s{margin:0;flex:none}
@@ -205,7 +206,7 @@ function client() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'enroll') enroll(b); else if (b.dataset.go) { location.hash = b.dataset.go; scrollTo(0, 0); } else if (b.dataset.op) act(b, b.dataset.op, b.dataset.id || '');
   });
-  if (tabs.length) { addEventListener('hashchange', show); show(); setInterval(() => { if (!busy && !editing && !document.hidden && !$('#books details[open]') && !/^#(cand|fav)/.test(location.hash)) location.reload(); }, 30000); }
+  if (tabs.length) { addEventListener('hashchange', show); show(); setInterval(() => { if (!busy && !editing && !document.hidden && !$('#books details[open],#rules details[open]') && !/^#(cand|fav)/.test(location.hash)) location.reload(); }, 30000); }
   if (/; wv\)/.test(navigator.userAgent) && $('#msg') && !$('#msg').textContent) msg(INAPP, 'warn');       // 텔레그램 등 앱 안 브라우저(WebView)는 패스키가 안 된다(2026-12-26 실측)
 }
 
@@ -236,9 +237,21 @@ export function view(hb, cmds, now, esc, kill = null) {
   const v2 = a.v >= 2, on = a.auto === 'execute', tog = cmds.find((c) => c.op === 'on' || c.op === 'off'), res = cmds.find((c) => c.op === 'resume'), held = a.plans.filter((p) => ['entering', 'held', 'exiting'].includes(p.status)).length;
   const asked = (op, id) => cmds.some((c) => c.op === op && c.id === id), others = cmds.filter((c) => !['cancel', 'close'].includes(c.op));
   const [pill, cls, note] = !fresh ? ['태블릿 응답 없음', 'bad', `마지막 신호 ${age}분 전. 마지막으로 받은 상태는 ${a.killed ? '긴급 정지' : on ? '켜짐' : '꺼짐'}입니다.`]
-    : a.killed ? ['긴급 정지', 'bad', '주문이 모두 멈춰 있습니다(손절 포함).']
+    : a.killed ? ['긴급 정지', 'bad', '계획과 규칙의 주문이 모두 멈춰 있습니다(손절 포함).']
       : on && a.server ? ['켜짐', 'ok', '평일 09:05~15:15, 5분마다 점검하고 모의 주문을 냅니다.']
-        : on ? ['켜짐 · 점검 멈춤', 'warn', '태블릿의 주문 점검이 꺼져 있습니다.'] : ['꺼짐', '', '사고파는 주문이 모두 멈춰 있습니다(손절 포함).'];
+        : on ? ['켜짐 · 점검 멈춤', 'warn', '태블릿의 주문 점검이 꺼져 있습니다.'] : ['꺼짐', '', '내가 적은 계획의 주문이 모두 멈춰 있습니다(손절 포함).'];
+  const rules = !a.rules ? '<div class="c m">태블릿을 업데이트하면 보입니다.</div>' : a.rules.map((r) => {
+    const q = cmds.find((c) => c.op === 'rule' && c.id.startsWith(r.id + ':')), cur = q ? q.id.split(':')[1] : r.auto, own = r.items.filter((x) => has(x.qty)), run = r.auto === 'execute' && a.server && !a.killed && !r.killed;
+    const [pt, pc] = a.killed || r.killed ? ['긴급 정지', 'bad'] : !fresh ? ['태블릿 응답 없음', 'bad'] : r.auto === 'execute' ? (run ? ['모의 주문', 'ok'] : ['점검 멈춤', 'warn']) : r.auto === 'dry' ? ['계획만', ''] : ['꺼짐', ''];
+    const seg = [['off', '꺼짐'], ['dry', '계획만'], ['execute', '모의 주문']].map(([k, t]) => `<button type="button" data-op="rule" data-id="${esc(r.id)}:${k}" aria-pressed="${cur === k}"${cur === k || (k === 'execute' && (a.killed || r.killed || !fresh)) ? ' disabled' : ''}>${t}</button>`).join('');
+    const line = (k, v) => `<div class="r"><span class="m">${k}</span><span>${v}</span></div>`;
+    const items = r.items.map((x) => { const g = has(x.px) && has(x.avg) && +x.avg ? (x.px / x.avg - 1) * 100 : null;
+      return `<div class="i r"><span><b>${esc(x.n)}</b>${has(x.qty) ? `<br><span class="m">${won(x.qty)}주 · 산 값 ${won(x.avg)}</span>` : ''}</span><span>${has(x.qty) ? `<span class="${dir(g)}">${g === null ? '-' : `${signed(g, (y) => y.toFixed(1))}%`}</span>` : ''}${x.why ? `${has(x.qty) ? '<br>' : ''}<span class="${/필요|실패/.test(x.why) ? 'warn' : 'm'}">${esc(x.why)}</span>` : ''}</span></div>`; }).join('');
+    return `<div class="c"><div class="r"><h2>${esc(r.ko)}</h2><span class="p ${pc}">${pt}</span></div><div class="m">${esc(r.about)}</div>
+<div class="seg" role="group" aria-label="${esc(r.ko)} 단계">${seg}<button type="button" disabled>실계좌</button></div>${q ? '<div class="warn">바꾸는 요청을 보냈습니다. 보통 1~2분 걸립니다.</div>' : ''}${own.length && r.auto === 'execute' ? `<div class="m">끄면 보유 ${own.length}종목의 교체와 매도도 멈춥니다.</div>` : ''}
+<h3>현황</h3>${line('투자금', `${won(r.cap)}원`)}${line('누적 수익(비용 빼기 전)', has(r.ret) ? `<b class="${dir(r.ret)}">${signed(+r.ret, (x) => x.toFixed(2))}%</b>` : '아직 없음')}${line('남은 현금', `${won(r.cash)}원`)}${line('종목표', r.day ? `${esc(r.day.slice(5).replace('-', '.'))} 기준 ${r.items.length}종목` : '없음')}${r.why ? `<div class="m">${esc(r.why)}</div>` : ''}
+${items ? `<details class="i"><summary>${own.length ? `보유 ${own.length}종목과 예정` : '종목표 보기'}</summary>${items}</details>` : ''}</div>`;
+  }).join('') || '<div class="c m">연결된 규칙이 없습니다.</div>';
   const want = tog ? tog.op === 'on' : on;                                                   // 보낸 요청이 있으면 그 반대를 누를 수 있게
   const sent = [...(kill ? ['긴급 정지'] : []), ...others.map((c) => LABEL[c.op])];
   const wait = sent.length ? `<div class="c"><div class="warn">${esc(sent.join(', '))} 요청을 보냈습니다. 태블릿이 받을 때까지 보통 1~2분 걸립니다.</div></div>` : '';
@@ -260,7 +273,7 @@ export function view(hb, cmds, now, esc, kill = null) {
   const none = (t) => `<div class="m">${t}</div>`, old = none('태블릿을 업데이트하면 보입니다.');
   const field = (name, label, attr = '') => `<label>${label}<input name="${name}" autocomplete="off" ${attr}></label>`, num = 'inputmode="decimal"';
   return `<h1>모의 자동매매</h1>${MSG}${wait}${last}
-<section data-tab="trade"><div class="c"><div class="r"><h2>자동매매</h2><span class="p ${cls}">${pill}</span></div><div class="m">${note}</div>${toggle}${stop}</div>
+<section data-tab="trade"><div class="c"><div class="r"><h2>내 계획 자동매매</h2><span class="p ${cls}">${pill}</span></div><div class="m">${note}</div>${toggle}${stop}</div>
 <div class="c"><div class="r"><h2>진행 중인 계획</h2><span class="m">${a.plans.length}건</span></div>${plans || none('없습니다. 후보 탭에서 새 계획을 적을 수 있습니다.')}</div>
 <div class="c"><div class="r"><h2>모의계좌 보유</h2><span class="m">${esc(a.posAt || '')}</span></div>${!v2 ? old : pos === null || pos === undefined ? none('모의 계좌 조회 기록이 없습니다.') : pos || none('없습니다.')}</div>${BOOKS}${gates}<div class="m">태블릿 신호 ${age}분 전</div></section>
 <section data-tab="cand" hidden>${!v2 ? `<div class="c">${old}</div>` : `<form class="c" id="plan" hidden><div class="r"><h2 id="ptitle">새 계획</h2><button type="button" class="s g" id="pclose">닫기</button></div>
@@ -268,6 +281,7 @@ ${field('symbol', '종목코드', 'maxlength="6" list="names" autocapitalize="ch
 ${field('thesis', '근거 한 줄 (선택)', 'maxlength="200"')}${field('invalidation', '무효 조건 (선택)', 'maxlength="200"')}${field('tag', '분류 (선택)', 'maxlength="20"')}<div class="m">미리 채운 가격은 규칙 계산값입니다(손절 = 하루 변동폭의 3배, 목표 = 손절 폭의 1.5배). 고칠 수 있습니다.</div><h3>점검</h3><div id="pcheck"></div><button type="button" class="w" id="psave" disabled>지문으로 저장</button></form>
 <div class="c"><div class="r"><h2>오늘 후보</h2><span class="m" id="asof"></span></div><div id="cand" class="list"></div><button type="button" class="w g" id="pnew">종목코드로 직접 적기</button></div>
 <div class="c"><h2>관망</h2>${watch || none('없습니다.')}</div>`}</section>
+<section data-tab="rule" hidden id="rules">${rules}<div class="m">규칙이 매달 고른 종목을 모의계좌로 사고팝니다. 실계좌는 아직 막혀 있습니다.</div></section>
 ${FAV}<section data-tab="log" hidden><div class="c"><h2>주문 기록</h2>${!v2 ? old : orders || none('아직 낸 주문이 없습니다.')}</div><div class="c"><h2>최근 결과</h2>${done || none('아직 끝난 계획이 없습니다.')}</div></section>
-<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="cand">후보</button><button data-go="fav">관심</button><button data-go="log">기록</button></nav>`;
+<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="cand">후보</button><button data-go="rule">규칙</button><button data-go="fav">관심</button><button data-go="log">기록</button></nav>`;
 }

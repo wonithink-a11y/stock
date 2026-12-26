@@ -3,7 +3,7 @@
     python -m autotrader.phone status 설정파일     화면에 보일 상태를 JSON 한 줄로(키·계좌번호·예수금은 넣지 않는다)
     … | python -m autotrader.phone apply 설정파일  /kill 응답의 cmds 를 적용한다. 주문은 내지 않는다(다음 점검이 위험 검사를 거쳐 낸다)
 
-요청: on·off(자동매매) · cancel·close(계획 취소·지금 청산) · new(새 계획) · watch·unwatch·reject(후보) · resume(긴급 정지 해제 — 자동매매는 꺼 둔다).
+요청: on·off(자동매매) · rule(규칙 프로필: 꺼짐·계획만·모의 주문, "프로필:off|dry|execute") · cancel·close(계획 취소·지금 청산) · new(새 계획) · watch·unwatch·reject(후보) · resume(긴급 정지 해제 — 자동매매는 꺼 둔다).
 긴급 정지 켜기는 여기가 아니라 원격 킬 길(run-loop.sh killcheck)로 온다. 서명·지문 확인은 서버가, 값 검사는 여기서 다시 한다.
 같은 요청이 두 번 와도(서버 저장이 늦게 반영될 수 있다) 번호로 한 번만 처리한다. 실계좌 프로필이 하나라도 있으면 해제하지 않는다.
 """
@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from .config import kill_file, list_profiles, load_config, load_profile, state_dir, web_set_auto
+from .config import ConfigError, kill_file, list_profiles, load_config, load_profile, state_dir, web_set_auto
 from .engine import KST, Ledger
 from .names import names_for
 from .plans import (CLOSED, REJECT_REASONS, STATUS_KO, WATCH_ENDED, append_approval, build_plan, fills_by_plan, load_approvals, load_plans,
@@ -26,16 +26,44 @@ from .pnl import load_book
 from .web import PLAN_FIELDS, _load_json, server_state
 
 # 늦게 온 요청은 버린다(태블릿이 꺼져 있다가 한참 뒤에 저절로 켜지거나, 옛 가격으로 계획이 생기지 않게). 끄기·취소·청산은 늦어도 한다
-MAX_MS = {"on": 10 * 60_000, "resume": 10 * 60_000, "new": 60 * 60_000}
-LATE = {"on": "켜기", "resume": "긴급 정지 해제", "new": "새 계획"}
+MAX_MS = {"on": 10 * 60_000, "rule": 10 * 60_000, "resume": 10 * 60_000, "new": 60 * 60_000}
+LATE = {"on": "켜기", "rule": "규칙 켜기", "resume": "긴급 정지 해제", "new": "새 계획"}
 
 
 def _memo(sdir: Path) -> dict:
-    return {"acked": [], "toggle": 0, "last": None, **(_load_json(sdir / "phone.json") or {})}
+    return {"acked": [], "toggle": 0, "rules": {}, "last": None, **(_load_json(sdir / "phone.json") or {})}
 
 
 def _states(sdir: Path) -> dict:
     return (_load_json(sdir / "strategy_plan_trader.json") or {}).get("plans") or {}
+
+
+def _rules(config_path) -> List[dict]:
+    """규칙 자동매매 프로필(모의 전용). 못 읽는 프로필은 run-due 도 실행하지 않으니 뺀다."""
+    out = []
+    for x in list_profiles(config_path):
+        try:
+            c = load_profile(config_path, x)
+        except (ConfigError, ValueError):
+            continue
+        if c["strategy"] == "rule_basket" and c["mode"] == "paper":
+            out.append(c)
+    return out
+
+
+def _rule(config_path, memo: dict, n: int, arg: str, now: datetime) -> str:
+    name, _, auto = str(arg or "").partition(":")
+    c = next((x for x in _rules(config_path) if x["profile"] == name), None)
+    if not c or auto not in ("off", "dry", "execute"):
+        return "모르는 규칙이라 바꾸지 않았습니다"
+    if n <= memo["rules"].get(name, 0):
+        return ""                                           # 더 나중에 누른 것을 이미 처리했다
+    if auto == "execute" and kill_file(c).exists():
+        return "긴급 정지 중이라 규칙을 켜지 않았습니다. 먼저 해제하세요"
+    memo["rules"][name] = n
+    from .strategies.rule_basket import RULES
+    return web_set_auto(c, auto, now) or f"{RULES[c['params']['rule']]['ko']} 규칙: " + {
+        "off": "껐습니다 — 교체와 매도도 멈춥니다", "dry": "계획만 봅니다(주문 없음)", "execute": "모의 주문을 켰습니다"}[auto]
 
 
 def _view() -> Optional[dict]:
@@ -105,7 +133,7 @@ def _judge(sdir: Path, op: str, arg: dict, now: datetime) -> str:
     return f"기각으로 기록했습니다: {_name(sym)} ({REJECT_REASONS[reason]})"
 
 
-def _resume(config_path, c: dict, n: int, now: datetime) -> str:
+def _resume(config_path, c: dict, memo: dict, n: int, now: datetime) -> str:
     """긴급 정지 해제. 자동매매를 먼저 끄고 푼다 — 풀자마자 주문이 나가지 않게. 해제를 누른 뒤에 켜진 정지는 풀지 않는다."""
     from .cli import _all_kill_files
     files = [f for f in _all_kill_files(config_path) if f.exists()]
@@ -115,7 +143,9 @@ def _resume(config_path, c: dict, n: int, now: datetime) -> str:
         return "실계좌 설정이 있어 폰에서 해제하지 않았습니다. 태블릿에서 직접 하세요"
     if any(f.stat().st_mtime * 1000 > n for f in files):
         return "해제를 누른 뒤에 긴급 정지가 켜져서 해제하지 않았습니다. 다시 눌러 주세요"
-    web_set_auto(c, "off", now)
+    for x in [c, *_rules(config_path)]:
+        web_set_auto(x, "off", now)
+        memo["rules"][x["profile"]] = max(n, memo["rules"].get(x["profile"], 0))
     for f in files:
         f.unlink()
     return "긴급 정지를 해제했습니다. 자동매매는 꺼져 있습니다"
@@ -136,7 +166,7 @@ def _do(config_path, c: dict, sdir: Path, memo: dict, n: int, op, arg, now: date
     """요청 하나. 돌려주는 문장이 화면·텔레그램에 나간다("" = 조용히 넘김)."""
     if op in ("on", "off") and n <= memo["toggle"]:
         return ""                                           # 더 나중에 누른 켜기·끄기를 이미 처리했다
-    late = MAX_MS.get(op)
+    late = None if op == "rule" and not str(arg).endswith(":execute") else MAX_MS.get(op)      # 끄기·계획만은 늦어도 한다
     if late and int(now.timestamp() * 1000) - n > late:
         return f"{LATE[op]} 요청이 너무 늦게 와서 하지 않았습니다. 다시 눌러 주세요"
     if op == "on" and kill_file(c).exists():
@@ -154,7 +184,9 @@ def _do(config_path, c: dict, sdir: Path, memo: dict, n: int, op, arg, now: date
         runs = load_profile(config_path, NAME)["auto"] == "execute" and not kill_file(c).exists()
         return f"청산을 요청했습니다: {_name(hit['symbol'])} — " + ("다음 점검(장중 5분마다)에 시장가로 팝니다" if runs else "자동매매가 멈춰 있어 켜야 팔립니다")
     if op == "resume":
-        return _resume(config_path, c, n, now)
+        return _resume(config_path, c, memo, n, now)
+    if op == "rule":
+        return _rule(config_path, memo, n, arg, now)
     if op in ("new", "watch", "unwatch", "reject"):
         d = json.loads(arg)
         return _new(load_profile(config_path, NAME), sdir, d, now) if op == "new" else _judge(sdir, op, d, now)
@@ -186,6 +218,11 @@ def apply(config_path, cmds: List[dict], now: datetime) -> List[str]:
         tmp.write_bytes(json.dumps(memo, ensure_ascii=False).encode("utf-8"))
         os.replace(tmp, sdir / "phone.json")
     return out
+
+
+def _rule_view(c: dict, now: datetime) -> dict:
+    from .strategies.rule_basket import view
+    return view(c, names_for([_load_json(state_dir(c) / "snapshot.json") or {}]), now)
 
 
 def status(config_path, now: datetime) -> dict:
@@ -226,7 +263,7 @@ def status(config_path, now: datetime) -> dict:
                     for x in kr.get("positions") or []] if kr and not kr.get("error") else None,
             "posAt": str(snap.get("at") or "")[5:16].replace("T", " "), "orders": orders,
             "auto": c["auto"], "killed": kill_file(c).exists(), "server": server_state(state_dir(load_config(config_path)), now)[0],
-            "plans": act, "done": done[:10], "acked": memo["acked"], "last": memo["last"]}
+            "rules": [_rule_view(x, now) for x in _rules(config_path)], "plans": act, "done": done[:10], "acked": memo["acked"], "last": memo["last"]}
 
 
 def main(argv: List[str]) -> int:

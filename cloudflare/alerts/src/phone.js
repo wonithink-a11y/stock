@@ -17,6 +17,7 @@ const SIG = /^cand:\d{8}:[\w.-]{1,20}:[0-9A-Z]{6}$/, NUM = /^\d{1,9}(\.\d{1,4})?
 export function argOk(op, arg) {
   if (['login', 'on', 'off', 'kill', 'resume'].includes(op)) return arg === '';
   if (op === 'cancel' || op === 'close') return ID.test(arg);
+  if (op === 'rule') return /^rule-[a-z0-9-]{1,27}:(off|dry|execute)$/.test(arg);                // 실계좌 값은 없다 — 모의까지만
   if (op === 'unfav') return CODE.test(arg);
   if (op === 'fav') return arg.length < 150 && arg.split(',').every((c) => CODE.test(c)) && arg.split(',').length <= 20;
   if (!['new', 'watch', 'unwatch', 'reject'].includes(op) || arg.length > 1500) return false;
@@ -51,10 +52,11 @@ async function verify(key, cred, challenge, url) {
 }
 
 /** 목록에 요청을 더한다. 켜기·끄기는 마지막 것 하나만, 같은 요청은 한 번만 남긴다. */
-const TOGGLE = ['on', 'off'];
+const TOGGLE = ['on', 'off'], same = (c, op, id) => c.op === op && (c.id === id || (op === 'rule' && c.id.split(':')[0] === id.split(':')[0]));
+const starts = (c) => ['on', 'resume'].includes(c.op) || (c.op === 'rule' && c.id.endsWith(':execute'));
 export function addCmd(list, op, id, now) {
   const n = Math.max(now, ...list.map((c) => c.n + 1));
-  return [...list.filter((c) => !(c.op === op && c.id === id) && !(TOGGLE.includes(op) && TOGGLE.includes(c.op))), { n, op, id }].slice(-30);
+  return [...list.filter((c) => !same(c, op, id) && !(TOGGLE.includes(op) && TOGGLE.includes(c.op))), { n, op, id }].slice(-30);
 }
 
 /** 관심종목 넣기·빼기. 돌려주는 글자가 있으면 거부 사유 */
@@ -128,7 +130,7 @@ export async function phone(request, env, url, d) {
     const list = ['login', 'fav', 'unfav'].includes(op) ? [] : pending(await d.kvJson(env, 'app_cmd', []), await d.kvJson(env, 'hb', null));
     if (op === 'kill') {                                                          // 정지는 원래 있던 원격 킬 길로(기본+모든 프로필). 아직 안 간 '켜기·해제'는 지운다
       await d.killRequest(env, '폰 페이지');
-      if (list.some((c) => ['on', 'resume'].includes(c.op))) await env.ALERTS.put('app_cmd', JSON.stringify(list.filter((c) => !['on', 'resume'].includes(c.op))));
+      if (list.some(starts)) await env.ALERTS.put('app_cmd', JSON.stringify(list.filter((c) => !starts(c))));
     } else if (!['login', 'fav', 'unfav'].includes(op)) await env.ALERTS.put('app_cmd', JSON.stringify(addCmd(list, op, id, now)));   // ponytail: 읽고-고쳐-쓰기(잠금 없음) — 쓰는 사람이 한 명이라 충분
     const exp = now + SESS_S * 1000;
     return Response.json({ ok: true }, { headers: { 'Set-Cookie': `__Host-app=${exp}.${key.id}.${await sig(`app-sess|${exp}|${key.id}`)}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${SESS_S}` } });

@@ -1,0 +1,27 @@
+{
+ "_설명": "실험실 PBR 결합 규칙(모의 전용). 종목은 매달 연구 쪽 종목표에서 읽는다 — 허용 종목도 거기서 온다. 켜고 끄기는 폰 '규칙' 탭. 투자금·한도는 이 파일에서만 바꾼다.",
+ "strategy": "rule_basket",
+ "mode": "paper",
+ "markets": [
+  "KR"
+ ],
+ "params": {
+  "rule": "pbr",
+  "capital": 10000000
+ },
+ "auto": "off",
+ "run_at": [
+  "09:10-15:10/5"
+ ],
+ "days": "weekdays",
+ "risk": {
+  "KR": {
+   "max_order_value": 1000000,
+   "max_daily_value": 20000000,
+   "max_orders_per_run": 5,
+   "price_band_pct": 5,
+   "max_position_value": 1000000,
+   "allow_sell": true
+  }
+ }
+}

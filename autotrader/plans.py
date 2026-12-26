@@ -139,6 +139,11 @@ def build_plan(form: Dict[str, str], cfg: dict, now: datetime, active: int) -> T
         return None, "종목코드는 6자리(숫자·대문자)"
     if sym not in (cfg.get("symbol_allowlist") or []):
         return None, f"{sym} 은 이 프로필의 허용 종목이 아니다(프로필 파일 symbol_allowlist — 서버에서만 바꾼다)"
+    if cfg.get("state_dir"):                            # 체결을 계좌 수량 차이로 세므로 규칙 자동매매와 같은 종목을 같이 다루지 않는다
+        from .config import state_dir
+        from .strategies.rule_basket import rule_symbols
+        if sym in rule_symbols(state_dir(cfg).parent):
+            return None, f"{sym} 은 규칙 자동매매가 가지고 있는 종목이라 계획을 받지 않는다"
     lo, hi = _num(form.get("entryLow")), _num(form.get("entryHigh"))
     hi = lo if hi is None else hi
     stop, target, risk = _num(form.get("stop")), _num(form.get("target")), _num(form.get("riskPct"))
