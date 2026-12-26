@@ -98,6 +98,7 @@ export async function phone(request, env, url, d) {
     const hb = await d.kvJson(env, 'hb', null);
     return html(view(hb, pending(await d.kvJson(env, 'app_cmd', []), hb), Date.now(), d.esc, await d.kvJson(env, 'kill_req', null)), clientData((hb && hb.app) || {}));
   }
+  if (p === '/app/enroll' && env.ENROLL !== 'on') return bad('새 기기 등록이 잠겨 있습니다');       // 관리 키로 만든 링크도 안 통한다
   if (p === '/app/enroll' && get) return html(ENROLL);
 
   if (!post) return new Response('Not Found', { status: 404 });
@@ -140,6 +141,7 @@ export async function phone(request, env, url, d) {
 
 /** Bearer 뒤의 관리 경로. 해당 없으면 null. */
 export async function phoneAdmin(request, env, pathname, base, d) {
+  if (pathname === '/app/invite' && env.ENROLL !== 'on') return bad('새 기기 등록이 잠겨 있습니다(wrangler.toml ENROLL)');
   if (pathname === '/app/invite' && request.method === 'POST') {                 // 등록 링크를 내 텔레그램으로(24시간·한 번). 응답에는 링크를 넣지 않는다
     const x = Date.now() + INVITE_MS, n = crypto.randomUUID();
     return Response.json(await d.send(env, `[폰 페이지] 등록 링크(24시간·한 번만). 폰 크롬에서 열어 지문으로 등록하세요.\n${base}/app/enroll#x=${x}&n=${n}&s=${await d.hmacHex(env, `app-enroll|${x}|${n}`)}`, { kakao: false }));

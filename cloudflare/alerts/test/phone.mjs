@@ -7,7 +7,7 @@ import { clientData, view } from '../src/phone-ui.js';
 
 let n = 0; const t = async (name, f) => { await f(); n++; };
 const kv = new Map(), O = 'https://stock-alerts.wonithink.workers.dev'; let puts = 0, sent = [];
-const env = { ALERTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { puts++; kv.set(k, v); }, delete: async (k) => { kv.delete(k); } }, TELEGRAM_BOT_TOKEN: 'tok', TELEGRAM_CHAT_ID: '111', TELEGRAM_TRADE_CHAT_ID: '222', ADMIN_KEY: 'adminkey' };
+const env = { ALERTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { puts++; kv.set(k, v); }, delete: async (k) => { kv.delete(k); } }, TELEGRAM_BOT_TOKEN: 'tok', TELEGRAM_CHAT_ID: '111', TELEGRAM_TRADE_CHAT_ID: '222', ADMIN_KEY: 'adminkey', ENROLL: 'on' };
 globalThis.fetch = async (url, init) => { if (String(url).includes('telegram')) { sent.push(JSON.parse(init.body)); return Response.json({ ok: true }); } return new Response('', { status: 500 }); };
 const b64u = (b) => Buffer.from(b).toString('base64url'), sha = (b) => createHash('sha256').update(b).digest();
 const req = (p, method = 'GET', body, headers = {}) => worker.fetch(new Request(O + p, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), env);
@@ -38,6 +38,17 @@ await t('등록: 텔레그램 링크로만, 한 번만, 만료·위조 거부', 
   assert.equal((await req('/app/enroll', 'POST', { ...body, id: newKey().id })).status, 403);  // 같은 링크 재사용
   const real = Date.now; const q2 = await invite(); Date.now = () => real() + 25 * 3600e3;
   assert.equal((await req('/app/enroll', 'POST', { ...q2, id: newKey().id, spki: phone.spki })).status, 403); Date.now = real;
+});
+
+await t('등록 잠금: 관리 키로 만든 올바른 링크도 거부, 설정이 없으면 잠김, 배포 설정은 off', async () => {
+  const q = await invite(), k = newKey(), before = kv.get('app_keys');
+  for (const v of ['off', undefined, '']) {
+    env.ENROLL = v; sent = [];
+    assert.equal((await req('/app/enroll', 'POST', { ...q, id: k.id, spki: k.spki })).status, 403);
+    assert.equal((await req('/app/enroll')).status, 403); assert.equal((await adm('/app/invite', 'POST')).status, 403); assert.equal(sent.length, 0);
+  }
+  env.ENROLL = 'on'; assert.equal(kv.get('app_keys'), before);
+  assert.match((await import('node:fs')).readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8'), /^ENROLL = "off"$/m);
 });
 
 let cookie = '';

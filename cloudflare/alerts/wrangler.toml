@@ -2,6 +2,10 @@ name = "stock-alerts"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# 폰 페이지 새 기기 등록. "on" 일 때만 열린다(없으면 잠김). 관리 키가 새도 남의 폰을 등록하지 못하게 — 폰을 바꿀 때만 "on" 으로 배포하고 등록 뒤 되돌린다
+[vars]
+ENROLL = "off"
+
 # ★ Cloudflare 요일 숫자는 1 = 일요일이다. 1-5 는 일~목이라 금요일이 빠진다(2026-12-26 발견) — 반드시 MON-FRI 로 쓴다
 [triggers]
 crons = ["* * * * *", "10 22 * * MON-FRI", "40 6 * * MON-FRI", "10 21 * * MON-FRI"]
