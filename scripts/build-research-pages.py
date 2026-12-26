@@ -740,7 +740,7 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:8px;align-items:center;min-height:44px;padding:6px 14px;border-bottom:1px solid var(--line);color:var(--text-1);text-decoration:none}
 .pr:last-child{border-bottom:0}.pr:hover{background:var(--surface-2)}.pr b{font-weight:600;overflow-wrap:anywhere}.pr .pill{margin:0 0 0 6px;padding:1px 8px;font-size:11px}.pr .w{font-size:12px;color:var(--text-2);white-space:nowrap}.pr .v{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sumline{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:0 0 10px}.sumline a{margin-left:auto;font-weight:600}.sumline a,.hero .meta a{display:inline-block;padding:10px 0}
-.rk td{vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}.rk .pill{margin:0}.card{scroll-margin-top:80px}
+.lvl th,.lvl td{padding-left:6px;padding-right:6px}.lvl td:first-child{white-space:normal;word-break:break-all}.rk td{vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}.rk .pill{margin:0}.card{scroll-margin-top:80px}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mon{margin:8px 0}.mon summary{cursor:pointer;padding:12px 14px;border:1px solid var(--line);background:var(--surface-1);border-radius:8px;font-weight:600;display:flex;gap:10px;align-items:center}.mon[open] summary{margin-bottom:6px}.dh{padding:8px 14px 2px;font-size:12px;color:var(--text-2)}
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
@@ -799,7 +799,7 @@ document.querySelectorAll('.lc').forEach(function(el){
 """
 
 
-NAV = (("index.html", "후보"), ("industry-map.html", "산업지도"), ("reports.html", "리포트"))
+NAV = (("index.html", "후보"), ("paper.html", "장부"), ("industry-map.html", "산업지도"), ("reports.html", "리포트"))
 
 
 def rnav(cur, up=""):
@@ -944,6 +944,60 @@ def build_reports(items):
     return page("리서치 — 리포트", body, 0, "reports.html")
 
 
+def won(v):
+    return "-" if v is None else f"{v:,.0f}"
+
+
+def build_paper():
+    """가상 장부 9개(scripts/picks_paper.py) — 성적 → 지금 보유 → 최근 선택의 손절·목표."""
+    f = SRC / "picks" / "paper.json"
+    st = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"months": [], "next": {}}
+    names = {"claude": "Claude 5종목", "gemini": "Gemini 5종목", "rule": "규칙 후보 25종목"}
+    ms, core = st["months"], [k for k in CATS if k != "young"]
+    body = hero("가상 장부", "갈래마다 1,000만 원씩, 매월 첫 거래일 시가에 바꿔 한 달 보유합니다. 주문은 하지 않습니다.")
+    pct = lambda a, b=1.0: (a / b - 1) * 100
+    td = lambda v: f'<td class="n {dcls(v)}">{signed(v, 1)}</td>'
+    if not ms:
+        body += '<p>2027년 1월 첫 거래일 시가에 시작합니다. 아래는 가장 최근 선택과 규칙으로 계산한 손절·목표입니다.</p>'
+    else:
+        m = ms[-1]
+        rows = ""
+        for k in core:
+            rows += f'<tr><th colspan="4">{E(CATS[k])}</th></tr>'
+            for w, n in names.items():
+                b = m["books"][f"{k}-{w}"]
+                rows += f'<tr><td>{n}</td>{td(pct(b["nav"][-1]))}{td(pct(b["nav"][-1], b["start"]))}{td(pct(b["navX"][-1]))}</tr>'
+        rows += '<tr><th colspan="4">지수</th></tr>' + "".join(
+            f'<tr><td>{n}</td>{td(pct(m["bench"][k]["nav"][-1]))}{td(pct(m["bench"][k]["nav"][-1], m["bench"][k]["start"]))}<td class="n">-</td></tr>'
+            for k, n in (("KOSPI", "코스피"), ("KOSDAQ", "코스닥")))
+        body += (f'<h2>성적</h2><p class="meta">{ms[0]["entry"]} 시작 · {dlab(m["days"][-1])} 종가 · 비용 뺀 값</p>'
+                 '<div class="tw rk"><table><thead><tr><th>장부</th><th class="n">누적</th><th class="n">이번 달</th><th class="n">손절·목표 적용</th></tr></thead><tbody>'
+                 + rows + '</tbody></table></div><p class="meta">12개월이 모이면 AI 가 고른 5종목이 규칙 후보 25종목보다 나은지 한 번 판정합니다.</p><h2>지금 보유</h2>')
+        for k in core:
+            for w in ("claude", "gemini"):
+                b = m["books"][f"{k}-{w}"]
+                rows = "".join(
+                    f'<tr><td>{E(l["name"])}' + (f'<br><span class="w">{dlab(l["hit"][0])[:5]} {l["hit"][1]} 닿음</span>' if l["hit"] else "" if l["filled"] else '<br><span class="w">거래 없음, 현금</span>')
+                    + f'</td><td class="n">{won(l["px"])}</td>{td(pct(l["r"]))}<td class="n">{won(l["stopR"] and l["px"] * l["stopR"])}</td><td class="n">{won(l["targetR"] and l["px"] * l["targetR"])}</td></tr>' for l in b["legs"])
+                body += f'<details><summary>{E(CATS[k].split("(")[0])} · {names[w]}</summary>{LEVEL_HEAD.format("산 값", "수익")}{rows}</tbody></table></div></details>'
+        body += "<h2>최근 선택의 손절·목표</h2>"
+    for k in core:
+        legs = {}
+        for w in ("claude", "gemini"):
+            for l in st["next"].get(f"{k}-{w}", {}).get("legs", []):
+                legs.setdefault(l["code"], (l, []))[1].append(w.capitalize())
+        rows = "".join(f'<tr><td>{E(l["name"])}</td><td class="n">{won(l["px"])}</td><td class="n">{"둘 다" if len(w) == 2 else w[0]}</td><td class="n">{won(l["stop"])}</td><td class="n">{won(l["target"])}</td></tr>'
+                       for l, w in sorted(legs.values(), key=lambda x: -len(x[1])))
+        if rows:
+            body += f'<h3>{E(CATS[k])}</h3>{LEVEL_HEAD.format("종가", "고른 쪽")}{rows}</tbody></table></div>'
+    body += ('<p class="meta">손절 = 가격 − 하루 평균 변동폭(ATR 14일)의 3배, 목표 = 가격 + 손절폭의 1.5배. 회사 가치로 구한 목표가가 아니라 가격 흔들림으로 계산한 값입니다.'
+             + (f' {dlab(st["asOf"])} 종가 기준.' if st.get("asOf") else "") + '</p>')
+    return page("리서치 — 가상 장부", body, 0, "paper.html")
+
+
+LEVEL_HEAD = '<div class="tw rk lvl"><table><thead><tr><th>종목</th><th class="n">{}</th><th class="n">{}</th><th class="n">손절</th><th class="n">목표</th></tr></thead><tbody>'
+
+
 def build():
     (OUT / "r").mkdir(parents=True, exist_ok=True)
     items = []
@@ -963,6 +1017,7 @@ def build():
     (OUT / "days.json").write_text(json.dumps({"cats": {k: v.split("(")[0] for k, v in CATS.items()}, "days": {d: day_new(led, d) for d in days}},
                                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (OUT / "reports.html").write_text(build_reports(items), encoding="utf-8")
+    (OUT / "paper.html").write_text(build_paper(), encoding="utf-8")
     print(OUT, "후보", len(days), "일 · 리포트", len(items), "개")
 
 

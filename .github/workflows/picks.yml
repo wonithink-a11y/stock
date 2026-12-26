@@ -44,7 +44,7 @@ jobs:
           python-version: '3.12'
 
       - name: Selftest
-        run: python scripts/picks.py --selftest
+        run: python scripts/picks.py --selftest && python scripts/picks_paper.py --selftest
 
       - name: Fill missing steps
         run: |
@@ -71,8 +71,13 @@ jobs:
           [ -n "$DRY" ] && cp "$D/gemini.json" "$D/claude.json"
           [ -n "$DRY" ] || git pull --rebase --autostash     # Gemini 가 도는 사이 Claude 선택이 올라왔을 수 있다
           [ -f "$D/claude.json" ] || { echo "Claude 선택 대기 — 그 push 가 다시 부른다"; exit 0; }
-          [ -f "$D/report.md" ] && { echo "이미 비교 끝"; exit 0; }
-          python scripts/picks.py compare
+          if [ ! -f "$D/report.md" ]; then
+            python scripts/picks.py compare
+            python scripts/build-research-pages.py
+            save "picks: $(basename "$D") Claude vs Gemini 후보 비교"
+          fi
+          # 가상 장부(PB-1.0) — 비교를 먼저 올려, 장부가 실패해도 비교는 남는다. 하루 빠지면 다음 실행이 메운다
+          python scripts/picks_paper.py
           python scripts/build-research-pages.py
-          save "picks: $(basename "$D") Claude vs Gemini 후보 비교"
+          save "picks: $(basename "$D") 가상 장부"
           [ -n "$DRY" ] && head -c 3000 "$D/report.md" || true
