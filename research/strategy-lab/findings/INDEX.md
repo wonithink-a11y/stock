@@ -8,8 +8,8 @@
 |---|---:|
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
-| 기각 | 188 |
-| 사전등록 문서(결과는 별도 파일) | 281 |
+| 기각 | 189 |
+| 사전등록 문서(결과는 별도 파일) | 282 |
 | 정보·탐색 | 60 |
 | 미분류 | 253 |
 
@@ -117,10 +117,11 @@
 | 2026-08-26 | HOLD | kr | [pbr-combined-invvol-weighting-2026-08.md](pbr-combined-invvol-weighting-2026-08.md) | 역변동성 가중이 동일비중 대비 CAGR -0.19%p·MDD 소폭 개선·Sharpe +0.0002로 사실상 무승부 - 단일 실행·단일 창 결과라 유효/무효 어느 쪽도 결론 보류 |
 | 2026-08-23 | HOLD | kr | [pbr-sizing-macro-continuous-2026-08.md](pbr-sizing-macro-continuous-2026-08.md) | 미국10Y 연속 비중축소가 이진 필터 대비 MDD·Calmar 개선이나 Sharpe 개선이 오차범위(+0.0047) - 채택할 만큼 명확한 개선은 아니어서 연구 후보로 남기고 production 결… |
 
-## 기각 (188)
+## 기각 (189)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-27 | REJECT | kr | [growth-exit-explore-results-2026-12.md](growth-exit-explore-results-2026-12.md) | 신호: 없음 · 경제성: 미달. 성장주에 손절·목표·추세 매도를 붙이면 손절 없이 3개월 보유보다 월 31~54bp 낮았다(6칸 모두 음). 목표에서 전부 파는 방법은 최대 하락을 −40.3% → … |
 | 2026-12-21 | REJECT | kr | [growth-candidates-explore-results-2026-12.md](growth-candidates-explore-results-2026-12.md) | 신호: 약함(BH 미달) · 경제성: 미달. G1 신생 안 40규칙 IC +.045(t 2.74, p .005)는 놀이터(.037)와 같은 방향·크기로 다시 나왔지만 가족 821 의 BH 문턱(p … |
 | 2026-12-19 | REJECT | kr | [gst-score-explore-results-2026-12.md](gst-score-explore-results-2026-12.md) | 신호: 없음 · 경제성: 미달. D1(품질 필터가 PBR 정렬에 더하는 것) gross +4.8bp/월(t 0.26), net −2.2bp(t −0.11, BH 조정 p 1.0). D2(규칙 전체 … |
 | 2026-12-12 | REJECT | multi | [option-expiry-week-explore-results-2026-12.md](option-expiry-week-explore-results-2026-12.md) | 신호: 없음(9칸 BH 통과 0) · 경제성: 미달. 국내 만기 약세 주장은 방향이 반대였다. |
@@ -310,10 +311,11 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (281)
+## 사전등록 문서(결과는 별도 파일) (282)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-27 | PREREGISTERED | kr | [growth-exit-explore-prereg-2026-12.md](growth-exit-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 매출이 30% 이상 늘어난 국내 종목을 샀을 때, 세 가지 매도 방법이 손절 없이 3개월 들고 가는 것보다 수익 또는 하락 폭에서 나은가. 현실적 기대: … |
 | 2026-12-26 | PREREGISTERED | kr | [picks-paper-forward-preregistration-2026-12.md](picks-paper-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — 같은 후보군에서 AI 가 고른 5개가 규칙 후보 25개 전체보다 나은가. 새 자료로만 잰다. 현실적 기대: 12개월로는 '구분 안 됨'이 가장 가… |
 | 2026-12-25 | PREREGISTERED | kr | [insider-solo60-forward-preregistration-2026-12.md](insider-solo60-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). E 탐색(insider-owner-explore-results-2026-12)에서 단독 매수 60일이 월평균 +293bp(비용 후 +259bp)였으나 사건… |
 | 2026-12-23 | PREREGISTERED | kr | [layer-money-flow-explore-prereg-2026-12.md](layer-money-flow-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 고객 쪽 층의 매출·주가·수급이 좋아지면 그 돈이 아래 공급 층으로 시차를 두고 내려가는가. 현실적 기대: 매출은 같은 분기(k=0)에 함께 움직이고 k=… |

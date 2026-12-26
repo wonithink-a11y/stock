@@ -31,6 +31,8 @@ Validated against
               findings/quarter-slot-wti-expiry-explore-results-2026-12.md.
             ★ 산업지도 층 사이 흐름(12-23, E): 매출은 같은 분기 동행만(+.187, INFORMATION), 1·2분기 뒤·고객 주가→공급사·수급 이동은 미통과.
               같은 표본 재절단 금지, findings/layer-money-flow-explore-results-2026-12.md.
+            ★ 성장주(매출 +30%) 매도 방법 3종(12-27, E): 손절·목표·추세 모두 3개월 보유보다 낮음, REJECT. 하락 방어는 절반만 사는 것과 같음(연 2.1% vs 1.3%).
+              화면 추천 표시 없음, 손절·목표 배수 재탐색 금지, findings/growth-exit-explore-results-2026-12.md.
             ★ 임원 장내매수(12-25, E): 단독 60일 비슷한 종목 대비 +2.9%p 탐색 통과, 그러나 중앙값 음·2025~ 코스피 대비 −7.9%p. 같은 표본 재절단 금지,
               forward 확인 진행 중(7c01d7a9 · 월간 점검 #50, 2028-07 무렵 1회 판정), findings/insider-owner-explore-results-2026-12.md.
             ★ 옵션 만기 주(12-12, E): 9칸 REJECT. 코스닥 둘째 목요일 강세는 사후 관찰 → forward 60개월(#45), findings/option-expiry-week-explore-results-2026-12.md.
