@@ -4,7 +4,7 @@
 button{font:inherit;color:inherit}main{max-width:760px;margin:0 auto;padding:20px 14px 64px}a{color:var(--accent)}
 h1{font-size:22px;font-weight:700;margin:4px 0}h2{font-size:16px;font-weight:700;margin:20px 0 6px}p{margin:4px 0}
 .rnav{display:flex;gap:4px;align-items:center;margin:0 0 14px;border-bottom:1px solid var(--line)}.rnav a{color:var(--text-2);text-decoration:none;padding:10px 12px;min-height:44px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
-.rnav a:hover{color:var(--text-1)}.rnav a[aria-current=page]{color:var(--text-1);border-bottom-color:var(--accent)}.rnav a:first-child{padding-left:0;font-weight:400}
+.rnav a:hover{color:var(--text-1)}.rnav a[aria-current=page]{color:var(--text-1);border-bottom-color:var(--accent)}.rnav a:first-child{padding-left:0;font-weight:400}@media(max-width:480px){.rnav{gap:0}.rnav a{padding:10px 7px}.rnav a:first-child{padding-left:0}}
 .meta{font-size:12px;color:var(--text-2)}.num{font-variant-numeric:tabular-nums}.up{color:var(--up)}.down{color:var(--down)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.seg button:disabled{opacity:.4;cursor:default}.seg button,.tabs button{border:1px solid var(--line);background:var(--surface-1);border-radius:8px;min-height:40px;padding:6px 14px;cursor:pointer;font-weight:600;color:var(--text-2)}
 [aria-pressed=true],[aria-selected=true]{background:var(--surface-3)!important;color:var(--text-1)!important;border-color:var(--accent)!important}
@@ -29,7 +29,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}th{font-weight:
 .warn{display:inline-block;font-size:11px;font-weight:600;color:var(--crit);background:var(--crit-wash);border-radius:4px;padding:1px 5px}
 .find{border-left:3px solid var(--line-strong);padding:2px 0 2px 10px;margin:12px 0}
 </style></head><body><main>
-<nav class="rnav" aria-label="리서치 메뉴"><a href="../">← 대시보드</a><a href="index.html">후보</a><a href="paper.html">장부</a><a href="industry-map.html" aria-current=page>산업지도</a><a href="reports.html">리포트</a></nav><h1>산업지도</h1>
+<nav class="rnav" aria-label="리서치 메뉴"><a href="../">← 대시보드</a><a href="index.html">후보</a><a href="paper.html">장부</a><a href="watch.html">관찰</a><a href="industry-map.html" aria-current=page>산업지도</a><a href="reports.html">리포트</a></nav><h1>산업지도</h1>
 <p class="meta">맨 위가 돈을 쓰는 고객이고, 돈은 아래층으로 내려갑니다.</p>
 <div class="seg" role="group" aria-label="보기"><button data-v="r">주가</button><button data-v="w">외국인·기관 매수</button></div>
 <div class="seg" role="group" aria-label="기간"><button data-p="1w">1주</button><button data-p="1m">1개월</button><button data-p="3m">3개월</button><button data-p="6m">6개월</button></div>

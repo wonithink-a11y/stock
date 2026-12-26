@@ -44,7 +44,7 @@ jobs:
           python-version: '3.12'
 
       - name: Selftest
-        run: python scripts/picks.py --selftest && python scripts/picks_paper.py --selftest
+        run: python scripts/picks.py --selftest && python scripts/picks_paper.py --selftest && python scripts/picks_watch.py --selftest
 
       - name: Fill missing steps
         run: |
@@ -53,7 +53,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           save() {
             [ -n "$DRY" ] && { git status --short; return 0; }
-            git add research/company-reports/picks docs/research
+            git add research/company-reports/picks docs/research docs/data/watch-list.json
             git diff --staged --quiet && return 0
             git commit -m "$1"
             for i in 1 2 3 4 5; do
@@ -80,4 +80,7 @@ jobs:
           python scripts/picks_paper.py
           python scripts/build-research-pages.py
           save "picks: $(basename "$D") 가상 장부"
+          python scripts/picks_watch.py                      # 관찰 목록(WL-1.0) — 1분 감시가 읽는다
+          python scripts/build-research-pages.py
+          save "picks: $(basename "$D") 관찰 목록"
           [ -n "$DRY" ] && head -c 3000 "$D/report.md" || true

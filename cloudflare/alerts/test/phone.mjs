@@ -134,6 +134,25 @@ await t('앱 안 브라우저(텔레그램 등)에서는 크롬으로 열라고 
   }
 });
 
+await t('관심종목: 지문으로 넣고 빼기, 없는 코드는 거부, 로그인 없이는 안 보인다. 태블릿 요청에는 안 섞인다', async () => {
+  const old = globalThis.fetch, day = (i) => ({ localDate: `202611${String(i).padStart(2, '0')}`, openPrice: 100, highPrice: 101, lowPrice: 99, closePrice: 100 });
+  globalThis.fetch = async (u, i) => (String(u).includes('polling.finance') ? Response.json({ datas: String(u).split('/').pop().split(',').filter((c) => c !== '999999').map((c) => ({ itemCode: c, stockName: '<b>' + c, closePriceRaw: '100', fluctuationsRatioRaw: '1.5', localTradedAt: '2026-12-24T15:30:00+09:00' })) })
+    : String(u).includes('/chart/') ? Response.json(Array.from({ length: 20 }, (_, k) => day(k + 1))) : old(u, i));
+  env.ALERTS.list = async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: {} })) });
+  const cmds = kv.get('app_cmd'), get = (p, c = cookie) => req(p, 'GET', undefined, { Cookie: c });
+  assert.equal((await act(phone, 'fav', '005930,0156T0')).status, 200);
+  let f = JSON.parse(kv.get('favs')); assert.deepEqual(f.map((x) => [x.c, x.px, x.s, x.t]), [['005930', 100, 94, 109], ['0156T0', 100, 94, 109]]);
+  assert.equal((await act(phone, 'fav', '005930')).status, 200); assert.equal(JSON.parse(kv.get('favs')).length, 2);                          // 같은 종목을 또 넣어도 기준값은 그대로
+  const r = await act(phone, 'fav', '000660,999999'); assert.equal(r.status, 400); assert.match((await r.json()).error, /999999/); assert.equal(JSON.parse(kv.get('favs')).length, 2);
+  for (const x of ['', '12345', '005930,', '../../etc', '005930;1']) assert.equal(argOk('fav', x), false); assert.equal(argOk('fav', Array(21).fill('005930').join(',')), false);
+  assert.equal((await get('/app/fav', '')).status, 401); assert.equal((await get('/app/stock?c=005930', '')).status, 401); assert.equal((await get('/app/stock?c=../x')).status, 400);
+  const j = await (await get('/app/fav')).json(); assert.deepEqual([j.favs[0].px, j.favs[0].pct, j.favs[0].base, j.day], [100, 1.5, 100, null]);
+  assert.equal((await act(phone, 'unfav', '005930')).status, 200); assert.deepEqual(JSON.parse(kv.get('favs')).map((x) => x.c), ['0156T0']);
+  assert.equal(kv.get('app_cmd'), cmds); assert.equal((await req('/watch')).status, 404);
+  assert.match(view(null, [], Date.now(), String), /data-go="fav"/);                                                                            // 태블릿이 없어도 관심 탭은 있다
+  globalThis.fetch = old;
+});
+
 await t('폰 분실: 등록을 지우면 로그인돼 있던 화면도 닫힌다', async () => {
   assert.equal((await req('/app/keys', 'DELETE')).status, 404);
   await adm('/app/keys', 'DELETE');

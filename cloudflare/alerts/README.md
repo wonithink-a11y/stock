@@ -76,3 +76,12 @@ Invoke-RestMethod -Method Post $u/rearm -Headers $h                   # 울린 �
 5. 처음엔 감시 목록을 비워 두고 하트비트만 확인(`GET /stops` 의 `hb`). 그 다음 모의 손절선을 `PUT /stops?src=manual` 로 넣어 알림·확인 링크를 시험.
 
 시험: `node test/unit.mjs` · `node test/stops.mjs`(8) · `node test/worker.mjs`(7, 가짜 fetch·KV) · `node test/parity.mjs`.
+
+## 관심종목 · 1분 감시 기록 (2026-12-26, 사용자 GO)
+
+- **관심종목**: 폰 페이지 `/app` 의 '관심' 탭에서 지문으로 넣고 뺀다(국내만, 100개까지). KV `favs` 에만 있다 — 저장소는 공개라 넣지 않는다. 기준값 = 넣은 순간 가격, 잠정 손절 = −3×ATR14, 목표 = 손절폭×1.5.
+- **관찰 목록**(장부·AI 반복): `scripts/picks_watch.py` → `docs/data/watch-list.json`(평일 `picks` 워크플로). 점수 유니버스(`config/watchlist.json`)와 섞지 않는다 — 후보 20 사전등록의 모집단이 바뀐다.
+- **감시**: 별도 Worker `cloudflare/watch`(`stock-watch`). 평일 09:00~15:30 매분 KV `w:YYYYMMDD:HHMM` 한 건(60일 뒤 자동 삭제). **텔레그램·주문 없음.** 한도 200종목(`MAX`).
+- 배포: `cd cloudflare/watch` 에서 `wrangler deploy`. 크론은 이제 계정 한도 5개를 다 쓴다(4 + 1).
+- 보기: `GET /watch?d=YYYYMMDD`(관리 키, `&rows=1` 이면 분별) — 빠진 분·덜 받은 분·지연·종목별 처음 닿은 시각. `probe` 는 지금 Cloudflare 에서 네이버 시세가 오는지.
+- 한도: KV 쓰기 하루 약 391(감시) + 290(태블릿 신호) / 1,000. CPU 는 10ms/회 — 넘은 분은 기록이 없다(= 빠진 분). 시험 `node scripts/test-stock-watch.js`.

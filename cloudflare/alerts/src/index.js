@@ -6,6 +6,7 @@
 // 상태: KV ALERTS — targets · fired · vix_last · move_state · kakao_token. 시크릿: TELEGRAM_BOT_TOKEN · TELEGRAM_CHAT_ID · KAKAO_REST_API_KEY · (KAKAO_CLIENT_SECRET) · ADMIN_KEY
 import { vixAlert, checkTargets, parseNaverQuote, checkMoves, checkVixLevel, digestMessage, marketOpen, etDate, tid, evalStops, stopLine, stopId, deadmanDue, reportDue, MAX_STOPS } from './core.js';
 import { phone, phoneAdmin, pending } from './phone.js';
+import { quotes, readDay, summary } from './naver.js';
 
 const DASH = 'https://wonithink-a11y.github.io/stock/';
 const UA = { 'User-Agent': 'Mozilla/5.0' };
@@ -246,7 +247,7 @@ async function admin(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/ack' && ['GET', 'POST'].includes(request.method)) return ackHandler(request, env, url);   // 서명 링크로 인증(Bearer 아님)
   if (url.pathname === '/k' && ['GET', 'POST'].includes(request.method)) return killHandler(request, env, url);      // 서명 링크(켜기 전용)
-  if (/^\/app(\/(enroll|ch|do))?$/.test(url.pathname)) return phone(request, env, url, PHONE);                         // 폰 페이지 — 패스키로 인증
+  if (/^\/app(\/(enroll|ch|do|fav|stock))?$/.test(url.pathname)) return phone(request, env, url, PHONE);                         // 폰 페이지 — 패스키로 인증
   const auth = request.headers.get('Authorization') || '';
   if (!S(env, 'ADMIN_KEY') || auth !== `Bearer ${S(env, 'ADMIN_KEY')}`) return new Response('Not Found', { status: 404 });   // 존재를 숨긴다
   const { pathname } = url, json = (o) => Response.json(o);
@@ -283,6 +284,11 @@ async function admin(request, env) {
     for (const t of list) if (!['KR', 'US'].includes(t.market) || !['above', 'below'].includes(t.dir) || !(t.price > 0) || !t.symbol) return new Response('형식 오류', { status: 400 });
     await env.ALERTS.put('targets', JSON.stringify(list));
     return json({ ok: true, count: list.length });
+  }
+  if (pathname === '/watch' && request.method === 'GET') {          // 1분 감시(stock-watch) 하루 기록. ?d=YYYYMMDD(없으면 오늘) · &rows=1 이면 분별로. probe = 지금 시세가 오는지
+    const day = url.searchParams.get('d') || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replaceAll('-', ''), rows = await readDay(env.ALERTS, day), t0 = Date.now();
+    const probe = await quotes(['005930']).then((q) => ({ got: q.length, tradedAt: q[0] && new Date(q[0].at).toISOString(), ms: Date.now() - t0 }), (e) => ({ error: String(e) }));
+    return json({ day, summary: summary(rows), favs: (await kvJson(env, 'favs', [])).length, probe, ...(url.searchParams.get('rows') ? { rows } : {}) });
   }
   if (pathname === '/rearm' && request.method === 'POST') { await env.ALERTS.put('fired', '[]'); return json({ ok: true }); }
   if (pathname === '/test' && request.method === 'POST') return json(await send(env, '[테스트] Cloudflare Workers 알림 연결 확인', url.searchParams.get('chat') === 'trade' ? { chat: 'trade', kakao: false } : {}));   // ?chat=trade 면 매매·보안방
