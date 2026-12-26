@@ -14,6 +14,7 @@ params(프로필 파일):
 """
 from __future__ import annotations
 
+import copy
 import os
 from datetime import time as dtime
 from pathlib import Path
@@ -82,11 +83,15 @@ class PlanTrader(Strategy):
                 continue
             px[p["symbol"]] = last
             held = pos[p["symbol"]].qty if p["symbol"] in pos else 0
+            old = copy.deepcopy(s)
             act = step(p, s, held, last, today, gate, lambda q, since: trend_broken(q["symbol"], since, ctx.now.date()) is True)
             if act:
                 side, qty, why = act
-                out.append(Intent(p["symbol"], side, qty, market="KR", order_type="market",
-                                  reason=reason_tag(p["id"], why)))
+                it = Intent(p["symbol"], side, qty, market="KR", order_type="market", reason=reason_tag(p["id"], why))
+                if ctx.held_back(it):                   # 못 낼 주문이면 냈다고 적지 않는다 — 하루 청산 횟수를 다 써서 풀린 뒤 손절이 막힌다
+                    st[p["id"]] = old
+                    continue
+                out.append(it)
         if g and not seen:
             self._measure(ctx, g, plans, st, px, capital)      # 살 것이 없어도 최고점과 화면 값은 갱신한다
         return out

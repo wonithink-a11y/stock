@@ -245,13 +245,14 @@ def status(config_path, now: datetime) -> dict:
     snap = _load_json(sdir / "snapshot.json") or {}
     kr = (snap.get("markets") or {}).get("KR") or {}
     fills, g, last = (load_book(c) or {}).get("fills") or {}, (c["params"].get("gates") or {}), (_load_json(sdir / "strategy_plan_trader.json") or {}).get("gate") or {}
-    orders = []
-    for r in [r for r in Ledger(sdir).rows() if r.get("kind") in ("order", "error")][:-21:-1]:
+    orders, rows = [], Ledger(sdir).rows()
+    found = {r["intent"] for r in rows if r.get("kind") == "order" and r.get("intent")}      # 응답은 못 받았지만 나중에 찾은 주문 — 실패로 한 번 더 보이지 않게
+    for r in [r for r in rows if r.get("kind") == "order" or (r.get("kind") == "error" and r.get("intent") not in found)][:-21:-1]:
         f = fills.get(r.get("orderNo") or "") or {}
         got, q = float(f.get("qty") or 0), float(r.get("qty") or 0)
         orders.append({"at": str(r.get("ts") or "")[5:16].replace("T", " "), "side": r.get("side"), "sym": r.get("symbol"), "name": names.get(r.get("symbol"), ""),
                        "qty": r.get("qty"), "px": f.get("price") if got else None,
-                       "st": "실패" if r["kind"] == "error" else "체결" if got >= q > 0 else f"일부 체결 {got:g}주" if got else "접수",
+                       "st": ("응답 없음" if r.get("intent") and not r.get("rejected") else "실패") if r["kind"] == "error" else "체결" if got >= q > 0 else f"일부 체결 {got:g}주" if got else "접수",
                        "why": str(r.get("reason") or "").split(" ", 1)[-1][:80]})      # 앞의 'plan:번호 ' 는 화면에 필요 없다
     apr = load_approvals(sdir)
     return {"v": 2, "cap": c["params"].get("capital"), "limits": {k: (c["risk"].get("KR") or {}).get(k) for k in ("max_order_value", "max_position_value")},

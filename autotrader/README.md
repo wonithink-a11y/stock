@@ -58,7 +58,12 @@ STRATEGY = MyStrategy
 | 주문 무재시도 | 주문 실패는 재시도 없이 그 실행을 중단(중복 주문 방지) |
 | 시크릿 | 키는 환경변수/.env 에서만. 로그·리포트에 안 남고, 토큰·원장·상태는 `autotrader/state/`(gitignore) |
 
-모든 실행은 `autotrader/state/runs/<시각>.json` 리포트와 `ledger.jsonl`(실행된 주문) 을 남긴다. `python -m autotrader status`.
+모든 실행은 `autotrader/state/runs/<시각>.json` 리포트와 `ledger.jsonl`(주문 기록 — 보내기 전 `intent` 부터, 종류는 `engine.py` 머리말) 을 남긴다. `python -m autotrader status`.
+
+**주문 결과를 모를 때**(응답이 끊기거나 보내는 도중 꺼짐): 다시 보내지 않고 '불명'으로 둔다. 증권사 주문내역·체결·잔고로 확실해질 때만 저절로 풀리고, 시간이 지났다고 풀지 않는다.
+그동안 그 종목은 새 매수를 안 한다. 매수가 불명이면 손절은 나간다. 매도가 불명이면 계좌의 그 종목 전부를 파는 손절만 나가고, 다른 주식이 섞여 있으면 30분마다 긴급 알림이 온다.
+알림을 받으면 증권사 앱에서 확인하고 `python -m autotrader --profile <이름> resolve`(목록) → `resolve <번호> --none`(접수 안 됨) 또는 `--order-no <주문번호>`(접수됨).
+업비트·빗썸에는 아직 없다.
 
 ## 4. 실전 전환 (전부 사용자가 직접) — 체크리스트
 

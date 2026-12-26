@@ -36,6 +36,7 @@ class Context:
         self.params = params                # 설정의 params
         self.state = state                  # 실행 사이에 유지되는 dict — 전략이 자유롭게 쓴다
         self.notes: List[str] = []          # 사람이 알아야 할 일(청산 지연 등) — 엔진이 리포트에 싣고 run-due 가 텔레그램으로 보낸다
+        self.unknown: Dict[tuple, set] = {}  # (시장, 종목) → 결과를 모르는 주문의 방향들 — 엔진이 채운다
         self._pos: Dict[str, Dict[str, Position]] = {}
         self._quote: Dict[tuple, float] = {}
         self._cash: Dict[tuple, float] = {}
@@ -44,6 +45,14 @@ class Context:
         if market not in self._pos:
             self._pos[market] = {p.symbol: p for p in self._broker.positions(market)}
         return self._pos[market]
+
+    def held_back(self, it: Intent) -> bool:
+        """결과를 모르는 주문 때문에 지금 내면 안 되는 주문인가. 매도가 불명이면 그 종목 전부를 파는 주문만 낸다 — 두 번 나가도 가진 것보다 못 판다."""
+        sides = self.unknown.get((it.market, it.symbol))
+        if not sides or it.side == "BUY":
+            return bool(sides)
+        pos = self.positions(it.market).get(it.symbol)
+        return "SELL" in sides and it.qty != (pos.qty if pos else 0)
 
     def cash(self, market: str, ref_symbol: Optional[str] = None) -> float:
         key = (market, ref_symbol)

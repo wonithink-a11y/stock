@@ -197,7 +197,10 @@ class KisClient:
                           data=json.dumps(payload), timeout=20)
         body = r.json()
         if r.status_code != 200 or body.get("rt_cd") != "0":
-            raise KisError(f"{label}: {body.get('msg_cd')} {body.get('msg1')}")
+            e = KisError(f"{label}: {body.get('msg_cd')} {body.get('msg1')}")
+            # 확실한 거절만 거절이다. 서버 오류·알 수 없는 응답은 접수됐을 수도 있어 엔진이 주문내역으로 확인한다
+            e.rejected = (r.status_code == 200 and bool(body.get("rt_cd"))) or body.get("msg_cd") in _RETRYABLE
+            raise e
         return body
 
     def paginate(self, market: str, purpose: str, params: dict, label: str, list_key: str,
@@ -219,6 +222,7 @@ class KisClient:
 
 class KisBroker(Broker):
     name = "kis"
+    tracks_orders = True
 
     def __init__(self, client: KisClient, orders_enabled: bool = False):
         self.c = client
@@ -272,6 +276,10 @@ class KisBroker(Broker):
 
     def fills(self, market: str, start: str, end: str) -> List[dict]:
         """기간(YYYYMMDD) 체결내역 — 주문번호별 **누적** 체결수량·평균체결가. 계좌 단위라 호출부가 우리 주문번호로 거른다."""
+        return [{k: v for k, v in o.items() if k not in ("ordQty", "at")} for o in self.orders(market, start, end) if o["qty"] > 0]
+
+    def orders(self, market: str, start: str, end: str) -> List[dict]:
+        """기간의 모든 주문(미체결·거절 포함). 체결 조회와 같은 요청이다(체결구분 00 = 전체)."""
         if market == "KR":
             params = {"CANO": self.c.cano, "ACNT_PRDT_CD": self.c.prdt, "INQR_STRT_DT": start, "INQR_END_DT": end,
                       "SLL_BUY_DVSN_CD": "00", "PDNO": "", "CCLD_DVSN": "00", "INQR_DVSN": "00",
@@ -279,7 +287,7 @@ class KisBroker(Broker):
                       "CTX_AREA_FK100": "", "CTX_AREA_NK100": "", "EXCG_ID_DVSN_CD": "KRX"}
             rows = self.c.paginate("KR", "ccld", params, "국내 체결", "output1",
                                    ("ctx_area_fk100", "ctx_area_nk100"), ("CTX_AREA_FK100", "CTX_AREA_NK100"))
-            q, px = "tot_ccld_qty", "avg_prvs"
+            q, px, oq = "tot_ccld_qty", "avg_prvs", "ord_qty"
         else:
             params = {"CANO": self.c.cano, "ACNT_PRDT_CD": self.c.prdt, "PDNO": "%", "ORD_STRT_DT": start,
                       "ORD_END_DT": end, "SLL_BUY_DVSN": "00", "CCLD_NCCS_DVSN": "00", "OVRS_EXCG_CD": "%",
@@ -287,11 +295,12 @@ class KisBroker(Broker):
                       "CTX_AREA_NK200": "", "CTX_AREA_FK200": ""}
             rows = self.c.paginate("US", "ccnl", params, "해외 체결", "output",
                                    ("ctx_area_fk200", "ctx_area_nk200"), ("CTX_AREA_FK200", "CTX_AREA_NK200"))
-            q, px = "ft_ccld_qty", "ft_ccld_unpr3"
+            q, px, oq = "ft_ccld_qty", "ft_ccld_unpr3", "ft_ord_qty"
         return [{"orderNo": (r.get("odno") or "").strip(), "symbol": (r.get("pdno") or "").strip(),
                  "side": "SELL" if r.get("sll_buy_dvsn_cd") == "01" else "BUY", "qty": _i(r.get(q)),
-                 "price": _f(r.get(px)), "day": (r.get("ord_dt") or "").strip()}
-                for r in rows if _i(r.get(q)) > 0]
+                 "price": _f(r.get(px)), "day": (r.get("ord_dt") or "").strip(), "ordQty": _i(r.get(oq)),
+                 "at": (r.get("dmst_ord_dt") or r.get("ord_dt") or "").strip() + (r.get("thco_ord_tmd") or r.get("ord_tmd") or "").strip()}
+                for r in rows]
 
     def open_orders(self, market: str) -> List[OpenOrder]:
         if market == "KR":
