@@ -2,26 +2,20 @@
 """A4 — 종목별 일별 수급(외국인·기관·개인 매수/매도) 원자료
 
 A1a(현재 상장 유니버스)의 종목별 일별 매수/매도 금액·수량을 KRX(pykrx)에서 받아
-연도별로 저장한다. 정의는 config/policies/supplyDemand.v1.json(SD-1.1)이다.
+연도별로 저장한다. 정의는 config/policies/supplyDemand.v1.json(SD-1.2)이다.
 
-3차에 걸친 정찰(세션 2026-08-17)의 결론이 이 수집기의 전제다:
-  - KIS(inquire-investor)는 최근 ~30거래일 고정창만 주고 날짜 파라미터가 없어
-    백필에 못 쓴다. KRX(pykrx get_market_trading_value_by_date/_volume_by_date)만
-    2016~현재를 종목당 단일 호출로 받아온다(실측 6.78초/10.6년).
-  - 순매수는 저장하지 않는다 — 매수-매도=순매수 항등식이 12/12 카테고리 전건
-    성립함을 정찰로 확인했으므로 조회 시점에 유도한다(교훈75).
-  - 12개 투자자구분(금융투자·보험·투신·사모·은행·기타금융·연기금·기타법인·개인·
-    외국인·기타외국인·전체)을 코드에 하드코딩하지 않는다 — pykrx가 실제로 돌려준
-    컬럼 집합을 그대로 저장한다.
+SD-1.2(2026-12-26) — 거래일 단위 일괄 수집. 투자자구분 하나당 요청 1번에 그날 전 종목이 온다
+(하루 12번). 종목별 방식(SD-1.1, 종목당 4번)은 전 종목에 약 1만 번이라 KRX 가 접속을 막았고,
+막힌 응답이 빈 표로 와서 2026-08-18 부터 매일 330~450종목이 조용히 빠졌다. 일곱 날짜
+(2016-01-04~2026-10-30) 14,521행을 저장분과 대조해 불일치 0.
 
-build-price-a2b.py를 골격으로 재사용한다(같은 구조: chk/warn/_abort → fetch 레이어 →
-run_shard → validate → run_finalize → main). 다른 점 셋:
-  1. 소스가 pykrx(로그인 세션)이지 KIS(토큰)가 아니다 — 토큰 캐시가 없다.
-  2. 종목 하나에 4콜(금액 매수/매도·수량 매수/매도)이 필요하고, 넷이 같은 날짜
-     인덱스를 돌려주는지 자체 정합성 검사가 있다(categoryKeySetViolations).
-  3. exitAt 개념이 없다 — 대상이 A1b(폐지)가 아니라 A1a(현재 상장)다.
+  - 순매수는 저장하지 않는다 — 조회 시점에 매수-매도로 유도한다(교훈75).
+  - 어떤 구분에서 거래가 없는 종목은 그 구분 응답에 행이 없다 = 0. 막혀서 빠진 것과는
+    '구분 합계 = 전체' 검사로 가른다 — 구분 하나라도 덜 오면 합이 안 맞는다.
+  - 하루라도 끝내 못 받으면 샤드가 실패한다. 빠진 날을 두고 넘어가면 다음 증분이
+    마지막 수집일 다음부터 시작해 영영 안 메워진다.
 
-  --shard N --shards M   후보 부분집합 수집 → _shards_a4/shard-N.jsonl (커밋 안 함)
+  --shard N --shards M   거래일 부분집합 수집 → _shards_a4/shard-N.jsonl (커밋 안 함)
   --finalize             병합 → 검증 → 연도 분할 → gzip
   --limit N              스모크 테스트용. 진단에 smokeTest 플래그가 박힌다
 
@@ -57,8 +51,9 @@ KST = timezone(timedelta(hours=9))
 TICKER_RE = re.compile(r"^[0-9A-Z]{6}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 FIELDS = ["ticker", "date", "buyAmount", "sellAmount", "buyVolume", "sellVolume"]
-MEASURES = [("buyAmount", "value", "매수"), ("sellAmount", "value", "매도"),
-            ("buyVolume", "volume", "매수"), ("sellVolume", "volume", "매도")]
+MEASURES = {"buyAmount": "매수거래대금", "sellAmount": "매도거래대금",
+            "buyVolume": "매수거래량", "sellVolume": "매도거래량"}
+TOTAL = "전체"
 
 fails, warns = [], []
 
@@ -96,63 +91,51 @@ def load_jsonl(path):
 
 
 # ── 수집 (KRX/pykrx) ───────────────────────────────────────────
-def merge_dfs(ticker, dfs):
-    """4개 DataFrame(buyAmount/sellAmount/buyVolume/sellVolume, 날짜 인덱스)을
-    (ticker,date) 레코드 리스트로 합친다. 날짜 인덱스가 넷 다 같아야 한다 —
-    순수 함수라 네트워크 없이 테스트 가능하다(이 파일 하단 self-test 참고)."""
-    if any(df is None or df.empty for df in dfs.values()):
-        if all(df is None or df.empty for df in dfs.values()):
-            return None, "empty", None
-        return None, "exception", "일부 측정치만 빈 응답 — 부분 응답은 병합하지 않는다"
+def merge_day(day, frames):
+    """{투자자구분: 그날 전 종목 표} → (전 종목 레코드, 오류). 네트워크 없이 시험한다.
 
-    indices = {field: {str(d)[:10] for d in df.index} for field, df in dfs.items()}
-    all_dates = set.union(*indices.values())
-    if any(idx != all_dates for idx in indices.values()):
-        mism = {f: sorted(all_dates ^ idx)[:5] for f, idx in indices.items() if idx != all_dates}
-        return None, "exception", f"4개 호출의 날짜 인덱스 불일치: {mism}"
-
-    records = []
-    for d in sorted(all_dates):
-        ts = [t for t in dfs["buyAmount"].index if str(t)[:10] == d][0]
-        rec = {"ticker": ticker, "date": d}
-        for field in dfs:
-            row = dfs[field].loc[ts]
-            rec[field] = {str(k): int(v) for k, v in row.items()}
-        records.append(rec)
-    return records, "ok", None
+    구분 하나가 통째로 비었거나 합계가 '전체'와 다르면 덜 받은 응답이다 — 0 으로 채우지 않고 버린다."""
+    blank = [k for k, df in frames.items() if df is None or df.empty]
+    if blank:
+        return None, f"빈 응답: {blank}"
+    recs = {}
+    for inv, df in frames.items():
+        for field, col in MEASURES.items():
+            for tk, v in df[col].items():
+                rec = recs.setdefault(str(tk), {"ticker": str(tk), "date": day,
+                                                **{f: dict.fromkeys(frames, 0) for f in MEASURES}})
+                rec[field][inv] = int(v)
+    bad = [tk for tk, r in recs.items() for f in MEASURES
+           if sum(v for k, v in r[f].items() if k != TOTAL) != r[f][TOTAL]]
+    if bad:
+        return None, f"구분 합계 != 전체 {len(bad)}건: {bad[:3]}"
+    return list(recs.values()), None
 
 
-def fetch_one(stock_mod, ticker, frm, to):
-    """(records, kind, error)를 돌려준다. kind는 'ok' | 'empty' | 'exception'.
-
-    종목당 4콜(금액 매수/매도·수량 매수/매도). 하나라도 예외이거나 넷의 날짜
-    인덱스가 어긋나면 그 종목 전체를 exception으로 분류한다(부분 병합은 하지
-    않는다 — 날짜별로 카테고리가 섞인 레코드보다 재시도가 낫다)."""
-    try:
-        dfs = {}
-        for field, kind_fn, side in MEASURES:
-            fn = getattr(stock_mod, f"get_market_trading_{kind_fn}_by_date")
-            dfs[field] = fn(frm, to, ticker, on=side, detail=True)
-    except Exception as e:  # noqa: BLE001
-        return None, "exception", f"{type(e).__name__}: {e}"
-    return merge_dfs(ticker, dfs)
-
-
-def fetch_checked(stock_mod, ticker, frm, to, probe, fetch=fetch_one, sleep=time.sleep):
-    """빈 응답이 '자료 없음'인지 '접속 차단'인지 가려서 돌려준다.
-
-    pykrx 는 KRX 가 막아도 예외 대신 빈 표를 준다. 그래서 2026-08-18 부터 매일 330~450종목이
-    '자료 없음'으로 빠졌다(12-26 발견). 정찰 종목이 받아지고 다시 불러도 비어야만 empty 다."""
+def fetch_day(stock_mod, day, src, sleep=time.sleep):
+    """하루치 전 종목. 실패하면 60초 뒤 한 번 더. (레코드, 오류)"""
+    d, err = day.replace("-", ""), None
     for wait in (0, 60):
         sleep(wait)
-        records, kind, err = fetch(stock_mod, ticker, frm, to)
-        if kind == "empty" and fetch(stock_mod, probe, to, to)[1] == "ok":
-            records, kind, err = fetch(stock_mod, ticker, frm, to)
-            if kind == "empty":
-                return records, kind, err
-        if kind == "ok":
-            return records, kind, err
-    return None, "exception", err or "빈 응답인데 정찰 종목도 비었다 — 접속 차단"
+        frames = {}
+        try:
+            for inv in src["investors"]:
+                frames[inv] = getattr(stock_mod, src["dayFn"])(d, d, src["marketArg"], inv)
+                if frames[inv].empty:
+                    break  # 막힌 뒤 나머지를 더 부르지 않는다
+                sleep(src["requestIntervalSec"])
+            recs, err = merge_day(day, frames)
+        except Exception as e:  # noqa: BLE001
+            recs, err = None, f"{type(e).__name__}: {e}"
+        if recs:
+            return recs, None
+    return None, err
+
+
+def shard_days(days, shard, shards):
+    """연속 구간으로 나눈다 — 바로 앞날과 같은 응답인지 견주려면 이웃한 날이 한 샤드에 있어야 한다."""
+    n = len(days)
+    return days[shard * n // shards:(shard + 1) * n // shards]
 
 
 def _environment():
@@ -190,80 +173,46 @@ def _import_pykrx_stock():
 
 def run_shard(shard, shards, pol, limit, start=None):
     stock = _import_pykrx_stock()
-
-    sd = pol
-    src = sd["source"]
-    shard_dir = sd["output"]["shardDir"]
+    shard_dir = pol["output"]["shardDir"]
     diag_path = f"{shard_dir}/_diagnostics-shard-{shard}.json"
+    # start 가 있으면 증분(마지막 수집일 다음날부터), 없으면 정책의 collectFrom(전체)
+    frm = start or pol["collectFrom"]
     diag = {"stage": "A4", "mode": "shard", "shard": shard, "shards": shards,
-            "supplyDemandPolicy": pol["version"], "environment": _environment()}
+            "supplyDemandPolicy": pol["version"], "environment": _environment(),
+            "collectFrom": frm}
     if limit:
         diag["smokeTest"] = True
 
-    cand = load_jsonl(UNIVERSE)
-    cal = load_json(CALENDAR)
-    # ★ SD-1.1 — start가 있으면 증분 수집(마지막 수집일 다음날부터만). 없으면
-    # 정책의 collectFrom(전체, 최초 백필과 동일 동작) - run_finalize()의 연도별
-    # 병합이 두 경우 다 안전하다(기존 파일과 키 단위로 합친다).
-    frm = (start or sd["collectFrom"]).replace("-", "")
-    diag["collectFrom"] = start or sd["collectFrom"]
-    to = cal["tradingDays"][-1].replace("-", "")
-
-    tickers = sorted(x["ticker"] for x in cand)
-    mine = [t for i, t in enumerate(tickers) if i % shards == shard]
+    universe = {x["ticker"] for x in load_jsonl(UNIVERSE)}
+    mine = shard_days([d for d in load_json(CALENDAR)["tradingDays"] if d >= frm], shard, shards)
     if limit:
         mine = mine[:limit]
-    print(f"A4 샤드 {shard}/{shards} — {len(mine)}종목 · 구간 {frm}~{to}")
+    print(f"A4 샤드 {shard}/{shards} — {len(mine)}거래일 {mine[:1]}~{mine[-1:]}")
 
-    probes = []
-    for pt in src["probeTickers"]:
-        _, kind, err = fetch_one(stock, pt, to, to)
-        probes.append({"ticker": pt, "ok": kind == "ok", "kind": kind, "error": err})
-    diag["probes"] = probes
-    if not any(p["ok"] for p in probes):
-        _abort("정찰 전건 실패 — 수집 경로가 막혔다", diag, diag_path)
-    print(f"  정찰 {sum(1 for p in probes if p['ok'])}/{len(probes)} 통과")
+    rows, prev, t0 = [], None, time.time()
+    for day in mine:
+        recs, err = fetch_day(stock, day, pol["source"])
+        # 응답에 날짜가 없다 — 다른 날 값을 대신 준 것인지 앞날과 견줘 본다(교훈81)
+        total = recs and {r["ticker"]: r["buyAmount"][TOTAL] for r in recs}
+        if recs and total == prev:
+            recs, err = None, "앞 거래일과 전 종목 값이 같다 — 요청한 날짜의 응답이 아니다"
+        if not recs:
+            diag.update(rowCount=len(rows), unresolved=[{"date": day, "reason": err}])
+            _abort(f"{day} 수집 실패 — {err}", diag, diag_path)
+        prev = total
+        keep = [r for r in recs if r["ticker"] in universe]
+        rows.extend(keep)
+        print(f"  {day} 전체 {len(recs)}종목 · 저장 {len(keep)} · {time.time()-t0:.0f}s", flush=True)
 
-    cb = sd["circuitBreaker"]
-    rows, empty, exc, unresolved, consec_exc = [], [], [], [], 0
-    t0 = time.time()
-
-    for i, tk in enumerate(mine):
-        records, kind, err = fetch_checked(stock, tk, frm, to, src["probeTickers"][0])
-        if kind == "ok":
-            rows.extend(records)
-            consec_exc = 0
-        elif kind == "empty":
-            empty.append(tk)
-            consec_exc = 0
-        else:
-            exc.append({"ticker": tk, "error": err})
-            unresolved.append({"ticker": tk, "reason": err})
-            consec_exc += 1
-            if consec_exc >= cb["consecutiveExceptions"]:
-                diag.update(rowCount=len(rows), emptyTickers=empty, exceptionTickers=exc,
-                            unresolved=unresolved)
-                _abort(f"연속 예외 {consec_exc}건 — 루프 도중 경로가 막혔다", diag, diag_path)
-        if (i + 1) % 50 == 0:
-            print(f"  {i+1}/{len(mine)} · {len(rows)}행 · 빈 응답 {len(empty)} · "
-                  f"예외 {len(exc)} · {time.time()-t0:.0f}s")
-
-    diag.update(tickerCount=len(mine), rowCount=len(rows),
-                emptyTickers=empty, emptyCount=len(empty),
-                exceptionTickers=exc, exceptionCount=len(exc),
-                unresolved=unresolved, unresolvedCount=len(unresolved),
-                elapsedSeconds=round(time.time() - t0, 1))
-
+    diag.update(dayCount=len(mine), rowCount=len(rows), exceptionCount=0, unresolved=[],
+                unresolvedCount=0, elapsedSeconds=round(time.time() - t0, 1))
     os.makedirs(shard_dir, exist_ok=True)
     with open(f"{shard_dir}/shard-{shard}.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for x in rows:
             f.write(json.dumps(x, ensure_ascii=False) + "\n")
     with open(diag_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(diag, f, ensure_ascii=False, indent=2)
-
-    print(f"\n{shard_dir}/shard-{shard}.jsonl — {len(rows)}행 "
-          f"({len(mine)}종목 중 빈 응답 {len(empty)} · 예외/UNRESOLVED {len(exc)}, "
-          f"{diag['elapsedSeconds']}s)")
+    print(f"\n{shard_dir}/shard-{shard}.jsonl — {len(mine)}거래일 {len(rows)}행 ({diag['elapsedSeconds']}s)")
     return 0
 
 
@@ -299,6 +248,7 @@ def stream_validate_and_route(shard_files, cand, cal, pol, diag, scratch_dir):
     clearing_viol = 0
     clearing_sample = []
     by_ticker = set()
+    seen_days = set()
     row_count = 0
     min_date = max_date = None
 
@@ -339,6 +289,7 @@ def stream_validate_and_route(shard_files, cand, cal, pol, diag, scratch_dir):
                                                 "diffAmount": diff_a, "diffVolume": diff_v})
 
                 by_ticker.add(tk)
+                seen_days.add(d)
                 if min_date is None or d < min_date:
                     min_date = d
                 if max_date is None or d > max_date:
@@ -381,6 +332,8 @@ def stream_validate_and_route(shard_files, cand, cal, pol, diag, scratch_dir):
     rate = tickers_with_data / max(total_candidates, 1)
     diag["candidateCount"] = total_candidates
     diag["tickersWithData"] = tickers_with_data
+    diag["emptyTickers"] = sorted(candidate_tickers - by_ticker)
+    diag["emptyCount"] = len(diag["emptyTickers"])
     diag["tickersWithDataRate"] = round(rate, 4)
     warn(rate >= a["minTickersWithDataWarn"],
          f"데이터 확보 종목 {tickers_with_data}/{total_candidates} "
@@ -394,7 +347,14 @@ def stream_validate_and_route(shard_files, cand, cal, pol, diag, scratch_dir):
     shard_from = (diag.get("shardCollectFrom") or [None])[0]
     from_d = shard_from or pol["collectFrom"]
     to_d = cal_days[-1]
-    expected_days = sum(1 for d in cal_days if from_d <= d <= to_d)
+    want_days = [d for d in cal_days if from_d <= d <= to_d]
+    expected_days = len(want_days)
+    missing_days = [d for d in want_days if d not in seen_days]
+    diag["missingTradingDays"] = len(missing_days)
+    diag["missingTradingDaySample"] = missing_days[:10]
+    if not diag.get("smokeTest"):  # 스모크는 일부 날만 받는다 — 승격은 verify-diagnostics 가 막는다
+        chk(len(missing_days) == a["missingTradingDays"],
+            f"빠진 거래일 {len(missing_days)}일 {missing_days[:3]}")
     total_expected = expected_days * max(tickers_with_data, 1)
     missing_rate = 1 - (row_count / total_expected) if total_expected else 1
     diag["expectedDaysPerTicker"] = expected_days
@@ -474,7 +434,7 @@ def run_finalize(pol):
     diag["shardCount"] = len(shard_files)
     print(f"[1/3] 샤드 {len(shard_files)}개 발견 — 스트리밍 검증·라우팅 시작")
 
-    empty_n = exc_n = unresolved_n = 0
+    exc_n = unresolved_n = 0
     unresolved_all = []
     shard_collect_from = set()
     for p in shard_files:
@@ -484,12 +444,10 @@ def run_finalize(pol):
         sd_diag = load_json(d)
         if sd_diag.get("smokeTest"):
             diag["smokeTest"] = True
-        empty_n += sd_diag.get("emptyCount", 0)
         exc_n += sd_diag.get("exceptionCount", 0)
         unresolved_n += sd_diag.get("unresolvedCount", 0)
         unresolved_all.extend(sd_diag.get("unresolved", []))
         shard_collect_from.add(sd_diag.get("collectFrom"))
-    diag["emptyCount"] = empty_n
     diag["exceptionCount"] = exc_n
     diag["unresolvedCount"] = unresolved_n
     # ★ SD-1.1 — 이번 실행이 증분(start override)인지 전량(정책 collectFrom
@@ -517,7 +475,7 @@ def run_finalize(pol):
         diag["actualDataFrom"] = prev_actual_from
     print(f"[2/3] 구간 — 캘린더 {diag['calendarStart']}~{diag['calendarEnd']} / "
           f"실측 {diag['actualDataFrom']}~{diag['actualDataTo']} · "
-          f"빈 응답 {empty_n} · 예외/UNRESOLVED {exc_n} · 총 {diag['rowCount']}행")
+          f"자료 없는 종목 {diag['emptyCount']} · 예외/UNRESOLVED {exc_n} · 총 {diag['rowCount']}행")
 
     os.makedirs(out_dir, exist_ok=True)
     diag["acceptanceFails"] = list(fails)
@@ -585,56 +543,44 @@ def _selftest() -> int:
         print(("  OK  " if cond else "  FAIL") + "  " + label)
         ok = ok and cond
 
-    idx = pd.to_datetime(["2026-08-13", "2026-08-14"])
-    cats = ["금융투자", "개인", "외국인", "전체"]
+    # merge_day / fetch_day — 두 종목, 세 구분. B 는 외국인 거래가 없어 그 표에 행이 없다
+    def fr(rows):
+        return pd.DataFrame.from_dict(rows, orient="index", columns=list(MEASURES.values()))
 
-    def mk(vals):
-        return pd.DataFrame(vals, index=idx, columns=cats)
+    good = {"개인": fr({"A": [10, 30, 1, 3], "B": [5, 5, 1, 1]}),
+            "외국인": fr({"A": [30, 10, 3, 1]}),
+            "전체": fr({"A": [40, 40, 4, 4], "B": [5, 5, 1, 1]})}
+    recs, err = merge_day("2026-08-13", good)
+    by = {r["ticker"]: r for r in recs or []}
+    check(err is None and by["A"]["buyAmount"] == {"개인": 10, "외국인": 30, "전체": 40}
+          and by["A"]["sellVolume"] == {"개인": 3, "외국인": 1, "전체": 4}, "merge_day: 값·구분 보존")
+    check(by["B"]["buyAmount"] == {"개인": 5, "외국인": 0, "전체": 5}, "merge_day: 거래 없는 구분은 0")
+    check(set(by["A"]) == set(FIELDS) and by["A"]["date"] == "2026-08-13", "merge_day: 저장 필드 계약")
+    blank = pd.DataFrame()
+    check(merge_day("d", {**good, "외국인": blank})[0] is None, "merge_day: 구분 하나가 비면 버린다")
+    partial = {**good, "외국인": fr({"Z": [0, 0, 0, 0]})}
+    check("합계" in merge_day("d", partial)[1], "merge_day: 일부만 온 응답은 합계로 걸린다")
 
-    buy_a = mk([[100, 50, 60, 210], [10, 20, 30, 60]])
-    sell_a = mk([[80, 70, 60, 210], [15, 10, 35, 60]])
-    buy_v = mk([[1, 2, 3, 6], [4, 5, 6, 15]])
-    sell_v = mk([[2, 1, 3, 6], [5, 4, 6, 15]])
+    src = {"investors": list(good), "dayFn": "f", "marketArg": "ALL", "requestIntervalSec": 0}
 
-    records, kind, err = merge_dfs("005930", {
-        "buyAmount": buy_a, "sellAmount": sell_a, "buyVolume": buy_v, "sellVolume": sell_v,
-    })
-    check(kind == "ok" and err is None, "merge_dfs: 정상 병합")
-    check(records is not None and len(records) == 2, "merge_dfs: 2행 생성")
-    if records:
-        r0 = records[0]
-        check(r0["ticker"] == "005930" and r0["date"] == "2026-08-13", "merge_dfs: ticker/date")
-        check(r0["buyAmount"] == {"금융투자": 100, "개인": 50, "외국인": 60, "전체": 210},
-              "merge_dfs: buyAmount 값·키 보존")
+    def fake(blocked):
+        class M:
+            n = 0
 
-    # 날짜 인덱스 불일치 → exception
-    buy_a2 = mk([[100, 50, 60, 210], [10, 20, 30, 60]])
-    buy_a2.index = pd.to_datetime(["2026-08-13", "2026-08-15"])  # 하루 어긋남
-    _, kind2, err2 = merge_dfs("005930", {
-        "buyAmount": buy_a2, "sellAmount": sell_a, "buyVolume": buy_v, "sellVolume": sell_v,
-    })
-    check(kind2 == "exception" and err2, "merge_dfs: 날짜 인덱스 불일치 → exception")
-
-    # 전부 빈 응답 → empty
-    empty_df = pd.DataFrame(columns=cats)
-    _, kind3, _ = merge_dfs("000000", {
-        "buyAmount": empty_df, "sellAmount": empty_df, "buyVolume": empty_df, "sellVolume": empty_df,
-    })
-    check(kind3 == "empty", "merge_dfs: 전부 빈 응답 → empty")
-
-    # fetch_checked: 차단된 빈 응답을 '자료 없음'으로 세지 않는다
-    def fake(seq):
-        it = iter(seq)
-        return lambda *_: ([], next(it), None)
-    for seq, want, label in (
-        (["ok"], "ok", "정상"),
-        (["empty", "ok", "empty"], "empty", "정찰은 되고 두 번 비면 자료 없음"),
-        (["empty", "ok", "ok"], "ok", "순간 차단 뒤 재호출 성공"),
-        (["empty", "empty", "ok"], "ok", "차단 → 기다린 뒤 성공"),
-        (["empty", "empty", "empty", "empty"], "exception", "계속 차단이면 예외"),
-    ):
-        got = fetch_checked(None, "T", "a", "b", "P", fetch=fake(seq), sleep=lambda _: None)
-        check(got[1] == want and (want != "exception" or got[2]), f"fetch_checked: {label}")
+            def f(self, a, b, m, inv):
+                self.n += 1
+                return blank if self.n in blocked else good[inv]
+        return M()
+    m = fake({2})
+    check(fetch_day(m, "2026-08-13", src, sleep=lambda _: None)[1] is None and m.n == 5,
+          "fetch_day: 막히면 멈췄다가 처음부터 다시 받는다")
+    m = fake(range(99))
+    recs, err = fetch_day(m, "2026-08-13", src, sleep=lambda _: None)
+    check(recs is None and err and m.n == 2, "fetch_day: 계속 막히면 오류")
+    days = [str(i) for i in range(7)]
+    check([d for i in range(16) for d in shard_days(days, i, 16)] == days
+          and [d for i in range(3) for d in shard_days(days, i, 3)] == days,
+          "shard_days: 빠짐·겹침 없이 나눈다(샤드가 날보다 많아도)")
 
     # validate()의 시장 청산 조건 검사를 직접 재현 — 매수-매도 카테고리 합이 0이 아니면 위반.
     good_row = {"buyAmount": {"a": 100, "b": 50, "전체": 150},
@@ -702,12 +648,12 @@ def main() -> int:
     ap.add_argument("--shards", type=int)
     ap.add_argument("--finalize", action="store_true")
     ap.add_argument("--limit", type=int, default=0,
-                    help="스모크 테스트용. 진단에 smokeTest 플래그가 박힌다")
+                    help="스모크 테스트용(샤드당 거래일 수). 진단에 smokeTest 플래그가 박힌다")
     ap.add_argument("--start", type=str, default=None,
                     help="YYYY-MM-DD. 이 날짜부터만 수집한다(증분) - 비우면 정책의 "
                          "collectFrom(전체, 최초 백필과 동일)")
     ap.add_argument("--selftest", action="store_true",
-                    help="네트워크 없이 merge_dfs·시장청산조건 로직만 검증한다")
+                    help="네트워크 없이 하루치 병합·시장청산조건·연도 병합 로직만 검증한다")
     args = ap.parse_args()
 
     if args.selftest:

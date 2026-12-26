@@ -271,7 +271,7 @@ const CONTRACT = {
                'marketClearingViolations', 'marketClearingViolationSample',
                // 커버리지 — 대상(A1a)·확보·비율. 분모가 없으면 tickersWithData
                // 하나만으로는 좋은지 나쁜지 판정할 수 없다.
-               'candidateCount', 'tickersWithData', 'tickersWithDataRate',
+               'candidateCount', 'tickersWithData', 'tickersWithDataRate', 'missingTradingDays',
                'emptyCount', 'missingRate', 'expectedDaysPerTicker',
                // UNRESOLVED — 종목별 실패 사유 전량. 없으면 "그 종목 왜 없지"가
                // 재수집 없이는 영영 답 없는 질문이 된다(교훈75).
