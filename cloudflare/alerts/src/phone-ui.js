@@ -8,7 +8,7 @@ export const REASONS = { valuation: '가격이 비싸다', chart: '차트가 안
 const CSS = `:root{--bg:#0c0e13;--fg:#f2f4f7;--card:#161a22;--mut:#8a93a3;--line:rgba(255,255,255,.07);--chip:#212734;--acc:#3b82f6;--acct:#7fb0ff;--up:#f04452;--dn:#5b9bff;--ok:#2fca8b;--bad:#f5616a;--warn:#f5b73b}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:560px;padding:20px 16px calc(96px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
 h1{font-size:22px;margin:4px 0 16px}h2{font-size:17px;margin:0 0 4px}h3{font-size:14px;margin:14px 0 4px;color:var(--mut)}.c{background:var(--card);border-radius:18px;padding:18px;margin:0 0 12px}
-.r{display:flex;justify-content:space-between;align-items:center;gap:12px}.r>:last-child{text-align:right}.i{border-top:1px solid var(--line);padding:12px 0}.i:last-child{padding-bottom:0}h2+.i,.r+.i:first-of-type{margin-top:8px}.m{color:var(--mut);font-size:14px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px}.r>:last-child{text-align:right}#books .r>:last-child{white-space:nowrap}.i{border-top:1px solid var(--line);padding:12px 0}.i:last-child{padding-bottom:0}h2+.i,.r+.i:first-of-type{margin-top:8px}.m{color:var(--mut);font-size:14px}
 .p{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--chip);font-size:14px;font-weight:700;white-space:nowrap}.p.t{padding:2px 9px;font-size:12px;margin:2px 4px 0 0}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.up{color:var(--up)}.dn{color:var(--dn)}.c .warn{font-size:14px}
 button,input,select{font:inherit}button{font-weight:700;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--acc);color:#fff}button:disabled{opacity:.45}.w{width:100%;margin-top:14px}.g{background:var(--chip);color:var(--fg)}.x{background:rgba(245,97,106,.14);color:var(--bad)}.s{min-height:44px;font-size:14px;margin:10px 8px 0 0}.r .s{margin:0;flex:none}
 :focus-visible{outline:2px solid var(--acct);outline-offset:2px}
@@ -60,6 +60,7 @@ function client() {
     $$('[data-go]').forEach((b) => (b.dataset.go === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
     if (cur === 'cand') cand();
     if (cur === 'fav') fav();
+    if (cur === 'trade') books();
   }
 
   // ---- 후보
@@ -95,6 +96,29 @@ function client() {
     if (rb && (rb.invalidations || []).length) body.append(h('h3', '', '이게 보이면 논리가 깨진 것'), ...rb.invalidations.map((i) => h('div', 'i', i.text, i.triggeredAt ? h('span', 'bad', ' 닿음 ' + i.triggeredAt) : '')));
     if (th || rb) body.append(h('div', 'm', 'AI 주석(' + String(ep.asOf || '').slice(4).replace(/(..)/, '$1-') + ' 기준) — 매매 신호가 아닙니다.'));
     return h('details', 'i', h('summary', '', h('div', 'r', h('span', '', x.rank + '. ', h('b', '', x.name || x.ticker), h('span', 'm', ' ' + x.ticker)), h('span', '', String(x.finalScore))), pills), body);
+  }
+
+  // ---- 가상 장부(PB-1.0) — 공개 화면의 요약 파일을 읽기만 한다. 모의계좌 성적과 섞지 않는다
+  let bk = false;
+  async function books() {
+    const box = $('#books'); if (!box || bk) return; bk = true;
+    const WHO = { claude: 'Claude 5종목', gemini: 'Gemini 5종목', rule: '규칙 후보 25종목' }, md = (d) => d.slice(5).replace('-', '.');
+    const p = (x) => h('b', x > 0 ? 'up' : x < 0 ? 'dn' : '', sg(x, '%', 1)), line = (n, x) => h('div', 'r', h('span', '', n), h('span', '', p(x.total), h('span', 'm', ' 이번 달 ' + sg(x.month, '%', 1))));
+    try {
+      const r = await fetch(D.data + '../research/paper.json?t=' + Math.floor(Date.now() / 6e5)); if (!r.ok) throw Error('HTTP ' + r.status);
+      const j = await r.json(), out = [];
+      $('#bkd').textContent = j.start ? md(j.day) + ' 종가' : '시작 전';
+      if (!j.start) out.push(h('div', 'i', '2027년 1월 첫 거래일 시가에 시작합니다. 장부 9개, 각 1,000만 원입니다.'));
+      for (const [k, name] of Object.entries(j.cats)) {
+        if (!j.start) { out.push(h('details', 'i', h('summary', '', h('div', 'r', h('b', '', name), h('span', 'm', '최근 선택'))), ...j.next.filter((x) => x.cat === k).map((x) => h('div', '', h('h3', '', WHO[x.who]), x.names.join(', '))))); continue; }
+        const bs = j.books.filter((x) => x.cat === k);
+        out.push(h('details', 'i', h('summary', '', h('b', '', name), ...bs.map((x) => line(WHO[x.who], x))), ...bs.filter((x) => x.legs.length).map((x) => h('div', '', h('h3', '', WHO[x.who] + ' 보유'),
+          ...x.legs.map((l) => h('div', 'r', h('span', '', l.n, h('span', 'm', l.px ? ' 산 값 ' + px(l.px) : ''), l.hit ? h('span', 'p t warn', md(l.hit[0]) + ' ' + l.hit[1] + ' 닿음') : ''), l.r === null ? h('span', 'm', '못 삼, 현금') : p(l.r))),
+          h('div', 'm', '손절·목표를 지켰다면 누적 ' + sg(x.totalX, '%', 1))))));
+      }
+      if (j.start) out.push(h('div', 'i', ...j.bench.map((x) => line(x.n, x))), h('div', 'm', md(j.start) + ' 시작부터 누적, 비용 뺀 값입니다. 갈래를 누르면 보유 종목이 보입니다.'));
+      box.replaceChildren(...out);
+    } catch (e) { bk = false; box.replaceChildren(h('div', 'warn', '장부를 불러오지 못했습니다(' + e.message + ').')); }
   }
 
   // ---- 관심종목
@@ -181,7 +205,7 @@ function client() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'enroll') enroll(b); else if (b.dataset.go) { location.hash = b.dataset.go; scrollTo(0, 0); } else if (b.dataset.op) act(b, b.dataset.op, b.dataset.id || '');
   });
-  if (tabs.length) { addEventListener('hashchange', show); show(); setInterval(() => { if (!busy && !editing && !document.hidden && !/^#(cand|fav)/.test(location.hash)) location.reload(); }, 30000); }
+  if (tabs.length) { addEventListener('hashchange', show); show(); setInterval(() => { if (!busy && !editing && !document.hidden && !$('#books details[open]') && !/^#(cand|fav)/.test(location.hash)) location.reload(); }, 30000); }
   if (/; wv\)/.test(navigator.userAgent) && $('#msg') && !$('#msg').textContent) msg(INAPP, 'warn');       // 텔레그램 등 앱 안 브라우저(WebView)는 패스키가 안 된다(2026-12-26 실측)
 }
 
@@ -205,9 +229,10 @@ export const clientData = (a) => ({ data: `${PAGES}/stock/data/`, allow: a.allow
 /** 상태 화면. hb 가 없거나 묵었으면 켜짐으로 말하지 않는다. */
 export function view(hb, cmds, now, esc, kill = null) {
   const a = hb && hb.app, age = hb ? Math.max(0, Math.round((now - hb.t) / 60000)) : null, fresh = !!hb && now - hb.t < STALE_MS, MSG = '<div id="msg" role="status"></div>';
+  const BOOKS = `<div class="c"><div class="r"><h2>가상 장부</h2><span class="m" id="bkd"></span></div><div class="m">유니콘·텐배거·가치. 계산만 하고 주문은 내지 않습니다.</div><div id="books" class="list"><div class="m">불러오는 중…</div></div></div>`;
   const FAV = `<section data-tab="fav" hidden><div class="c"><h2>관심종목 추가</h2><label>종목 이름이나 코드(여러 개는 쉼표로)<input id="favq" list="favn" autocomplete="off"></label><datalist id="favn"></datalist><button type="button" class="w" id="favb">지문으로 추가</button></div>
 <div class="c"><div class="r"><h2>내 관심종목</h2><span class="m" id="favc"></span></div><div id="favs" class="list"><div class="m">불러오는 중…</div></div></div><div class="m" id="favd"></div><div class="m">손절·목표는 넣은 날 가격과 평소 변동폭으로 계산한 잠정값입니다. 지금은 기록만 하고 알림은 보내지 않습니다.</div></section>`;
-  if (!a) return `<h1>모의 자동매매</h1>${MSG}<section data-tab="trade"><div class="c"><div class="r"><h2>태블릿</h2><span class="p warn">상태 없음</span></div><div class="m">${hb ? '태블릿은 살아 있지만 새 프로그램이 아직 아닙니다. 태블릿에서 설치 명령을 실행하세요.' : '태블릿 신호를 받은 적이 없습니다.'}</div></div></section>${FAV}<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="fav">관심</button></nav>`;
+  if (!a) return `<h1>모의 자동매매</h1>${MSG}<section data-tab="trade"><div class="c"><div class="r"><h2>태블릿</h2><span class="p warn">상태 없음</span></div><div class="m">${hb ? '태블릿은 살아 있지만 새 프로그램이 아직 아닙니다. 태블릿에서 설치 명령을 실행하세요.' : '태블릿 신호를 받은 적이 없습니다.'}</div></div>${BOOKS}</section>${FAV}<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="fav">관심</button></nav>`;
   const v2 = a.v >= 2, on = a.auto === 'execute', tog = cmds.find((c) => c.op === 'on' || c.op === 'off'), res = cmds.find((c) => c.op === 'resume'), held = a.plans.filter((p) => ['entering', 'held', 'exiting'].includes(p.status)).length;
   const asked = (op, id) => cmds.some((c) => c.op === op && c.id === id), others = cmds.filter((c) => !['cancel', 'close'].includes(c.op));
   const [pill, cls, note] = !fresh ? ['태블릿 응답 없음', 'bad', `마지막 신호 ${age}분 전. 마지막으로 받은 상태는 ${a.killed ? '긴급 정지' : on ? '켜짐' : '꺼짐'}입니다.`]
@@ -237,7 +262,7 @@ export function view(hb, cmds, now, esc, kill = null) {
   return `<h1>모의 자동매매</h1>${MSG}${wait}${last}
 <section data-tab="trade"><div class="c"><div class="r"><h2>자동매매</h2><span class="p ${cls}">${pill}</span></div><div class="m">${note}</div>${toggle}${stop}</div>
 <div class="c"><div class="r"><h2>진행 중인 계획</h2><span class="m">${a.plans.length}건</span></div>${plans || none('없습니다. 후보 탭에서 새 계획을 적을 수 있습니다.')}</div>
-<div class="c"><div class="r"><h2>보유 종목</h2><span class="m">${esc(a.posAt || '')}</span></div>${!v2 ? old : pos === null || pos === undefined ? none('모의 계좌 조회 기록이 없습니다.') : pos || none('없습니다.')}</div>${gates}<div class="m">태블릿 신호 ${age}분 전</div></section>
+<div class="c"><div class="r"><h2>모의계좌 보유</h2><span class="m">${esc(a.posAt || '')}</span></div>${!v2 ? old : pos === null || pos === undefined ? none('모의 계좌 조회 기록이 없습니다.') : pos || none('없습니다.')}</div>${BOOKS}${gates}<div class="m">태블릿 신호 ${age}분 전</div></section>
 <section data-tab="cand" hidden>${!v2 ? `<div class="c">${old}</div>` : `<form class="c" id="plan" hidden><div class="r"><h2 id="ptitle">새 계획</h2><button type="button" class="s g" id="pclose">닫기</button></div>
 ${field('symbol', '종목코드', 'maxlength="6" list="names" autocapitalize="characters"')}<datalist id="names"></datalist><div class="two">${field('entryLow', '진입 하단', num)}${field('entryHigh', '진입 상단', num)}${field('stop', '손절가', num)}${field('target', '목표가', num)}${field('riskPct', '1회 손실 한도 %', `${num} value="1"`)}${field('validDays', '진입 대기 일수', 'inputmode="numeric" value="14"')}</div>
 ${field('thesis', '근거 한 줄 (선택)', 'maxlength="200"')}${field('invalidation', '무효 조건 (선택)', 'maxlength="200"')}${field('tag', '분류 (선택)', 'maxlength="20"')}<div class="m">미리 채운 가격은 규칙 계산값입니다(손절 = 하루 변동폭의 3배, 목표 = 손절 폭의 1.5배). 고칠 수 있습니다.</div><h3>점검</h3><div id="pcheck"></div><button type="button" class="w" id="psave" disabled>지문으로 저장</button></form>

@@ -951,6 +951,23 @@ def won(v):
     return "-" if v is None else f"{v:,.0f}"
 
 
+def paper_summary(st):
+    """폰 매매 페이지 '가상 장부' 칸이 읽는 요약(docs/research/paper.json). 수익률 %, 비용 뺀 값. 시작 전이면 books 는 비고 next 만 있다."""
+    pct = lambda a, b=1.0: round((a / b - 1) * 100, 2)
+    out = {"asOf": st.get("asOf"), "cats": {k: CATS[k].split("(")[0] for k in CATS if k != "young"}, "books": [], "bench": [], "next": []}
+    if st["months"]:
+        m = st["months"][-1]
+        out.update(start=st["months"][0]["entry"], entry=m["entry"], day=m["days"][-1])
+        for key, b in m["books"].items():
+            cat, who = key.rsplit("-", 1)
+            out["books"].append({"cat": cat, "who": who, "total": pct(b["nav"][-1]), "month": pct(b["nav"][-1], b["start"]), "totalX": pct(b["navX"][-1]),
+                                 "legs": [] if who == "rule" else [{"n": l["name"], "px": l["px"], "r": pct(l["r"]) if l["filled"] else None, "hit": l["hit"]} for l in b["legs"]]})
+        out["bench"] = [{"n": n, "total": pct(m["bench"][k]["nav"][-1]), "month": pct(m["bench"][k]["nav"][-1], m["bench"][k]["start"])} for k, n in (("KOSPI", "코스피"), ("KOSDAQ", "코스닥"))]
+    else:
+        out["next"] = [{"cat": k.rsplit("-", 1)[0], "who": k.rsplit("-", 1)[1], "names": [l["name"] for l in b["legs"]]} for k, b in st["next"].items()]
+    return out
+
+
 def build_paper():
     """가상 장부 9개(scripts/picks_paper.py) — 성적 → 지금 보유 → 최근 선택의 손절·목표."""
     f = SRC / "picks" / "paper.json"
@@ -1049,6 +1066,9 @@ def build():
                                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (OUT / "reports.html").write_text(build_reports(items), encoding="utf-8")
     (OUT / "paper.html").write_text(build_paper(), encoding="utf-8")
+    pf = SRC / "picks" / "paper.json"
+    if pf.exists():
+        (OUT / "paper.json").write_text(json.dumps(paper_summary(json.loads(pf.read_text(encoding="utf-8"))), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     (OUT / "watch.html").write_text(build_watch(), encoding="utf-8")
     print(OUT, "후보", len(days), "일 · 리포트", len(items), "개")
 
@@ -1060,6 +1080,12 @@ def selftest():
     assert inline("<b>") == "&lt;b&gt;"                      # 모델 출력의 태그는 글자로만
     assert num("-1,530원") == -1530 and num("+315,039") == 315039 and num(None) is None
     assert nice_ticks(0, 100) == [0, 25, 50, 75, 100] and nice_ticks(-0.5, 2.1)[0] <= 0
+    leg = {"name": "가", "px": 100, "r": 1.1, "filled": True, "hit": None}
+    ps = paper_summary({"asOf": "d", "next": {}, "months": [{"entry": "a", "days": ["a"]}, {"entry": "b", "days": ["b", "c"], "bench": {k: {"start": 1.0, "nav": [1.0, 1.02]} for k in ("KOSPI", "KOSDAQ")},
+                        "books": {"value-claude": {"start": 1.1, "nav": [1.1, 1.21], "navX": [1.0, .95], "legs": [leg, {**leg, "filled": False}]}, "value-rule": {"start": 1.0, "nav": [.9], "navX": [.9], "legs": [leg]}}}]})
+    assert ps["start"] == "a" and ps["day"] == "c" and ps["books"][0] == {"cat": "value", "who": "claude", "total": 21.0, "month": 10.0, "totalX": -5.0, "legs": [
+        {"n": "가", "px": 100, "r": 10.0, "hit": None}, {"n": "가", "px": 100, "r": None, "hit": None}]} and ps["books"][1]["legs"] == [] and ps["bench"][0]["total"] == 2.0, ps
+    assert paper_summary({"months": [], "next": {"value-claude": {"legs": [leg]}}})["next"] == [{"cat": "value", "who": "claude", "names": ["가"]}]
     assert signed(-3.21) == "▼ 3.2%" and signed(0) == "― 0.0%"
     assert "rect" in bar_chart([("a", 5, False), ("b", -3, True), ("c", None, False)]) and "자료 없음" in bar_chart([("a", 1, False), ("c", None, False)])
     assert hbars([("x", None)]) == "" and range_bar(1, 1, 1) == "" and line_chart([("a", 1)]) == ""

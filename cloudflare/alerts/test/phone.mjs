@@ -149,6 +149,7 @@ await t('관심종목: 지문으로 넣고 빼기, 없는 코드는 거부, 로�
   const j = await (await get('/app/fav')).json(); assert.deepEqual([j.favs[0].px, j.favs[0].pct, j.favs[0].base, j.day], [100, 1.5, 100, null]);
   assert.equal((await act(phone, 'unfav', '005930')).status, 200); assert.deepEqual(JSON.parse(kv.get('favs')).map((x) => x.c), ['0156T0']);
   assert.equal(kv.get('app_cmd'), cmds); assert.equal((await req('/watch')).status, 404);
+  for (const v of [view(null, [], Date.now(), String), view({ t: Date.now(), app: { ...APP, v: 2 } }, [], Date.now(), String)]) assert.match(v, /id="books"/);
   assert.match(view(null, [], Date.now(), String), /data-go="fav"/);                                                                            // 태블릿이 없어도 관심 탭은 있다
   globalThis.fetch = old;
 });
