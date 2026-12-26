@@ -7,11 +7,11 @@
     {
       "path": "plain",
       "status": 200,
-      "bytes": 1263408
+      "bytes": 1251671
     }
   ],
-  "sourceRows": 2801,
-  "sourceBytes": 1263408,
+  "sourceRows": 2775,
+  "sourceBytes": 1251671,
   "tickerContractViolations": [],
   "alnumTickersSource": [
     "0001A0",
@@ -26,8 +26,11 @@
     "0010V0",
     "0011A0",
     "0011T0",
+    "0012G0",
     "0013V0",
+    "0013Y0",
     "0015G0",
+    "0015M0",
     "0015N0",
     "0015S0",
     "0017J0",
@@ -39,14 +42,18 @@
     "0041J0",
     "0041L0",
     "0044K0",
+    "0053F0",
     "0054V0",
+    "0061P0",
     "0068Y0",
     "0070X0",
     "0071M0",
     "0072Z0",
+    "0077H0",
     "0082N0",
     "0088D0",
     "0088M0",
+    "0091L0",
     "0091W0",
     "0093G0",
     "0096B0",
@@ -61,34 +68,78 @@
     "0117P0",
     "0120G0",
     "0126Z0",
+    "0127E0",
     "0129K0",
     "0130D0",
     "0130H0",
     "0131D0",
     "0132G0",
     "0134X0",
+    "0147B0",
+    "0153R0",
     "0155E0",
     "0156T0",
+    "0158J0",
+    "0158S0",
+    "0159C0",
+    "0159M0",
     "0161M0",
+    "0162D0",
     "0164H0",
     "0165X0",
+    "0175C0",
     "0197V0",
     "0200G0",
     "0203K0",
+    "0205H0",
     "0209J0",
     "0218L0",
-    "0220W0"
+    "0220W0",
+    "0222E0",
+    "0227D0",
+    "0230E0",
+    "0231Y0"
   ],
-  "exactDuplicateRemoved": 43,
+  "exactDuplicateRemoved": 0,
   "partialDuplicates": [],
   "marketCountsBeforeFilter": {
-    "KOSDAQ": 1820,
-    "KOSPI": 831,
-    "KONEX": 107
+    "KOSDAQ": 1839,
+    "KONEX": 108,
+    "KOSPI": 828
   },
-  "konexExcluded": 107,
-  "spacExcluded": 71,
+  "konexExcluded": 108,
+  "spacExcluded": 68,
   "spacSample": [
+    {
+      "ticker": "0227D0",
+      "name": "우리투자제1호스팩",
+      "market": "KOSDAQ",
+      "sector": "금융 지원 서비스업"
+    },
+    {
+      "ticker": "0231Y0",
+      "name": "신영스팩12호",
+      "market": "KOSDAQ",
+      "sector": "금융 지원 서비스업"
+    },
+    {
+      "ticker": "0222E0",
+      "name": "아이엠스팩1호",
+      "market": "KOSDAQ",
+      "sector": "금융 지원 서비스업"
+    },
+    {
+      "ticker": "0127E0",
+      "name": "한화플러스제6호스팩",
+      "market": "KOSDAQ",
+      "sector": "금융 지원 서비스업"
+    },
+    {
+      "ticker": "0205H0",
+      "name": "에스케이증권제14호기업인수목적",
+      "market": "KOSDAQ",
+      "sector": "금융 지원 서비스업"
+    },
     {
       "ticker": "0209J0",
       "name": "KB제34호스팩",
@@ -178,41 +229,11 @@
       "name": "하나36호스팩",
       "market": "KOSDAQ",
       "sector": "금융 지원 서비스업"
-    },
-    {
-      "ticker": "0099X0",
-      "name": "IBKS제25호스팩",
-      "market": "KOSDAQ",
-      "sector": "금융 지원 서비스업"
-    },
-    {
-      "ticker": "0088D0",
-      "name": "메리츠제1호스팩",
-      "market": "KOSDAQ",
-      "sector": "금융 지원 서비스업"
-    },
-    {
-      "ticker": "0098T0",
-      "name": "교보19호스팩",
-      "market": "KOSDAQ",
-      "sector": "금융 지원 서비스업"
-    },
-    {
-      "ticker": "466690",
-      "name": "키움히어로제1호스팩",
-      "market": "KOSDAQ",
-      "sector": "금융 지원 서비스업"
-    },
-    {
-      "ticker": "0105P0",
-      "name": "유진스팩12호",
-      "market": "KOSDAQ",
-      "sector": "금융 지원 서비스업"
     }
   ],
   "spacSectorCross": {
-    "nameHitSectorHit": 71,
-    "nameHitSectorMiss": 0,
+    "nameHitSectorHit": 67,
+    "nameHitSectorMiss": 1,
     "nameMissSectorHit": 124
   },
   "konexAndSpac": 0,
@@ -229,35 +250,45 @@
     "0010V0",
     "0011A0",
     "0011T0",
+    "0012G0",
     "0013V0",
+    "0013Y0",
     "0015G0",
+    "0015M0",
     "0015N0",
     "0015S0",
     "0017J0",
     "0030R0",
     "0035S0",
     "0039P0",
+    "0053F0",
     "0082N0",
     "0088M0",
+    "0091L0",
     "0117P0",
     "0120G0",
     "0126Z0",
+    "0147B0",
+    "0153R0",
     "0155E0",
     "0156T0",
+    "0158J0",
+    "0158S0",
+    "0159M0",
     "0161M0",
+    "0162D0",
+    "0175C0",
     "0218L0",
     "0220W0"
   ],
-  "finalCount": 2580,
+  "finalCount": 2599,
   "marketCounts": {
-    "KOSPI": 831,
-    "KOSDAQ": 1749
+    "KOSPI": 828,
+    "KOSDAQ": 1771
   },
-  "excludedCount": 178,
+  "excludedCount": 176,
   "futureListedAt": [],
-  "corpCodeMissing": [
-    "468670"
-  ],
+  "corpCodeMissing": [],
   "acceptanceFails": [],
   "acceptanceWarns": [],
   "acceptancePassed": true
