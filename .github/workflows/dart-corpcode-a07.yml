@@ -3,6 +3,7 @@ name: backfill-dart-corpcode-a07
 # A0.7 — DART corpCode 스냅샷 (BF-1.1). ticker↔corp 양방향 이력을 남긴다.
 # data/cache/corpCodeMap.json(단방향 맵)을 대체한다 — 삭제는 A1a 전환 시점(§4).
 on:
+  workflow_call:      # A1a 가 명단을 만들기 직전에 부른다(universe-a1a.yml)
   workflow_dispatch:
   schedule:
     - cron: '0 12 1 * *'   # 매월 1일 21:00 KST
