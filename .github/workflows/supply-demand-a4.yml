@@ -101,7 +101,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 220
     strategy:
-      fail-fast: true
+      # 한 번에 하나씩 — 16개를 동시에 돌리면 KRX 가 막는다(2026-12-26: 혼자 돈 샤드만 163종목 완주).
+      # 일부만 실패하면 `gh run rerun <id> --failed` 로 그 샤드만 다시 받는다.
+      max-parallel: 1
+      fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
@@ -117,12 +120,6 @@ jobs:
         # KRX_ID/KRX_PW 를 넘기지 않는다 — KRX 통계 화면은 2026-12-25 부터 로그인 없이 열리고, 만료된 계정을
         # 넘기면 pykrx 가 import 때 로그인하다 죽는다(12-02 실패). 무로그인 값은 저장분과 15종목 75행 일치(12-26).
         run: |
-          # 16샤드 동시 로그인 실측(2026-08-17) — 1차 시도(16개 동시)는 전부 빈 응답으로
-          # 즉시 실패했고, 몇 분 뒤 재실행은 16개 동시가 전부 성공했다. 재시도(4회, 60s
-          # 이내)를 추가한 다음 실행에서도 16개가 거의 동시에 재시도를 반복하며 전부
-          # 실패했다 — 순간 부하가 몰리면 KRX 쪽이 일시적으로 막힌다고 보고, 샤드마다
-          # 시작을 20초씩 벌려 동시 로그인 시도 자체를 줄인다.
-          sleep $(( 20 * ${{ matrix.shard }} ))
           python scripts/build-supply-demand-a4.py --shard ${{ matrix.shard }} --shards $SHARDS \
             ${{ inputs.limit != '' && format('--limit {0}', inputs.limit) || '' }} \
             ${{ needs.resolve-start.outputs.start != '' && format('--start {0}', needs.resolve-start.outputs.start) || '' }}
