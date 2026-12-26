@@ -2,8 +2,8 @@
 // 로그인·조작은 전부 패스키(지문). 인터넷에 열린 주소라 비밀번호를 두지 않는다 — 추측할 것이 없고, 실패한 시도는 KV 에 아무것도 쓰지 않는다(무료 쓰기 1,000/일 보호).
 // 관심종목(favs [{c,n,at,px,s,t}])은 태블릿과 무관하게 여기서 바로 적는다 — 기준값은 넣은 순간의 가격, 손절·목표는 잠정값. 1분 감시(cloudflare/watch)가 읽는다.
 // KV: app_keys [{id,spki,at,n}] · app_cmd [{n,op,id}] · hb {t,app} (상태와 처리한 번호 acked 는 하트비트에 실려 온다 — 쓰기가 늘지 않고, 목록은 폰만 고쳐서 서로 덮어쓰지 않는다)
-import { LABEL, REASONS, LOGIN, ENROLL, html, view, clientData } from './phone-ui.js';
-import { CODE, quotes, bars, levels, facts, readDay, summary } from './naver.js';
+import { STALE_MS, LABEL, REASONS, LOGIN, ENROLL, html, view, clientData } from './phone-ui.js';
+import { CODE, quotes, bars, atr, levels, facts, readDay, summary } from './naver.js';
 
 const enc = new TextEncoder();
 const CH_MS = 3 * 60e3, SESS_S = 30 * 86400, INVITE_MS = 24 * 3600e3, MAX_KEYS = 5, MAX_FAV = 100, ID = /^[\w-]{1,64}$/;
@@ -86,9 +86,17 @@ export async function phone(request, env, url, d) {
     const m = /(?:^|; )__Host-app=(\d+)\.([\w-]+)\.([0-9a-f]+)/.exec(request.headers.get('Cookie') || '');
     return !!m && +m[1] > Date.now() && d.sameHex(m[3], await sig(`app-sess|${m[1]}|${m[2]}`)) && (await keys()).some((k) => k.id === m[2]);
   };
-  if ((p === '/app/fav' || p === '/app/stock') && get) {
+  if (['/app/fav', '/app/stock', '/app/px'].includes(p) && get) {
     if (!(await authed())) return bad('다시 로그인해 주세요', 401);
-    if (p === '/app/stock') { const c = url.searchParams.get('c') || ''; return CODE.test(c) ? Response.json(await facts(c).catch(() => ({ error: '자료를 받지 못했습니다' }))) : bad('형식 오류', 400); }
+    if (p === '/app/px') {                                                       // 목록 화면의 현재가(한 요청에 40종목까지)
+      const c = (url.searchParams.get('c') || '').split(',');
+      return c.length <= 40 && c.every((x) => CODE.test(x)) ? Response.json(Object.fromEntries((await quotes(c).catch(() => [])).map((q) => [q.c, q]))) : bad('형식 오류', 400);
+    }
+    if (p === '/app/stock') {                                                    // 종목 한 장 + 현재가·일봉 40개·변동폭. 하나가 실패해도 나머지는 준다
+      const c = url.searchParams.get('c') || ''; if (!CODE.test(c)) return bad('형식 오류', 400);
+      const [f, q, k] = await Promise.all([facts(c).catch(() => ({ error: '자료를 받지 못했습니다' })), quotes([c]).catch(() => []), bars(c, Date.now()).catch(() => [])]);
+      return Response.json({ ...f, q: q[0] || null, k: k.slice(-40), atr: atr(k) });
+    }
     const k = new Date(Date.now() + 9 * 3600e3).toISOString(), favs = await d.kvJson(env, 'favs', []);
     const [qs, rows] = await Promise.all([quotes(favs.map((x) => x.c)).catch(() => []), readDay(env.ALERTS, k.slice(0, 10).replaceAll('-', '')).catch(() => [])]);
     return Response.json({ favs: favs.map((x) => { const q = qs.find((y) => y.c === x.c); return { ...x, base: x.px, px: q ? q.px : null, pct: q ? q.pct : null, halt: !!q && q.halt }; }), day: rows.length ? summary(rows, k.slice(11, 13) + k.slice(14, 16)) : null });
@@ -96,7 +104,7 @@ export async function phone(request, env, url, d) {
   if (p === '/app' && get) {
     if (!(await authed())) return html(LOGIN);
     const hb = await d.kvJson(env, 'hb', null);
-    return html(view(hb, pending(await d.kvJson(env, 'app_cmd', []), hb), Date.now(), d.esc, await d.kvJson(env, 'kill_req', null)), clientData((hb && hb.app) || {}));
+    return html(view(hb, pending(await d.kvJson(env, 'app_cmd', []), hb), Date.now(), d.esc, await d.kvJson(env, 'kill_req', null)), clientData((hb && hb.app) || {}, !!hb && Date.now() - hb.t < STALE_MS));
   }
   if (p === '/app/enroll' && env.ENROLL !== 'on') return bad('새 기기 등록이 잠겨 있습니다');       // 관리 키로 만든 링크도 안 통한다
   if (p === '/app/enroll' && get) return html(ENROLL);

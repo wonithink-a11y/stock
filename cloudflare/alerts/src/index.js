@@ -247,7 +247,7 @@ async function admin(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/ack' && ['GET', 'POST'].includes(request.method)) return ackHandler(request, env, url);   // 서명 링크로 인증(Bearer 아님)
   if (url.pathname === '/k' && ['GET', 'POST'].includes(request.method)) return killHandler(request, env, url);      // 서명 링크(켜기 전용)
-  if (/^\/app(\/(enroll|ch|do|fav|stock))?$/.test(url.pathname)) return phone(request, env, url, PHONE);                         // 폰 페이지 — 패스키로 인증
+  if (/^\/app(\/(enroll|ch|do|fav|stock|px))?$/.test(url.pathname)) return phone(request, env, url, PHONE);                         // 폰 페이지 — 패스키로 인증
   const auth = request.headers.get('Authorization') || '';
   if (!S(env, 'ADMIN_KEY') || auth !== `Bearer ${S(env, 'ADMIN_KEY')}`) return new Response('Not Found', { status: 404 });   // 존재를 숨긴다
   const { pathname } = url, json = (o) => Response.json(o);

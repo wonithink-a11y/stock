@@ -12,11 +12,11 @@ export async function quotes(codes) {
 }
 
 const ymd = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10).replaceAll('-', '');
-/** 끝난 날의 일봉 [고, 저, 종] — scripts/picks_paper.py bars_of 와 같은 창(150일)·같은 규칙(시가 0 = 정지일 제외, 15:40 전의 오늘 제외) */
+/** 끝난 날의 일봉 [고, 저, 종, 시] — scripts/picks_paper.py bars_of 와 같은 창(150일)·같은 규칙(시가 0 = 정지일 제외, 15:40 전의 오늘 제외) */
 export async function bars(code, now) {
   const raw = await get(`https://api.stock.naver.com/chart/domestic/item/${code}/day?startDateTime=${ymd(now - 150 * 864e5)}0000&endDateTime=${ymd(now)}2359`);
   const done = new Date(now + 9 * 3600e3).toISOString().slice(11, 16) >= '15:40', today = ymd(now);
-  return raw.filter((b) => b.openPrice && (b.localDate < today || done)).map((b) => [b.highPrice, b.lowPrice, b.closePrice]);
+  return raw.filter((b) => b.openPrice && (b.localDate < today || done)).map((b) => [b.highPrice, b.lowPrice, b.closePrice, b.openPrice]);
 }
 /** Wilder ATR — scripts/build-trade-levels.py atr_wilder 와 같다. 봉이 모자라면 null */
 export function atr(bs, p = 14) {

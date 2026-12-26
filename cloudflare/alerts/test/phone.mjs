@@ -186,4 +186,19 @@ await t('규칙 탭: 모의까지만 켠다. 같은 규칙은 마지막 요청�
   assert.equal((await act(phone, 'kill')).status, 200); assert.ok(!kv.get('app_cmd').includes('rule-pbr'));
 });
 
+await t('매수 수량: 폰이 보여 준 주 수 = 태블릿이 다시 센 주 수(plans.size_qty), 크기별 금액·손실 한도를 안 넘는다', async () => {
+  const js = String((await import('node:fs')).readFileSync(new URL('../src/phone-ui.js', import.meta.url), 'utf8')), body = /function size\(hi, st, k\) \{[\s\S]*?\n  \}/.exec(js)[0], sty = /const STY = (\[\[.*?\]\])/.exec(js)[1];
+  const LIM = 3e6, cap = 1e7, size = new Function('D', 'LIM', `const STY = ${sty}; ${body}; return size;`)({ cap }, LIM), STY = JSON.parse(sty.replace(/'/g, '"')); let some = 0;
+  for (let i = 0; i < 20000; i++) {
+    const hi = Math.round(10 ** (3 + (i % 97) / 97 * 3)), st = Math.round(hi * (1 - (i % 89 + 1) / 90 * 0.6)), k = i % 3, z = size(hi, st, k); if (!z.q) continue; some++;
+    assert.equal(Math.floor(cap * +String(z.r) / 100 / (hi - st)), z.q); assert.ok(z.q * hi <= Math.min(STY[k][2], LIM) && z.q * (hi - st) <= cap * STY[k][1] / 100 + 1e-6 && /^\d{1,9}(\.\d{1,4})?$/.test(String(z.r)), `${hi} ${st} ${k} ${JSON.stringify(z)}`);
+  }
+  assert.ok(some > 15000); assert.ok(js.includes('symbol: pick.c') && js.includes('symbol: J.c') && !js.includes('symbol: S.c'));   // 종목을 바꾸는 중에 앞 종목 가격이 새 종목으로 나가지 않게(2026-12-27)
+});
+
+await t('목록 현재가: 로그인 없이는 안 보이고, 형식이 틀리면 거부', async () => {
+  const h = { Cookie: cookie }; assert.equal((await req('/app/px?c=005930')).status, 401);
+  for (const c of ['', '../x', '005930,', Array(41).fill('005930').join(',')]) assert.notEqual((await req('/app/px?c=' + c, 'GET', undefined, h)).status, 200);
+});
+
 console.log(`OK ${n}/${n}`);
