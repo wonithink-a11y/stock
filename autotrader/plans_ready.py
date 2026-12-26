@@ -38,7 +38,8 @@ def problems(config_path, now: datetime) -> List[str]:
         if n == NAME:
             continue
         try:
-            if load_profile(config_path, n)["auto"] == "execute":
+            o = load_profile(config_path, n)
+            if o["auto"] == "execute" and o["strategy"] != "rule_basket":      # 규칙(모의 전용)은 폰에서 지문으로 따로 켠다
                 out.append(f"다른 프로필 {n} 도 주문이 켜져 있다 — 먼저 끄거나 따로 정해야 한다")
         except (ConfigError, ValueError):
             pass                                        # 못 읽는 프로필은 run-due 도 실행하지 않는다

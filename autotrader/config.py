@@ -199,6 +199,9 @@ def validate_config(cfg: dict) -> List[str]:
     if cfg.get("strategy") == "plan_trader" and isinstance(cfg.get("params", {}), dict):
         from .gates import config_errors
         errs += config_errors(cfg.get("params", {}))
+    if cfg.get("strategy") == "rule_basket":
+        from .strategies.rule_basket import config_errors as rule_errors
+        errs += rule_errors(cfg)
     for m, r in (cfg.get("risk") or {}).items():
         if m not in RISK_DEFAULTS or not isinstance(r, dict):
             errs.append(f"risk.{m} 형식 오류")
@@ -282,6 +285,9 @@ def load_profile(config_path, name: str, main_cfg: Optional[dict] = None) -> dic
     main_cfg = main_cfg or load_config(config_path)
     cfg = normalize_config({**raw, "state_dir": str(state_dir(main_cfg) / "profiles" / name)})
     cfg["profile"] = name
+    if cfg["strategy"] == "rule_basket":                # 허용 종목은 매달 바뀌는 종목표에서(모의 전용 — 실계좌는 validate 가 막는다)
+        from .strategies.rule_basket import universe
+        cfg["symbol_allowlist"] = universe(cfg["params"]["rule"])
     cfg["auto_file"] = cfg.get("auto", "off")
     cfg["auto"] = effective_auto(cfg, read_control(cfg).get("auto"))
     return cfg

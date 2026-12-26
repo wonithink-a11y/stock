@@ -12,9 +12,10 @@ echo "1) 자료 받기(지수·일봉, 처음 한 번은 몇 분)"
 DL_MAX=300 fetch_repo_data
 echo "2) 모의 프로필"
 mkdir -p autotrader/profiles logs
-[ -f autotrader/profiles/plans.json ] || cp autotrader/profiles.example/plans.json autotrader/profiles/plans.json
+for p in plans rule-pbr; do [ -f "autotrader/profiles/$p.json" ] || cp "autotrader/profiles.example/$p.json" "autotrader/profiles/$p.json"; done      # 규칙은 꺼진 채로 — 폰 '규칙' 탭에서 켠다
 echo "3) 모의 계좌 조회(주문 없음)"
 python -m autotrader --config "$CFG" --profile plans snapshot || true
+python -m autotrader --config "$CFG" --profile rule-pbr snapshot || true
 echo "4) 켜기 전 점검"
 if ! python -m autotrader.plans_ready "$CFG" --enable; then
   echo "주문을 켜지 않았다. 위 이유를 고친 뒤 같은 명령을 다시 돌린다."

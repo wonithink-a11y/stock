@@ -39,7 +39,9 @@ while true; do
   python -m autotrader --config autotrader/autotrader.local.json run-due "$@" >> logs/autotrader.log 2>&1
   # 장중에는 체결·잔고를 읽어 둔다(주문 없음) — 계획의 결과(R 배수)는 실제 체결가로만 센다
   if [ -f "$PLANS" ] && [ "$(date +%u)" -le 5 ] && [ "$(date +%H%M)" -ge 0905 ] && [ "$(date +%H%M)" -le 1600 ]; then
-    python -m autotrader --config autotrader/autotrader.local.json --profile plans snapshot >> logs/autotrader.log 2>&1
+    for p in plans rule-pbr; do      # 규칙 매매는 이 체결 기록으로만 자기 보유를 센다
+      [ -f "autotrader/profiles/$p.json" ] && python -m autotrader --config autotrader/autotrader.local.json --profile "$p" snapshot >> logs/autotrader.log 2>&1
+    done
   fi
   [ -f "$PLANS" ] && fetch_repo_data            # 점검이 끝난 뒤에 받는다 — 느린 인터넷이 킬 확인·손절을 늦추지 않게(한 파일 60초까지)
   # 5분마다 한 줄 — 멈춘 시각과 공인 IP 가 바뀐 시각을 여기서 본다(no-net = 인터넷 끊김). 이 파일은 폰에만 있고 커밋되지 않는다.

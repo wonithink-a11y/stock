@@ -1,9 +1,9 @@
-# run-loop.sh · setup-plans.sh 가 source 한다. 계획 점검이 쓰는 공개 자료 두 개(지수·일봉)를 받아 둔다 — 키 없음, 바뀐 때만 내려받는다.
+# run-loop.sh · setup-plans.sh 가 source 한다. 계획 점검이 쓰는 공개 자료 세 개(지수·일봉·PBR 규칙의 이달 종목표)를 받아 둔다 — 키 없음, 바뀐 때만 내려받는다.
 # 저장소 폴더가 아니라 state 아래에 둔다: 부분 체크아웃 폴더에 같은 이름의 파일을 만들면 다음 git pull 이 막힌다.
 export AUTOTRADER_DATA_ROOT="$HOME/stock/autotrader/state/repo-data"
 fetch_repo_data() {
   local rel f
-  for rel in ui/data/macro.json docs/data/prices.json; do
+  for rel in ui/data/macro.json docs/data/prices.json research/strategy-lab/strategies/pbr_value_v1_combined/selection.json; do
     f="$AUTOTRADER_DATA_ROOT/$rel"
     mkdir -p "$(dirname "$f")"
     rm -f "$f.tmp" "$f.etag.tmp"

@@ -280,3 +280,13 @@ z ≥ +2 정시에 KRW-BTC 시장가 매수, 신호 +24시간 뒤 첫 실행에�
 후보 80개(거래대금 상위·경고·스테이블 제외) 중 **최근 30일 평균 거래대금 상위 30개**를 거래대금 비례로 담고 한 코인은 기타의 15% 까지. `auto: dry` · `live.enabled: false` 라 주문은 안 나간다.
 쓰려면 VM 에서 `cp autotrader/profiles.example/cw-upbit.json ~/collector-venv/autotrader/profiles/` 로 복사한 뒤 `capital_krw`(이 전략의 자본, 5,000~10,000,000원 안)를 정한다. 코인당 주문은 최소 5,000원(그 아래는 안 낸다).
 빗썸은 `BITHUMB_TRADE_ACCESS_KEY/_SECRET_KEY` 가 `.env` 에 있어야 dry-run 이 돈다. 후보 목록은 생성 시점 기준이라 가끔 갱신한다.
+
+## 13. 규칙 자동매매 — `rule_basket` (모의투자 전용, 국내, 2026-12-26)
+
+연구 쪽이 매달 만드는 종목표(`selection.json`)대로 모의계좌에서 같은 금액씩 사고, 표에서 빠지면 판다. 지금은 PBR 결합 하나(프로필 `rule-pbr`, 투자금 1,000만 원).
+
+- 켜고 끄기: 폰 `/app` '규칙' 탭(꺼짐 → 계획만 → 모의 주문, 지문). 실계좌는 설정·전략·폰 서버 세 곳에서 막혀 있다.
+- 종목표 기준일(월 첫 거래일)부터 14일 안에만 새로 산다. 한 번에 5건, 한 종목은 하루 한 번. 지난 주문의 체결을 모르면 그 종목은 건너뛴다.
+- 이 규칙이 산 수량만 센다. 직접매매 계획과 같은 종목은 서로 피한다(계획 쪽이 계좌 수량 차이로 체결을 세기 때문).
+- 백테스트와 다른 점: 시가 단일가가 아니라 장중 시장가이고, 종목표가 나온 날 뒤에 산다. 화면 수익은 비용 빼기 전이다.
+- 규칙 추가: `strategies/rule_basket.py` 의 `RULES` 에 한 줄 + `termux/repo-data.sh`(파일)·`run-loop.sh`·`setup-plans.sh`(프로필 이름) + `profiles.example/`. 시험 `scripts/test-autotrader-rules.py`.
