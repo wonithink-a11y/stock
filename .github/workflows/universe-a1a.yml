@@ -23,11 +23,21 @@ permissions:
   contents: write
 
 jobs:
+  # 코드표(A0.7)를 먼저 새로 받는다. 매월 1일 표로 25일 명단을 만들면 그 사이 상장한 스팩·코넥스의
+  # corp 가 없어 'excluded corp 결측'으로 떨어진다(2026-10·11·12 정기 실행 3회 전부).
+  # workflow_run 으로 잇지 않는 이유: 연쇄는 3단계까지라 A2b 의 notify-failure 가 안 돈다.
+  corpcode:
+    uses: ./.github/workflows/dart-corpcode-a07.yml
+    secrets: inherit
+
   build:
+    needs: corpcode
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # 방금 corpcode 잡이 커밋한 표를 받는다(기본값은 시작 시점 커밋)
 
       - uses: actions/setup-python@v5
         with:

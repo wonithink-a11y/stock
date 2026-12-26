@@ -114,9 +114,8 @@ jobs:
 
       - name: Collect shard ${{ matrix.shard }}
         timeout-minutes: 210
-        env:
-          KRX_ID: ${{ secrets.KRX_ID }}
-          KRX_PW: ${{ secrets.KRX_PW }}
+        # KRX_ID/KRX_PW 를 넘기지 않는다 — KRX 통계 화면은 2026-12-25 부터 로그인 없이 열리고, 만료된 계정을
+        # 넘기면 pykrx 가 import 때 로그인하다 죽는다(12-02 실패). 무로그인 값은 저장분과 15종목 75행 일치(12-26).
         run: |
           # 16샤드 동시 로그인 실측(2026-08-17) — 1차 시도(16개 동시)는 전부 빈 응답으로
           # 즉시 실패했고, 몇 분 뒤 재실행은 16개 동시가 전부 성공했다. 재시도(4회, 60s
