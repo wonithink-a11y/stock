@@ -296,16 +296,13 @@ for extra in (0, 7):
         w.bk.px, w.bk.fault = 7900.0, fault
         w.go("2027-01-05T09:20")
         reps = [w.go(f"2027-01-05T{hm}") for hm in ("09:25", "09:30", "09:55", "10:00")]
-        if not extra:
-            ck(f"손절 {fault}: 계좌의 그 종목 전부를 파는 주문이면 다시 낸다(남은 {w.bk.pos[S]}주)", w.bk.pos[S] == 0)
-            continue
         urgent = [sum("긴급" in x for x in r.get("notes") or []) for r in reps]
-        ck(f"손절 {fault}: 다른 주식이 섞여 있으면 멈추고 30분마다 긴급 알림{urgent}", w.bk.pos[S] == 37 and urgent == [1, 0, 1, 0])
+        ck(f"손절 {fault}: 다시 내지 않고 30분마다 긴급 알림(원래 {extra}주){urgent}", w.bk.pos[S] == 30 + extra and urgent == [1, 0, 1, 0])
         uid = E.unresolved(w.rows())[0]["intent"]
         ck("긴급 알림에 사람이 풀 명령이 들어 있다", uid in " ".join(reps[0]["notes"]) and "resolve" in " ".join(reps[0]["notes"]))
         E.settle(w.cfg(), w.bk, uid, None, w.bk.now)
         w.go("2027-01-05T10:05")
-        ck(f"사람이 '접수 안 됨'을 확인하면 바로 다시 손절한다(남은 {w.bk.pos[S]}주)", w.bk.pos[S] == 7)
+        ck(f"사람이 '접수 안 됨'을 확인하면 바로 다시 손절한다(남은 {w.bk.pos[S]}주)", w.bk.pos[S] == extra)
 
 w = world("plan", first=None)                                                    # 매도 불명 + 내역은 안 보이지만 실제로는 팔렸다
 w.bk.pos[S] = 7

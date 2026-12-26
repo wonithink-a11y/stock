@@ -47,12 +47,10 @@ class Context:
         return self._pos[market]
 
     def held_back(self, it: Intent) -> bool:
-        """결과를 모르는 주문 때문에 지금 내면 안 되는 주문인가. 매도가 불명이면 그 종목 전부를 파는 주문만 낸다 — 두 번 나가도 가진 것보다 못 판다."""
-        sides = self.unknown.get((it.market, it.symbol))
-        if not sides or it.side == "BUY":
-            return bool(sides)
-        pos = self.positions(it.market).get(it.symbol)
-        return "SELL" in sides and it.qty != (pos.qty if pos else 0)
+        """결과를 모르는 주문 때문에 지금 내면 안 되는 주문인가. 매수가 불명이면 매도(손절)는 된다. 매도가 불명이면 아무것도 안 낸다 —
+        '가진 것보다 많이는 증권사가 거절한다'는 확인된 적 없는 가정이라, 중복 매도 시험 전에는 다시 내지 않는다(2026-12-27 사용자 기준)."""
+        sides = self.unknown.get((it.market, it.symbol)) or ()
+        return bool(sides) if it.side == "BUY" else "SELL" in sides
 
     def cash(self, market: str, ref_symbol: Optional[str] = None) -> float:
         key = (market, ref_symbol)
