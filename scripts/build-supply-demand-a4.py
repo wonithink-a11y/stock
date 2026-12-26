@@ -138,6 +138,23 @@ def fetch_one(stock_mod, ticker, frm, to):
     return merge_dfs(ticker, dfs)
 
 
+def fetch_checked(stock_mod, ticker, frm, to, probe, fetch=fetch_one, sleep=time.sleep):
+    """빈 응답이 '자료 없음'인지 '접속 차단'인지 가려서 돌려준다.
+
+    pykrx 는 KRX 가 막아도 예외 대신 빈 표를 준다. 그래서 2026-08-18 부터 매일 330~450종목이
+    '자료 없음'으로 빠졌다(12-26 발견). 정찰 종목이 받아지고 다시 불러도 비어야만 empty 다."""
+    for wait in (0, 60):
+        sleep(wait)
+        records, kind, err = fetch(stock_mod, ticker, frm, to)
+        if kind == "empty" and fetch(stock_mod, probe, to, to)[1] == "ok":
+            records, kind, err = fetch(stock_mod, ticker, frm, to)
+            if kind == "empty":
+                return records, kind, err
+        if kind == "ok":
+            return records, kind, err
+    return None, "exception", err or "빈 응답인데 정찰 종목도 비었다 — 접속 차단"
+
+
 def _environment():
     try:
         from importlib.metadata import version
@@ -212,7 +229,7 @@ def run_shard(shard, shards, pol, limit, start=None):
     t0 = time.time()
 
     for i, tk in enumerate(mine):
-        records, kind, err = fetch_one(stock, tk, frm, to)
+        records, kind, err = fetch_checked(stock, tk, frm, to, src["probeTickers"][0])
         if kind == "ok":
             rows.extend(records)
             consec_exc = 0
@@ -604,6 +621,20 @@ def _selftest() -> int:
         "buyAmount": empty_df, "sellAmount": empty_df, "buyVolume": empty_df, "sellVolume": empty_df,
     })
     check(kind3 == "empty", "merge_dfs: 전부 빈 응답 → empty")
+
+    # fetch_checked: 차단된 빈 응답을 '자료 없음'으로 세지 않는다
+    def fake(seq):
+        it = iter(seq)
+        return lambda *_: ([], next(it), None)
+    for seq, want, label in (
+        (["ok"], "ok", "정상"),
+        (["empty", "ok", "empty"], "empty", "정찰은 되고 두 번 비면 자료 없음"),
+        (["empty", "ok", "ok"], "ok", "순간 차단 뒤 재호출 성공"),
+        (["empty", "empty", "ok"], "ok", "차단 → 기다린 뒤 성공"),
+        (["empty", "empty", "empty", "empty"], "exception", "계속 차단이면 예외"),
+    ):
+        got = fetch_checked(None, "T", "a", "b", "P", fetch=fake(seq), sleep=lambda _: None)
+        check(got[1] == want and (want != "exception" or got[2]), f"fetch_checked: {label}")
 
     # validate()의 시장 청산 조건 검사를 직접 재현 — 매수-매도 카테고리 합이 0이 아니면 위반.
     good_row = {"buyAmount": {"a": 100, "b": 50, "전체": 150},
