@@ -9,7 +9,7 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 188 |
-| 사전등록 문서(결과는 별도 파일) | 280 |
+| 사전등록 문서(결과는 별도 파일) | 281 |
 | 정보·탐색 | 60 |
 | 미분류 | 253 |
 
@@ -310,10 +310,11 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (280)
+## 사전등록 문서(결과는 별도 파일) (281)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-26 | PREREGISTERED | kr | [picks-paper-forward-preregistration-2026-12.md](picks-paper-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — 같은 후보군에서 AI 가 고른 5개가 규칙 후보 25개 전체보다 나은가. 새 자료로만 잰다. 현실적 기대: 12개월로는 '구분 안 됨'이 가장 가… |
 | 2026-12-25 | PREREGISTERED | kr | [insider-solo60-forward-preregistration-2026-12.md](insider-solo60-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). E 탐색(insider-owner-explore-results-2026-12)에서 단독 매수 60일이 월평균 +293bp(비용 후 +259bp)였으나 사건… |
 | 2026-12-23 | PREREGISTERED | kr | [layer-money-flow-explore-prereg-2026-12.md](layer-money-flow-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 고객 쪽 층의 매출·주가·수급이 좋아지면 그 돈이 아래 공급 층으로 시차를 두고 내려가는가. 현실적 기대: 매출은 같은 분기(k=0)에 함께 움직이고 k=… |
 | 2026-12-21 | PREREGISTERED | kr | [young-rule40-forward-preregistration-2026-12.md](young-rule40-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (판정 안 함 — IC 칸). E 탐색(growth-candidates-explore-results-2026-12, REJECT)의 G1 — 신생 기업 안 40규칙 I… |
