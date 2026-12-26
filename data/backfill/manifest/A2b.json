@@ -5,34 +5,34 @@
   "target": "data/backfill/price/a2b",
   "targetKind": "dir",
   "targetExt": ".jsonl.gz",
-  "hash": "sha256:9f6f41a31686549b",
+  "hash": "sha256:e29e19201195b580",
   "fileCount": 15,
   "upstream": {
-    "A0.5": "sha256:d597552a5ed71293",
-    "A1b": "sha256:edcd0de7dc93c0ea"
+    "A0.5": "sha256:28d7175a3a438c49",
+    "A1b": "sha256:095d86f043f73976"
   },
   "policyHash": {
     "registry": "sha256:d1c2a4032d71418f",
     "registryVersion": "REG-1.8",
     "universe": "sha256:1325e19e37807f9a",
-    "price": "sha256:61146336f057a73f"
+    "price": "sha256:d96a57fba9c465a4"
   },
-  "recordCount": 545525,
-  "recordCountBeforeExclusion": 761509,
-  "candidateCount": 1240,
-  "tickersWithData": 496,
-  "tickersInAnalysisWindow": 448,
+  "recordCount": 570778,
+  "recordCountBeforeExclusion": 791860,
+  "candidateCount": 1258,
+  "tickersWithData": 513,
+  "tickersInAnalysisWindow": 465,
   "analysisFrom": "2016-01-01",
   "emptyCount": 591,
   "missingRate": 0,
-  "qualityExcludedCount": 151,
-  "exitRecordCount": 496,
+  "qualityExcludedCount": 154,
+  "exitRecordCount": 513,
   "coverageAssumesFailuresOutOfWindow": true,
   "exitAtIsLastTradedNotEffectiveDate": true,
   "environment": {
     "requests": "2.34.2",
-    "python": "3.11.17",
+    "python": "3.11.18",
     "kisSource": true
   },
-  "generatedAt": "2026-10-10T01:33:41.297Z"
+  "generatedAt": "2026-12-26T11:55:55.460Z"
 }

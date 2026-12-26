@@ -1,42 +1,33 @@
 {
   "stage": "A2b",
   "mode": "finalize",
-  "pricePolicy": "PR-1.7",
+  "pricePolicy": "PR-1.8",
   "environment": {
     "requests": "2.34.2",
-    "python": "3.11.17",
+    "python": "3.11.18",
     "kisSource": true
   },
   "shardFiles": [
     "shard-0.jsonl"
   ],
   "shardCount": 1,
-  "rowCount": 761509,
+  "rowCount": 791860,
   "emptyCount": 591,
-  "exceptionCount": 2,
-  "exceptionSample": [
-    {
-      "ticker": "089530",
-      "error": "rtCd=1 msgCd=EGW00316 조회 처리 중 오류 발생하였습니다. 재 조회 수행 부탁드립니다."
-    },
-    {
-      "ticker": "090730",
-      "error": "rtCd=1 msgCd=EGW00316 조회 처리 중 오류 발생하였습니다. 재 조회 수행 부탁드립니다."
-    }
-  ],
+  "exceptionCount": 0,
+  "exceptionSample": [],
   "calendarStart": "2014-01-02",
-  "calendarEnd": "2026-10-08",
+  "calendarEnd": "2026-12-24",
   "actualDataFrom": "2014-05-13",
-  "actualDataTo": "2026-10-06",
+  "actualDataTo": "2026-12-18",
   "tickerContractViolations": 0,
   "tickerContractViolationSample": [],
   "datesNotInCalendar": 0,
   "datesNotInCalendarSample": [],
-  "zeroVolumeTransitions": 150071,
+  "zeroVolumeTransitions": 153113,
   "suspendedGapTransitions": 0,
-  "comparableTransitions": 610791,
-  "resumeAfterHaltTransitions": 10304,
-  "terminalResumeExempt": 233,
+  "comparableTransitions": 638080,
+  "resumeAfterHaltTransitions": 10481,
+  "terminalResumeExempt": 239,
   "qualityExcluded": [
     {
       "ticker": "000800",
@@ -70,6 +61,24 @@
           "prevClose": 85,
           "close": 14,
           "change": -0.8353,
+          "kind": "UNADJUSTED_CORPORATE_ACTION"
+        }
+      ]
+    },
+    {
+      "ticker": "005110",
+      "name": "한창",
+      "market": null,
+      "reason": "UNADJUSTED_CORPORATE_ACTION",
+      "violationCount": 1,
+      "rowsDropped": 3047,
+      "violations": [
+        {
+          "date": "2026-10-13",
+          "prevDate": "2026-10-12",
+          "prevClose": 36,
+          "close": 11,
+          "change": -0.6944,
           "kind": "UNADJUSTED_CORPORATE_ACTION"
         }
       ]
@@ -3607,6 +3616,24 @@
       ]
     },
     {
+      "ticker": "341170",
+      "name": "퓨쳐메디신",
+      "market": null,
+      "reason": "UNADJUSTED_CORPORATE_ACTION",
+      "violationCount": 1,
+      "rowsDropped": 1027,
+      "violations": [
+        {
+          "date": "2026-10-02",
+          "prevDate": "2026-10-01",
+          "prevClose": 17,
+          "close": 29,
+          "change": 0.7059,
+          "kind": "UNADJUSTED_CORPORATE_ACTION"
+        }
+      ]
+    },
+    {
       "ticker": "341310",
       "name": "이앤에치",
       "market": null,
@@ -3620,6 +3647,32 @@
           "prevClose": 14,
           "close": 2,
           "change": -0.8571,
+          "kind": "UNADJUSTED_CORPORATE_ACTION"
+        }
+      ]
+    },
+    {
+      "ticker": "413300",
+      "name": "티엘엔지니어링",
+      "market": null,
+      "reason": "UNADJUSTED_CORPORATE_ACTION",
+      "violationCount": 2,
+      "rowsDropped": 1024,
+      "violations": [
+        {
+          "date": "2026-11-27",
+          "prevDate": "2026-11-26",
+          "prevClose": 384,
+          "close": 163,
+          "change": -0.5755,
+          "kind": "UNADJUSTED_CORPORATE_ACTION"
+        },
+        {
+          "date": "2026-12-03",
+          "prevDate": "2026-12-02",
+          "prevClose": 225,
+          "close": 465,
+          "change": 1.0667,
           "kind": "UNADJUSTED_CORPORATE_ACTION"
         }
       ]
@@ -3705,16 +3758,16 @@
       ]
     }
   ],
-  "qualityExcludedCount": 151,
+  "qualityExcludedCount": 154,
   "qualityExcludedByReason": {
     "TRANSIENT_PRICE_SPIKE": 15,
-    "UNADJUSTED_CORPORATE_ACTION": 136
+    "UNADJUSTED_CORPORATE_ACTION": 139
   },
-  "qualityExcludedRate": 0.23338,
-  "keptZeroVolumeTransitions": 90974,
-  "keptComparableTransitions": 454055,
+  "qualityExcludedRate": 0.23088,
+  "keptZeroVolumeTransitions": 93298,
+  "keptComparableTransitions": 476967,
   "expectedRowsBasis": "listingPeriod",
-  "expectedRows": 545525,
+  "expectedRows": 570778,
   "missingRate": 0.0,
   "perTickerMissingWorst": [
     {
@@ -3891,6 +3944,14 @@
       "lastTraded": "2017-07-04",
       "expected": 775,
       "got": 775,
+      "missingRate": 0.0
+    },
+    {
+      "ticker": "005030",
+      "firstTraded": "2014-05-13",
+      "lastTraded": "2026-10-08",
+      "expected": 3044,
+      "got": 3044,
       "missingRate": 0.0
     },
     {
@@ -4108,114 +4169,105 @@
       "expected": 292,
       "got": 292,
       "missingRate": 0.0
-    },
-    {
-      "ticker": "015350",
-      "firstTraded": "2014-05-13",
-      "lastTraded": "2022-01-17",
-      "expected": 1891,
-      "got": 1891,
-      "missingRate": 0.0
     }
   ],
   "perTickerMissingOver": [],
   "analysisFrom": "2016-01-01",
-  "candidateCount": 1240,
-  "tickersWithData": 496,
-  "tickersInAnalysisWindow": 448,
+  "candidateCount": 1258,
+  "tickersWithData": 513,
+  "tickersInAnalysisWindow": 465,
   "tickersOutOfAnalysisWindow": 48,
-  "rawCandidateCoverageRate": 0.4,
+  "rawCandidateCoverageRate": 0.4078,
   "coverageAssumesFailuresOutOfWindow": true,
   "coverageAssumptionNote": "확보 실패 종목은 lastTraded를 모르므로 '분석 구간과 겹치는 폐지 종목'이라는 올바른 분모를 정확히 셀 수 없다. 전 구간 0행이라는 사실에서 '2014-05 이전 폐지이거나 상장 이력 없음'을 추론하고 전부 구간 밖으로 본다. 이 가정을 진단과 산출물에 스탬프로 남긴다 — 숨기면 나중에 사실로 굳는다(A1b의 listingHistoryUnverified와 같은 처리).",
-  "emptyRate": 0.4766,
+  "emptyRate": 0.4698,
   "exitAtVsDartModifyDate": {
-    "comparable": 496,
+    "comparable": 513,
     "same": 0,
-    "dartLater": 494,
-    "dartEarlier": 2,
+    "dartLater": 513,
+    "dartEarlier": 0,
     "note": "dartModifyDate는 DART 레코드 최종 수정일이지 폐지일이 아니다. 이 분포는 그 사실의 실측이며, 하류가 dartModifyDate를 exitAt으로 승격하지 못하게 하는 근거다."
   },
   "exitAtIsLastTradedNotEffectiveDate": true,
   "exitAtSemanticsNote": "마지막 '거래일'이지 상장폐지 '효력일'이 아니다. 정리매매 종료 후 효력이 발생하므로 실제 폐지일은 이 값 이상이다. EP(BF-1.1 §6)의 구간 판정에는 충분하지만 폐지일 자체가 필요하면 DART list.json 복원이 별도로 필요하다. 이 차이를 산출물 필드명(exitAtConfirmed)과 exitAtSource로 명시한다.",
   "stillTradingSuspects": [
-    "084180",
-    "196490"
+    "080420"
   ],
-  "stillTradingSuspectCount": 2,
-  "rowCountAfterExclusion": 545525,
-  "exitRecordCount": 496,
+  "stillTradingSuspectCount": 1,
+  "rowCountAfterExclusion": 570778,
+  "exitRecordCount": 513,
   "acceptanceFails": [],
   "acceptanceWarns": [
-    "품질 제외율 23.34% <= 20% (151종목 / 647) {'TRANSIENT_PRICE_SPIKE': 15, 'UNADJUSTED_CORPORATE_ACTION': 136}",
-    "마지막 거래일이 캘린더 끝 5거래일 이내인 종목 2건 ['084180', '196490'] — 폐지가 아니라 거래 중일 수 있다(A1b 차집합의 오분류 신호)"
+    "품질 제외율 23.09% <= 20% (154종목 / 667) {'TRANSIENT_PRICE_SPIKE': 15, 'UNADJUSTED_CORPORATE_ACTION': 139}",
+    "마지막 거래일이 캘린더 끝 5거래일 이내인 종목 1건 ['080420'] — 폐지가 아니라 거래 중일 수 있다(A1b 차집합의 오분류 신호)"
   ],
   "acceptancePassed": true,
   "years": {
     "2014": {
-      "rows": 36334,
-      "rawBytes": 4240802,
-      "gzBytes": 656136
+      "rows": 37276,
+      "rawBytes": 4351155,
+      "gzBytes": 675067
     },
     "2015": {
-      "rows": 55617,
-      "rawBytes": 6517472,
-      "gzBytes": 1027439
+      "rows": 57105,
+      "rawBytes": 6692057,
+      "gzBytes": 1057813
     },
     "2016": {
-      "rows": 58510,
-      "rawBytes": 6847043,
-      "gzBytes": 1052822
+      "rows": 60160,
+      "rawBytes": 7040563,
+      "gzBytes": 1085866
     },
     "2017": {
-      "rows": 55999,
-      "rawBytes": 6543800,
-      "gzBytes": 980386
+      "rows": 57700,
+      "rawBytes": 6743185,
+      "gzBytes": 1014293
     },
     "2018": {
-      "rows": 51487,
-      "rawBytes": 6025486,
-      "gzBytes": 918759
+      "rows": 53083,
+      "rawBytes": 6212748,
+      "gzBytes": 950508
     },
     "2019": {
-      "rows": 48619,
-      "rawBytes": 5675277,
-      "gzBytes": 834615
+      "rows": 50095,
+      "rawBytes": 5846182,
+      "gzBytes": 864332
     },
     "2020": {
-      "rows": 45821,
-      "rawBytes": 5331036,
-      "gzBytes": 752503
+      "rows": 47309,
+      "rawBytes": 5504954,
+      "gzBytes": 783131
     },
     "2021": {
-      "rows": 43277,
-      "rawBytes": 5050491,
-      "gzBytes": 726228
+      "rows": 44765,
+      "rawBytes": 5224453,
+      "gzBytes": 756769
     },
     "2022": {
-      "rows": 40654,
-      "rawBytes": 4721914,
-      "gzBytes": 654237
+      "rows": 42321,
+      "rawBytes": 4915545,
+      "gzBytes": 685459
     },
     "2023": {
-      "rows": 42414,
-      "rawBytes": 4891792,
-      "gzBytes": 620446
+      "rows": 44129,
+      "rawBytes": 5088032,
+      "gzBytes": 649028
     },
     "2024": {
-      "rows": 37373,
-      "rawBytes": 4291721,
-      "gzBytes": 492598
+      "rows": 40633,
+      "rawBytes": 4666104,
+      "gzBytes": 541021
     },
     "2025": {
-      "rows": 23950,
-      "rawBytes": 2743315,
-      "gzBytes": 271054
+      "rows": 27580,
+      "rawBytes": 3158957,
+      "gzBytes": 321177
     },
     "2026": {
-      "rows": 5470,
-      "rawBytes": 624879,
-      "gzBytes": 57952
+      "rows": 8622,
+      "rawBytes": 984838,
+      "gzBytes": 94344
     }
   },
-  "totalGzBytes": 9068702
+  "totalGzBytes": 9502978
 }
