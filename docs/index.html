@@ -5775,12 +5775,14 @@ function pinCard() {
       <td style="text-align:right"><button class="chip" data-unpin="${esc(t)}" aria-label="${esc(e.name)} 빼기" style="padding:1px 8px">×</button></td></tr>`;
   }).join('');
   const opts = state.pinOpen ? Object.entries(u).map(([t, e]) => `<option value="${esc(e.name)} (${esc(t)})"></option>`).join('') : '';
-  const sync = !lsGet('pinKey', '') ? '이 기기에만 저장 — 텔레그램으로 받은 동기화 링크를 한 번 열면 기기끼리 같아집니다'
+  const pinKr = pins.filter(t => /^[0-9A-Z]{6}$/.test(t) && /\d/.test(t)).slice(0, 20);   // 폰 페이지가 한 번에 받는 수
+  const sync = !LIVE_SERVER ? '이 기기에만 저장' : !lsGet('pinKey', '') ? '이 기기에만 저장 — 텔레그램으로 받은 동기화 링크를 한 번 열면 기기끼리 같아집니다'
     : String(state.pinSync || '').startsWith('err') ? `동기화 실패(${esc(state.pinSync.slice(4))}) — 이 기기 목록으로 표시` : '기기 간 동기화';
   return `<details class="card" data-pin-details${state.pinOpen ? ' open' : ''}><summary style="cursor:pointer;font-weight:600">내 관심종목 <span class="muted" style="font-weight:400">${pins.length}종목</span></summary>
     <input class="search" id="pinInput" list="pinList" placeholder="종목명·코드 입력 → 목록에서 고르면 추가" autocomplete="off" style="width:100%;max-width:320px;margin:8px 0 6px">
     <datalist id="pinList">${opts}</datalist>
     ${rows ? `<div class="table-wrap"><table><tbody>${rows}</tbody></table></div>` : '<p class="muted" style="margin:4px 0 0">아직 없습니다.</p>'}
+    ${pinKr.length ? `<p style="margin:8px 0 0"><a href="https://stock-alerts.wonithink.workers.dev/app#fav=${pinKr.join(',')}" target="_blank" rel="noopener">폰 1분 감시에 넣기 (국내 ${pinKr.length}종목)</a></p>` : ''}
     <p class="muted" style="margin:6px 0 0;font-size:11px">${sync} · 가격은 장중 10분 스냅샷 또는 최근 종가(목록 밖 종목은 다음 장중부터)</p></details>`;
 }
 function addPin(v) {

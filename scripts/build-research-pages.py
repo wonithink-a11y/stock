@@ -734,7 +734,10 @@ border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant
 .li .pill{margin:0 0 0 auto;flex:none}.kd{flex:none;width:64px;font-size:11.5px;color:var(--text-2)}
 .tabs.dates{position:static}.tabs.dates button{flex:0 0 auto;min-width:76px}
 .rnav{display:flex;gap:4px;align-items:center;margin:0 0 14px;border-bottom:1px solid var(--line)}.rnav a{color:var(--text-2);text-decoration:none;padding:10px 12px;min-height:44px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.ws{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:0 14px}.ws:first-of-type{border-top:0}.ws summary{display:flex;justify-content:space-between;gap:12px;padding:10px 0;min-height:44px;list-style:none;cursor:pointer}.ws summary::-webkit-details-marker{display:none}.ws summary .n{text-align:right;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.kv span{color:var(--text-2)}.kv b{font-weight:600;text-align:right}.kv b .meta{font-weight:400}.ws>a{display:inline-block;padding:10px 0 14px}
 .rnav a:hover{color:var(--text-1)}.rnav a[aria-current=page]{color:var(--text-1);border-bottom-color:var(--accent)}.rnav a:first-child{padding-left:0;font-weight:400}
+@media(max-width:480px){.rnav{gap:0}.rnav a{padding:10px 7px}.rnav a:first-child{padding-left:0}}
 .pill.new{background:var(--accent);color:var(--bg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.grid2 .panel{margin:0}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:8px;align-items:center;min-height:44px;padding:6px 14px;border-bottom:1px solid var(--line);color:var(--text-1);text-decoration:none}
@@ -799,7 +802,7 @@ document.querySelectorAll('.lc').forEach(function(el){
 """
 
 
-NAV = (("index.html", "후보"), ("paper.html", "장부"), ("industry-map.html", "산업지도"), ("reports.html", "리포트"))
+NAV = (("index.html", "후보"), ("paper.html", "장부"), ("watch.html", "관찰"), ("industry-map.html", "산업지도"), ("reports.html", "리포트"))
 
 
 def rnav(cur, up=""):
@@ -995,6 +998,34 @@ def build_paper():
     return page("리서치 — 가상 장부", body, 0, "paper.html")
 
 
+def build_watch():
+    """관찰 목록(scripts/picks_watch.py) — 종목마다 접힌 한 줄, 펼치면 자료."""
+    f = SRC / "picks" / "watch.json"
+    j = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"items": []}
+    its = j["items"]
+    body = hero("관찰 종목", f"장부 종목과 AI 가 이틀 이상 또는 둘 다 고른 종목 {len(its)}개" + (f" · {dlab(j['asOf'])} 종가" if its else ""))
+    qty = lambda v: "-" if v is None else f"{v:+,.0f}주"
+    kv = lambda *x: "".join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in x)
+
+    def card(x):
+        why = " · ".join(t for t in (f"{x['days']}일 나옴" if x.get("days") else "", "둘 다 고름" if x.get("both") else "") if t)
+        fin = "".join(f'<tr><td>{E(y["y"])}{" 추정" if y["est"] else ""}</td><td class="n">{won(y["sales"])}</td><td class="n">{won(y["op"])}</td></tr>' for y in x["fin"])
+        return (f'<details class="ws"><summary><span><b>{E(x["name"])}</b><br><span class="meta">{E(why or "장부 종목")}</span></span>'
+                f'<span class="n">{won(x["close"])}<br><span class="{dcls(x["d1"])}">{signed(x["d1"], 1)}</span></span></summary>'
+                + kv(("잠정 손절", won(x["stop"])), ("잠정 목표", won(x["target"])), ("기준가", f"{won(x['px'])} <span class=meta>{dlab(x['at'])[:5]}</span>"), ("한 달", signed(x["d20"], 1)),
+                     ("시가총액", E(x["mcap"] or "-")), ("PER / PBR", E(f"{x['per'] or '-'} / {x['pbr'] or '-'}")), ("52주", f"{won(x['lo52'])} ~ {won(x['hi52'])}"),
+                     ("외국인 5일", qty(x["foreign5"])), ("기관 5일", qty(x["inst5"])))
+                + (f'<div class="tw"><table><thead><tr><th>억 원</th><th class="n">매출</th><th class="n">영업이익</th></tr></thead><tbody>{fin}</tbody></table></div>' if fin else "")
+                + f'<a class="meta" href="https://m.stock.naver.com/domestic/stock/{E(x["code"])}/total">네이버 증권에서 보기</a></details>')
+    for g, t in (("book", "장부 종목"), ("ai", "AI 가 반복해 고른 종목")):
+        xs = [x for x in its if x["src"] == g]
+        if xs:
+            body += f'<h2>{t} <span class="meta">{len(xs)}개</span></h2><section class="panel">{"".join(map(card, xs))}</section>'
+    if not its:
+        body += '<p class="meta">아직 없음</p>'
+    return page("리서치 — 관찰 종목", body, 0, "watch.html")
+
+
 LEVEL_HEAD = '<div class="tw rk lvl"><table><thead><tr><th>종목</th><th class="n">{}</th><th class="n">{}</th><th class="n">손절</th><th class="n">목표</th></tr></thead><tbody>'
 
 
@@ -1018,6 +1049,7 @@ def build():
                                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (OUT / "reports.html").write_text(build_reports(items), encoding="utf-8")
     (OUT / "paper.html").write_text(build_paper(), encoding="utf-8")
+    (OUT / "watch.html").write_text(build_watch(), encoding="utf-8")
     print(OUT, "후보", len(days), "일 · 리포트", len(items), "개")
 
 

@@ -1,10 +1,12 @@
 // 폰 페이지(/app) — 태블릿 모의 자동매매 보기·켜기/끄기·긴급 정지와 해제·계획 적기/취소/청산·후보 판단. 화면은 phone-ui.js. 주문은 여기서 나가지 않는다(요청만 적고 태블릿이 매분 가져가 다시 검사한다).
 // 로그인·조작은 전부 패스키(지문). 인터넷에 열린 주소라 비밀번호를 두지 않는다 — 추측할 것이 없고, 실패한 시도는 KV 에 아무것도 쓰지 않는다(무료 쓰기 1,000/일 보호).
+// 관심종목(favs [{c,n,at,px,s,t}])은 태블릿과 무관하게 여기서 바로 적는다 — 기준값은 넣은 순간의 가격, 손절·목표는 잠정값. 1분 감시(cloudflare/watch)가 읽는다.
 // KV: app_keys [{id,spki,at,n}] · app_cmd [{n,op,id}] · hb {t,app} (상태와 처리한 번호 acked 는 하트비트에 실려 온다 — 쓰기가 늘지 않고, 목록은 폰만 고쳐서 서로 덮어쓰지 않는다)
 import { LABEL, REASONS, LOGIN, ENROLL, html, view, clientData } from './phone-ui.js';
+import { CODE, quotes, bars, levels, facts, readDay, summary } from './naver.js';
 
 const enc = new TextEncoder();
-const CH_MS = 3 * 60e3, SESS_S = 30 * 86400, INVITE_MS = 24 * 3600e3, MAX_KEYS = 5, ID = /^[\w-]{1,64}$/;
+const CH_MS = 3 * 60e3, SESS_S = 30 * 86400, INVITE_MS = 24 * 3600e3, MAX_KEYS = 5, MAX_FAV = 100, ID = /^[\w-]{1,64}$/;
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb = (s) => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const sha = async (b) => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
@@ -15,6 +17,8 @@ const SIG = /^cand:\d{8}:[\w.-]{1,20}:[0-9A-Z]{6}$/, NUM = /^\d{1,9}(\.\d{1,4})?
 export function argOk(op, arg) {
   if (['login', 'on', 'off', 'kill', 'resume'].includes(op)) return arg === '';
   if (op === 'cancel' || op === 'close') return ID.test(arg);
+  if (op === 'unfav') return CODE.test(arg);
+  if (op === 'fav') return arg.length < 150 && arg.split(',').every((c) => CODE.test(c)) && arg.split(',').length <= 20;
   if (!['new', 'watch', 'unwatch', 'reject'].includes(op) || arg.length > 1500) return false;
   let j; try { j = JSON.parse(arg); } catch { return false; }
   if (!j || typeof j !== 'object' || Array.isArray(j) || Object.values(j).some((x) => typeof x !== 'string')) return false;
@@ -53,6 +57,21 @@ export function addCmd(list, op, id, now) {
   return [...list.filter((c) => !(c.op === op && c.id === id) && !(TOGGLE.includes(op) && TOGGLE.includes(c.op))), { n, op, id }].slice(-30);
 }
 
+/** 관심종목 넣기·빼기. 돌려주는 글자가 있으면 거부 사유 */
+async function favEdit(env, op, arg, now, d) {
+  const favs = await d.kvJson(env, 'favs', []);
+  if (op === 'unfav') { await env.ALERTS.put('favs', JSON.stringify(favs.filter((x) => x.c !== arg))); return ''; }
+  const add = [...new Set(arg.split(','))].filter((c) => !favs.some((x) => x.c === c));
+  if (!add.length) return '';
+  if (favs.length + add.length > MAX_FAV) return `관심종목은 ${MAX_FAV}개까지입니다`;
+  let qs; try { qs = await quotes(add); } catch { return '시세를 받지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; }
+  const miss = add.filter((c) => !qs.some((q) => q.c === c && q.px > 0));
+  if (miss.length) return `찾을 수 없는 종목코드: ${miss.join(', ')}`;
+  const rows = await Promise.all(add.map(async (c) => { const q = qs.find((x) => x.c === c); return { c, n: q.n, at: now, px: q.px, ...levels(await bars(c, now).catch(() => []), q.px) }; }));
+  await env.ALERTS.put('favs', JSON.stringify([...favs, ...rows]));
+  return '';
+}
+
 /** 태블릿이 아직 처리하지 않은 요청 */
 export const pending = (cmds, hb) => { const done = new Set((hb && hb.app && hb.app.acked) || []); return cmds.filter((c) => !done.has(c.n)); };
 
@@ -61,12 +80,21 @@ export async function phone(request, env, url, d) {
   const sig = (m) => d.hmacHex(env, m), keys = () => d.kvJson(env, 'app_keys', []);
   if (!env.ADMIN_KEY) return new Response('Not Found', { status: 404 });
 
-  if (p === '/app' && get) {
+  const authed = async () => {
     const m = /(?:^|; )__Host-app=(\d+)\.([\w-]+)\.([0-9a-f]+)/.exec(request.headers.get('Cookie') || '');
-    const ok = m && +m[1] > Date.now() && d.sameHex(m[3], await sig(`app-sess|${m[1]}|${m[2]}`)) && (await keys()).some((k) => k.id === m[2]);
-    if (!ok) return html(LOGIN);
+    return !!m && +m[1] > Date.now() && d.sameHex(m[3], await sig(`app-sess|${m[1]}|${m[2]}`)) && (await keys()).some((k) => k.id === m[2]);
+  };
+  if ((p === '/app/fav' || p === '/app/stock') && get) {
+    if (!(await authed())) return bad('다시 로그인해 주세요', 401);
+    if (p === '/app/stock') { const c = url.searchParams.get('c') || ''; return CODE.test(c) ? Response.json(await facts(c).catch(() => ({ error: '자료를 받지 못했습니다' }))) : bad('형식 오류', 400); }
+    const k = new Date(Date.now() + 9 * 3600e3).toISOString(), favs = await d.kvJson(env, 'favs', []);
+    const [qs, rows] = await Promise.all([quotes(favs.map((x) => x.c)).catch(() => []), readDay(env.ALERTS, k.slice(0, 10).replaceAll('-', '')).catch(() => [])]);
+    return Response.json({ favs: favs.map((x) => { const q = qs.find((y) => y.c === x.c); return { ...x, base: x.px, px: q ? q.px : null, pct: q ? q.pct : null, halt: !!q && q.halt }; }), day: rows.length ? summary(rows, k.slice(11, 13) + k.slice(14, 16)) : null });
+  }
+  if (p === '/app' && get) {
+    if (!(await authed())) return html(LOGIN);
     const hb = await d.kvJson(env, 'hb', null);
-    return html(view(hb, pending(await d.kvJson(env, 'app_cmd', []), hb), Date.now(), d.esc, await d.kvJson(env, 'kill_req', null)), hb && hb.app ? clientData(hb.app) : null);
+    return html(view(hb, pending(await d.kvJson(env, 'app_cmd', []), hb), Date.now(), d.esc, await d.kvJson(env, 'kill_req', null)), clientData((hb && hb.app) || {}));
   }
   if (p === '/app/enroll' && get) return html(ENROLL);
 
@@ -96,11 +124,12 @@ export async function phone(request, env, url, d) {
     const key = (await keys()).find((k) => k.id === (j.cred || {}).id);
     let ok = false; try { ok = !!key && await verify(key, j.cred, await sig(`app-ch|${op}|${t}|${id}`), url); } catch { /* 깨진 입력 = 거부 */ }
     if (!ok) return bad(key ? '지문 확인에 실패했습니다' : '등록되지 않은 기기입니다');
-    const list = op === 'login' ? [] : pending(await d.kvJson(env, 'app_cmd', []), await d.kvJson(env, 'hb', null));
+    if (op === 'fav' || op === 'unfav') { const e = await favEdit(env, op, id, now, d); if (e) return bad(e, 400); }
+    const list = ['login', 'fav', 'unfav'].includes(op) ? [] : pending(await d.kvJson(env, 'app_cmd', []), await d.kvJson(env, 'hb', null));
     if (op === 'kill') {                                                          // 정지는 원래 있던 원격 킬 길로(기본+모든 프로필). 아직 안 간 '켜기·해제'는 지운다
       await d.killRequest(env, '폰 페이지');
       if (list.some((c) => ['on', 'resume'].includes(c.op))) await env.ALERTS.put('app_cmd', JSON.stringify(list.filter((c) => !['on', 'resume'].includes(c.op))));
-    } else if (op !== 'login') await env.ALERTS.put('app_cmd', JSON.stringify(addCmd(list, op, id, now)));   // ponytail: 읽고-고쳐-쓰기(잠금 없음) — 쓰는 사람이 한 명이라 충분
+    } else if (!['login', 'fav', 'unfav'].includes(op)) await env.ALERTS.put('app_cmd', JSON.stringify(addCmd(list, op, id, now)));   // ponytail: 읽고-고쳐-쓰기(잠금 없음) — 쓰는 사람이 한 명이라 충분
     const exp = now + SESS_S * 1000;
     return Response.json({ ok: true }, { headers: { 'Set-Cookie': `__Host-app=${exp}.${key.id}.${await sig(`app-sess|${exp}|${key.id}`)}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${SESS_S}` } });
   }

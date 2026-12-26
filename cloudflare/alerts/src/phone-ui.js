@@ -2,7 +2,7 @@
 // 오늘 후보·주석·변동폭은 공개 화면(GitHub Pages)에 있는 파일을 브라우저가 직접 읽는다 — 태블릿·서버 부담 없음, 무료 CPU 한도와 무관.
 const PAGES = 'https://wonithink-a11y.github.io';
 const STALE_MS = 12 * 60e3;
-export const LABEL = { login: '로그인', on: '자동매매 켜기', off: '자동매매 끄기', cancel: '계획 취소', close: '지금 청산', kill: '긴급 정지', resume: '긴급 정지 해제', new: '새 계획 저장', watch: '관망', unwatch: '관망 끝내기', reject: '기각' };
+export const LABEL = { login: '로그인', on: '자동매매 켜기', off: '자동매매 끄기', cancel: '계획 취소', close: '지금 청산', kill: '긴급 정지', resume: '긴급 정지 해제', new: '새 계획 저장', watch: '관망', unwatch: '관망 끝내기', reject: '기각', fav: '관심종목 추가', unfav: '관심종목 빼기' };
 export const REASONS = { valuation: '가격이 비싸다', chart: '차트가 안 좋다', 'already-held': '이미 들고 있다', rebuttal: '반증을 보고 접었다', size: '자금·한도', other: '기타' };   // 태블릿 plans.REJECT_REASONS 와 같게
 
 const CSS = `:root{--bg:#0c0e13;--fg:#f2f4f7;--card:#161a22;--mut:#8a93a3;--line:rgba(255,255,255,.07);--chip:#212734;--acc:#3b82f6;--acct:#7fb0ff;--up:#f04452;--dn:#5b9bff;--ok:#2fca8b;--bad:#f5616a;--warn:#f5b73b}
@@ -37,7 +37,7 @@ function client() {
       const c = await post('/app/ch', { op, id });
       const k = await navigator.credentials.get({ publicKey: { challenge: new TextEncoder().encode(c.ch), rpId: location.hostname, userVerification: 'required', timeout: 90000 } }), r = k.response;
       await post('/app/do', { op, id, t: c.t, cred: { id: k.id, authData: b64(r.authenticatorData), clientData: b64(r.clientDataJSON), sig: b64(r.signature) } });
-      if (location.pathname === '/app') { if (['new', 'login'].includes(op)) location.hash = 'trade'; location.reload(); } else location.replace('/app');
+      if (location.pathname === '/app') { if (op === 'fav') location.hash = 'fav'; else if (op === 'new' || (op === 'login' && !location.hash.startsWith('#fav'))) location.hash = 'trade'; location.reload(); } else location.replace('/app');
     } catch (e) { msg(why(e), 'bad'); b.disabled = false; busy = false; }
   }
   async function enroll(b) {
@@ -55,10 +55,11 @@ function client() {
   // ---- 탭
   const tabs = $$('[data-tab]');
   function show() {
-    const cur = ['trade', 'cand', 'log'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'trade';
+    const want = location.hash.slice(1).split('=')[0], cur = tabs.some((t) => t.dataset.tab === want) ? want : 'trade';
     tabs.forEach((t) => { t.hidden = t.dataset.tab !== cur; });
     $$('[data-go]').forEach((b) => (b.dataset.go === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
     if (cur === 'cand') cand();
+    if (cur === 'fav') fav();
   }
 
   // ---- 후보
@@ -95,6 +96,45 @@ function client() {
     if (th || rb) body.append(h('div', 'm', 'AI 주석(' + String(ep.asOf || '').slice(4).replace(/(..)/, '$1-') + ' 기준) — 매매 신호가 아닙니다.'));
     return h('details', 'i', h('summary', '', h('div', 'r', h('span', '', x.rank + '. ', h('b', '', x.name || x.ticker), h('span', 'm', ' ' + x.ticker)), h('span', '', String(x.finalScore))), pills), body);
   }
+
+  // ---- 관심종목
+  let NM = null;
+  const px = (x) => (x === null || x === undefined ? '-' : won(x)), sg = (x, u, k) => (x === null || x === undefined ? '-' : (x > 0 ? '+' : x < 0 ? '−' : '') + (k ? Math.abs(x).toFixed(k) : won(Math.abs(x))) + u);
+  const row2 = (a, b) => h('div', 'r', h('span', 'm', a), h('span', '', b));
+  async function fav() {
+    const box = $('#favs'), q = /^#fav=([0-9A-Z,]+)$/.exec(location.hash);
+    if (q && !$('#favq').value) $('#favq').value = q[1];
+    if (!NM) { NM = {}; fetch(D.data + 'a5-latest.json').then((r) => r.json()).then((j) => { j.items.forEach((x) => { NM[x.n] = x.t; }); $('#favn').replaceChildren(...j.items.map((x) => { const o = h('option', ''); o.value = x.n; o.label = x.t; return o; })); }).catch(() => { NM = null; }); }
+    try {
+      const r = await fetch('/app/fav'), j = await r.json(); if (!r.ok) throw Error(j.error);
+      const hit = (c) => ((j.day || {}).hits || []).filter((x) => x.c === c).map((x) => x.t.slice(0, 2) + ':' + x.t.slice(2) + ' ' + { S: '손절', T: '목표', U: '+10%', D: '−10%' }[x.k]);
+      $('#favc').textContent = j.favs.length + '개';
+      box.replaceChildren(...(j.favs.length ? j.favs.map((x) => favItem(x, hit(x.c))) : [h('div', 'm', '없습니다. 위에서 종목을 추가하세요.')]));
+      const y = j.day;
+      $('#favd').textContent = y ? '1분 감시 ' + y.last.t.slice(0, 2) + ':' + y.last.t.slice(2) + ' · 오늘 ' + y.recorded + '/' + y.minutes + '분 기록' + (y.delayMid === null ? '' : ' · 시세 지연 보통 ' + y.delayMid + '초') : '오늘 1분 감시 기록이 아직 없습니다(평일 09:00~15:30).';
+    } catch (e) { box.replaceChildren(h('div', 'warn', '관심종목을 불러오지 못했습니다(' + e.message + ').')); }
+  }
+  function favItem(x, hit) {
+    const body = h('div', ''), more = h('div', 'm', '불러오는 중…'), del = h('button', 's g', '빼기'); let got = false;
+    del.type = 'button'; del.onclick = () => act(del, 'unfav', x.c);
+    body.append(row2('잠정 손절', px(x.s)), row2('잠정 목표', px(x.t)), row2('넣은 날 가격', px(x.base) + ' (' + new Date(x.at + 324e5).toISOString().slice(5, 10) + ')'), more, del);
+    const e = h('details', 'i', h('summary', '', h('div', 'r', h('span', '', h('b', '', x.n), h('span', 'm', ' ' + x.c)), h('span', '', px(x.px), h('br', ''), h('span', x.pct > 0 ? 'up' : x.pct < 0 ? 'dn' : 'm', x.halt ? '거래정지' : sg(x.pct, '%', 2)))), h('div', '', ...hit.map((t) => h('span', 'p t warn', t)))), body);
+    e.addEventListener('toggle', async () => {
+      if (!e.open || got) return; got = true;
+      try {
+        const j = await (await fetch('/app/stock?c=' + x.c)).json(); if (j.error) throw Error(j.error);
+        more.className = ''; more.replaceChildren(row2('시가총액', j.mcap || '-'), row2('PER / PBR', (j.per || '-') + ' / ' + (j.pbr || '-')), row2('52주', (j.lo52 || '-') + ' ~ ' + (j.hi52 || '-')), row2('외국인 5일', sg(j.foreign5, '주')), row2('기관 5일', sg(j.inst5, '주')),
+          ...(j.fin.length ? [h('h3', '', '매출 / 영업이익 (억 원)'), ...j.fin.map((f) => row2(f.y, px(f.sales) + ' / ' + (f.op < 0 ? '−' + won(-f.op) : px(f.op))))] : []));
+      } catch (z) { got = false; more.textContent = '자료를 받지 못했습니다. 접었다 다시 펼쳐 주세요.'; }
+    });
+    return e;
+  }
+  if ($('#favb')) $('#favb').onclick = () => {
+    const v = $('#favq').value.trim(), codes = v.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (NM && NM[s]) || s.toUpperCase());
+    if (!codes.length || codes.some((c) => !/^[0-9A-Z]{6}$/.test(c))) return msg('종목 이름을 목록에서 고르거나 6자리 코드를 넣으세요.', 'warn');
+    if (codes.length > 20) return msg('한 번에 20개까지 추가할 수 있습니다.', 'warn');
+    act($('#favb'), 'fav', [...new Set(codes)].join(','));
+  };
 
   // ---- 새 계획
   const f = $('#plan'), F = ['symbol', 'entryLow', 'entryHigh', 'stop', 'target', 'riskPct', 'validDays', 'invalidation', 'thesis', 'tag'];
@@ -141,7 +181,7 @@ function client() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'enroll') enroll(b); else if (b.dataset.go) { location.hash = b.dataset.go; scrollTo(0, 0); } else if (b.dataset.op) act(b, b.dataset.op, b.dataset.id || '');
   });
-  if (tabs.length) { addEventListener('hashchange', show); show(); setInterval(() => { if (!busy && !editing && !document.hidden && location.hash !== '#cand') location.reload(); }, 30000); }
+  if (tabs.length) { addEventListener('hashchange', show); show(); setInterval(() => { if (!busy && !editing && !document.hidden && !/^#(cand|fav)/.test(location.hash)) location.reload(); }, 30000); }
   if (/; wv\)/.test(navigator.userAgent) && $('#msg') && !$('#msg').textContent) msg(INAPP, 'warn');       // 텔레그램 등 앱 안 브라우저(WebView)는 패스키가 안 된다(2026-12-26 실측)
 }
 
@@ -165,7 +205,9 @@ export const clientData = (a) => ({ data: `${PAGES}/stock/data/`, allow: a.allow
 /** 상태 화면. hb 가 없거나 묵었으면 켜짐으로 말하지 않는다. */
 export function view(hb, cmds, now, esc, kill = null) {
   const a = hb && hb.app, age = hb ? Math.max(0, Math.round((now - hb.t) / 60000)) : null, fresh = !!hb && now - hb.t < STALE_MS, MSG = '<div id="msg" role="status"></div>';
-  if (!a) return `<h1>모의 자동매매</h1>${MSG}<div class="c"><div class="r"><h2>태블릿</h2><span class="p warn">상태 없음</span></div><div class="m">${hb ? '태블릿은 살아 있지만 새 프로그램이 아직 아닙니다. 태블릿에서 설치 명령을 실행하세요.' : '태블릿 신호를 받은 적이 없습니다.'}</div></div>`;
+  const FAV = `<section data-tab="fav" hidden><div class="c"><h2>관심종목 추가</h2><label>종목 이름이나 코드(여러 개는 쉼표로)<input id="favq" list="favn" autocomplete="off"></label><datalist id="favn"></datalist><button type="button" class="w" id="favb">지문으로 추가</button></div>
+<div class="c"><div class="r"><h2>내 관심종목</h2><span class="m" id="favc"></span></div><div id="favs" class="list"><div class="m">불러오는 중…</div></div></div><div class="m" id="favd"></div><div class="m">손절·목표는 넣은 날 가격과 평소 변동폭으로 계산한 잠정값입니다. 지금은 기록만 하고 알림은 보내지 않습니다.</div></section>`;
+  if (!a) return `<h1>모의 자동매매</h1>${MSG}<section data-tab="trade"><div class="c"><div class="r"><h2>태블릿</h2><span class="p warn">상태 없음</span></div><div class="m">${hb ? '태블릿은 살아 있지만 새 프로그램이 아직 아닙니다. 태블릿에서 설치 명령을 실행하세요.' : '태블릿 신호를 받은 적이 없습니다.'}</div></div></section>${FAV}<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="fav">관심</button></nav>`;
   const v2 = a.v >= 2, on = a.auto === 'execute', tog = cmds.find((c) => c.op === 'on' || c.op === 'off'), res = cmds.find((c) => c.op === 'resume'), held = a.plans.filter((p) => ['entering', 'held', 'exiting'].includes(p.status)).length;
   const asked = (op, id) => cmds.some((c) => c.op === op && c.id === id), others = cmds.filter((c) => !['cancel', 'close'].includes(c.op));
   const [pill, cls, note] = !fresh ? ['태블릿 응답 없음', 'bad', `마지막 신호 ${age}분 전. 마지막으로 받은 상태는 ${a.killed ? '긴급 정지' : on ? '켜짐' : '꺼짐'}입니다.`]
@@ -201,6 +243,6 @@ ${field('symbol', '종목코드', 'maxlength="6" list="names" autocapitalize="ch
 ${field('thesis', '근거 한 줄 (선택)', 'maxlength="200"')}${field('invalidation', '무효 조건 (선택)', 'maxlength="200"')}${field('tag', '분류 (선택)', 'maxlength="20"')}<div class="m">미리 채운 가격은 규칙 계산값입니다(손절 = 하루 변동폭의 3배, 목표 = 손절 폭의 1.5배). 고칠 수 있습니다.</div><h3>점검</h3><div id="pcheck"></div><button type="button" class="w" id="psave" disabled>지문으로 저장</button></form>
 <div class="c"><div class="r"><h2>오늘 후보</h2><span class="m" id="asof"></span></div><div id="cand" class="list"></div><button type="button" class="w g" id="pnew">종목코드로 직접 적기</button></div>
 <div class="c"><h2>관망</h2>${watch || none('없습니다.')}</div>`}</section>
-<section data-tab="log" hidden><div class="c"><h2>주문 기록</h2>${!v2 ? old : orders || none('아직 낸 주문이 없습니다.')}</div><div class="c"><h2>최근 결과</h2>${done || none('아직 끝난 계획이 없습니다.')}</div></section>
-<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="cand">후보</button><button data-go="log">기록</button></nav>`;
+${FAV}<section data-tab="log" hidden><div class="c"><h2>주문 기록</h2>${!v2 ? old : orders || none('아직 낸 주문이 없습니다.')}</div><div class="c"><h2>최근 결과</h2>${done || none('아직 끝난 계획이 없습니다.')}</div></section>
+<nav aria-label="화면"><button data-go="trade">매매</button><button data-go="cand">후보</button><button data-go="fav">관심</button><button data-go="log">기록</button></nav>`;
 }

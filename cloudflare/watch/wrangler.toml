@@ -1,0 +1,11 @@
+name = "stock-watch"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false                                  # 주소 없음 — 크론만 돈다. 기록은 stock-alerts 의 GET /watch(관리 키)와 폰 페이지 '관심' 탭에서 본다
+
+[triggers]
+crons = ["* 0-6 * * 1-5"]                            # 평일 09:00~15:59 KST. ★ 계정 무료 한도 5개를 이것으로 다 쓴다(stock-alerts 4 + 1)
+
+[[kv_namespaces]]
+binding = "ALERTS"
+id = "b5692a2364a84cc0b6d824c7d6acbe6e"      # stock-alerts 와 같은 저장소(관심종목 favs 를 읽고 w: 기록만 쓴다)
