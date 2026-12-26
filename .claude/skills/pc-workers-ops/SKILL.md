@@ -13,12 +13,13 @@ description: 서버 없이 도는 알림(Cloudflare Workers)과 PC 작업 스케
 | SVIX 신호·가격 목표·SVIX/SOXL 10% 단계·장중 VIX 단계·마감 요약 | Cloudflare Workers `stock-alerts` (크론 4개) | `cloudflare/alerts/src/`, 상수는 `index.js` 상단 |
 | 마감 리포트가 안 올라온 날(07:40 미국·18:40 한국, 휴장은 조용) | 같은 Workers, 매분 크론 안의 `reportMissingJob` | `core.js reportDue` · 숫자 검산은 Actions `market-report-check` |
 | 폰 페이지 `/app`(지문 로그인 · 모의 자동매매 켜기/끄기 · 계획 취소) | 같은 Workers `src/phone.js` + 태블릿 `autotrader/phone.py`(run-loop 이 매분 부름) | 시험 `scripts/test-autotrader-phone.py`(서버 쪽 `test/phone.mjs` 포함) · 등록 링크 `POST /app/invite`(텔레그램으로만 감) · 폰 분실 `DELETE /app/keys` — 둘 다 관리 키 |
+| 관찰·관심 종목 1분 감시(**기록만**) | 별도 Workers `stock-watch` | `cloudflare/watch/` · 시험 `node scripts/test-stock-watch.js` · 기록 보기 `GET /watch`(관리 키) |
 | 자동매매 웹 + 모의 스냅샷 | 이 PC 작업 스케줄러 `stock-autotrader-web`·`-snapshot` | `scripts/run-autotrader-pc.ps1`, 상태 `autotrader\state\`(gitignore) |
 
 ## 1. Workers 를 고칠 때
 
 1. 코드 수정(`src/core.js` 순수 로직 · `src/index.js` 크론·전송·관리 HTTP). 파이썬 정본(`scripts/vix-signal-alert.py`·`price-target-alert.py`)이 있는 로직은 정본과 같게 — 바꿨으면 `node cloudflare/alerts/test/parity.mjs`(8,631건), 새 로직은 `node cloudflare/alerts/test/unit.mjs` 에 시험을 더한다. **통과를 보고 배포한다.**
-2. 크론을 늘리면 무료 한도(계정당 5개, 지금 4개)·요청당 외부 요청 50건·CPU 10ms 를 먼저 센다. 한도 숫자는 기억이 아니라 공식 문서로(`cost-check` 스킬).
+2. **크론 요일은 `MON-FRI` 로 쓴다 — Cloudflare 숫자는 1 = 일요일이라 `1-5` 면 금요일이 빠진다.** 크론을 늘리면 무료 한도(계정당 5개, **지금 5개로 꽉 참**)·요청당 외부 요청 50건·CPU 10ms 를 먼저 센다. 한도 숫자는 기억이 아니라 공식 문서로(`cost-check` 스킬).
 3. 커밋 → 배포: `run_in_terminal` 로 `npx.cmd wrangler deploy`(cwd `cloudflare/alerts`) → `read_terminal` 로 `schedule:` 줄 4개와 `Deployed` 를 **내가 직접 읽어 확인**한다(사용자에게 스크린샷을 요구하지 않는다).
 4. 주문은 없다. 알림 종류를 바꾸면 피로도(즉시는 소수·큰 폭만, 나머지는 하루 두 번 요약)를 먼저 따진다.
 

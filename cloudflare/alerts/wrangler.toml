@@ -2,8 +2,9 @@ name = "stock-alerts"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# ★ Cloudflare 요일 숫자는 1 = 일요일이다. 1-5 는 일~목이라 금요일이 빠진다(2026-12-26 발견) — 반드시 MON-FRI 로 쓴다
 [triggers]
-crons = ["* * * * *", "10 22 * * 1-5", "40 6 * * 1-5", "10 21 * * 1-5"]
+crons = ["* * * * *", "10 22 * * MON-FRI", "40 6 * * MON-FRI", "10 21 * * MON-FRI"]
 
 [[kv_namespaces]]
 binding = "ALERTS"

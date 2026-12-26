@@ -119,3 +119,9 @@ await t('마감 리포트가 없으면 07:40·18:40 에 한 번 알리고, 있�
 });
 
 console.log(`OK ${n}/${n}`);
+{ // 크론 → 작업 연결: 요일 표기가 달라도 분·시로 맞는 작업이 돈다(금요일 국내 마감 요약)
+  calls = []; const FRI = Date.parse('2026-11-20T06:40:00Z'), day = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).includes('fchart') ? (calls.push({ url: String(u) }), new Response('<item data="20261119|1|1|1|100|1" /><item data="20261120|1|1|1|110|1" />')) : day(u, i));
+  for (const cron of ['40 6 * * MON-FRI', '40 6 * * 2-6']) { calls = []; const ps = []; await worker.scheduled({ cron, scheduledTime: FRI }, env, { waitUntil: (p) => ps.push(p) }); await Promise.all(ps); assert.match(sent()[0].text, /마감 요약 국내/); }
+  console.log('OK 크론 연결');
+}
