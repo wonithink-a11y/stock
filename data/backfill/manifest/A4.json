@@ -5,41 +5,28 @@
   "target": "data/backfill/supplyDemand/a4",
   "targetKind": "dir",
   "targetExt": ".jsonl.gz",
-  "hash": "sha256:e10fcf3aed2421ad",
+  "hash": "sha256:4522d0bf8196ba62",
   "fileCount": 11,
   "upstream": {
-    "A0.5": "sha256:d4a9a5ed2574bf85",
-    "A1a": "sha256:4767ab9e83034425"
+    "A0.5": "sha256:28d7175a3a438c49",
+    "A1a": "sha256:672411fc83dc2181"
   },
   "policyHash": {
     "registry": "sha256:d1c2a4032d71418f",
     "registryVersion": "REG-1.8",
     "universe": "sha256:1325e19e37807f9a",
-    "supplyDemand": "sha256:9cac4ab51b1322ed"
+    "supplyDemand": "sha256:f75f47f04aca6a8a"
   },
-  "recordCount": 36734,
-  "candidateCount": 2580,
-  "tickersWithData": 2060,
-  "tickersWithDataRate": 0.7984,
-  "emptyCount": 517,
-  "unresolvedCount": 3,
-  "unresolved": [
-    {
-      "ticker": "074600",
-      "reason": "일부 측정치만 빈 응답 — 부분 응답은 병합하지 않는다"
-    },
-    {
-      "ticker": "034230",
-      "reason": "일부 측정치만 빈 응답 — 부분 응답은 병합하지 않는다"
-    },
-    {
-      "ticker": "033340",
-      "reason": "일부 측정치만 빈 응답 — 부분 응답은 병합하지 않는다"
-    }
-  ],
-  "missingRate": 0.00933,
+  "recordCount": 220124,
+  "candidateCount": 2599,
+  "tickersWithData": 2528,
+  "tickersWithDataRate": 0.9727,
+  "emptyCount": 71,
+  "unresolvedCount": 0,
+  "unresolved": [],
+  "missingRate": 0.02164,
   "actualDataFrom": "2016-01-04",
-  "actualDataTo": "2026-10-30",
+  "actualDataTo": "2026-12-24",
   "smokeTest": false,
-  "generatedAt": "2026-11-02T04:03:04.449Z"
+  "generatedAt": "2026-12-26T10:27:22.993Z"
 }
