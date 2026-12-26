@@ -51,5 +51,8 @@ const load = (p) => import(pathToFileURL(path.join(__dirname, '..', 'cloudflare'
     const py = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import sys,json;sys.path.insert(0,"scripts");import picks_paper as p;b=json.load(sys.stdin);print(json.dumps(p.levels([("d",0,*x) for x in b],b[-1][2])))'], { input: JSON.stringify(b), cwd: path.join(__dirname, '..') }));
     assert.deepStrictEqual(N.levels(b, p), { s: Math.round(py[0]), t: Math.round(py[1]) }); assert.deepStrictEqual(N.levels(b.slice(0, 14), p), { s: null, t: null });
   });
+  await ok('크론 요일은 숫자로 쓰지 않는다(Cloudflare 는 1 = 일요일이라 1-5 면 금요일이 빠진다)', () => {
+    for (const w of ['alerts', 'watch']) for (const c of /crons = \[(.*)\]/.exec(require('fs').readFileSync(path.join(__dirname, '..', 'cloudflare', w, 'wrangler.toml'), 'utf8'))[1].match(/"[^"]+"/g)) assert.ok(/ (\*|MON-FRI)"$/.test(c), c);
+  });
   console.log(`OK ${n}/${n}`);
 })().catch((e) => { console.error(e); process.exit(1); });

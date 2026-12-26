@@ -1,8 +1,8 @@
 // stock-alerts — Cloudflare Workers(무료). 주문 없음. 크론 4개(무료 한도 5개):
 //   */5 * * * *    가격 목표 + 소수 종목 등락률(±MOVE_STEP% 단계) + 장중 VIX 20·25·30… 단계(참고용) — 장 밖이면 시세 조회 없이 끝  [텔레그램+카카오]
-//   10 22 * * 1-5  SVIX 신호 알림(UTC 22:10 = KST 07:10 화~토, 미국 마감 뒤)                       [텔레그램+카카오]
-//   40 6 * * 1-5   국내 마감 요약(KST 15:40) — 코스피200·코스닥150(ETF)                           [텔레그램만]
-//   10 21 * * 1-5  미국 마감 요약(KST 06:10, 서머타임이어도 마감 뒤) — S&P500·나스닥100·감시 종목  [텔레그램만]
+//   10 22 * * MON-FRI  SVIX 신호 알림(UTC 22:10 = KST 07:10 화~토, 미국 마감 뒤)                       [텔레그램+카카오]
+//   40 6 * * MON-FRI   국내 마감 요약(KST 15:40) — 코스피200·코스닥150(ETF)                           [텔레그램만]
+//   10 21 * * MON-FRI  미국 마감 요약(KST 06:10, 서머타임이어도 마감 뒤) — S&P500·나스닥100·감시 종목  [텔레그램만]
 // 상태: KV ALERTS — targets · fired · vix_last · move_state · kakao_token. 시크릿: TELEGRAM_BOT_TOKEN · TELEGRAM_CHAT_ID · KAKAO_REST_API_KEY · (KAKAO_CLIENT_SECRET) · ADMIN_KEY
 import { vixAlert, checkTargets, parseNaverQuote, checkMoves, checkVixLevel, digestMessage, marketOpen, etDate, tid, evalStops, stopLine, stopId, deadmanDue, reportDue, MAX_STOPS } from './core.js';
 import { phone, phoneAdmin, pending } from './phone.js';
@@ -10,7 +10,7 @@ import { quotes, readDay, summary } from './naver.js';
 
 const DASH = 'https://wonithink-a11y.github.io/stock/';
 const UA = { 'User-Agent': 'Mozilla/5.0' };
-const VIX_CRON = '10 22 * * 1-5', KR_DIGEST_CRON = '40 6 * * 1-5', US_DIGEST_CRON = '10 21 * * 1-5', MIN_CRON = '* * * * *';
+const VIX_CRON = '10 22 * * MON-FRI', KR_DIGEST_CRON = '40 6 * * MON-FRI', US_DIGEST_CRON = '10 21 * * MON-FRI', MIN_CRON = '* * * * *';
 const WATCH_US = ['SVIX', 'SOXL'];                                                   // 등락률 알림·미국 요약에 넣는 종목
 const US_INDEX = [['^GSPC', 'S&P500'], ['^NDX', '나스닥100']];
 const KR_INDEX = [['KPI200', '코스피200'], ['229200', '코스닥150(KODEX ETF)']];      // 코스닥150 지수는 무료 시세에 없어 ETF 로 대신한다
@@ -298,7 +298,8 @@ async function admin(request, env) {
 export default {
   async scheduled(event, env, ctx) {
     const now = new Date(event.scheduledTime);
-    const job = { [VIX_CRON]: () => vixJob(env, now), [KR_DIGEST_CRON]: () => digestJob(env, now, 'KR'), [US_DIGEST_CRON]: () => digestJob(env, now, 'US'), [MIN_CRON]: () => minuteJob(env, now) }[event.cron];
+    const at = (c) => c.split(' ').slice(0, 2).join(' ');                 // 분·시로만 맞춘다 — 요일 표기가 바뀌어 와도 다른 작업으로 새지 않게
+    const job = { [at(VIX_CRON)]: () => vixJob(env, now), [at(KR_DIGEST_CRON)]: () => digestJob(env, now, 'KR'), [at(US_DIGEST_CRON)]: () => digestJob(env, now, 'US'), [at(MIN_CRON)]: () => minuteJob(env, now) }[at(event.cron)];
     ctx.waitUntil(job ? job() : priceJob(env, now));
   },
   fetch: admin,
