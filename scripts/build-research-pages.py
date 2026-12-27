@@ -602,6 +602,28 @@ def first_pick(day):
     return out
 
 
+def quarter_warn(q):
+    """최근 확정 분기 실적이 전년 같은 분기보다 나빠졌으면 이유 글, 아니면 None. 전년 분기가 없으면 적자만 본다."""
+    heads = (q or {}).get("heads") or []
+    done = [i for i, h in enumerate(heads) if "추정" not in h]
+    if not done:
+        return None
+    i, h = done[-1], heads[done[-1]]
+    ago = heads.index(f"{int(h[:4]) - 1}{h[4:]}") if f"{int(h[:4]) - 1}{h[4:]}" in heads else None
+    at = lambda k, j: (q.get(k) or [None] * len(heads))[j] if j is not None else None
+    why = []
+    now, was = at("매출액", i), at("매출액", ago)
+    if now is not None and was and was > 0 and now / was <= 0.8:
+        why.append(f"매출 {(now / was - 1) * 100:+.0f}%")
+    for k in ("영업이익", "당기순이익"):
+        now, was = at(k, i), at(k, ago)
+        if now is not None and now < 0:
+            why.append(f"{k} 적자" + (" 전환" if was is not None and was > 0 else ""))
+        elif k == "영업이익" and now is not None and was and was > 0 and now / was <= 0.7:
+            why.append(f"{k} {(now / was - 1) * 100:+.0f}%")
+    return f"{h} 실적 악화 · " + " · ".join(why) if why else None
+
+
 def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, warn=None, st=None):
     x, dd = met.get(c, {}), det.get(c, {})
     whos = [w for w in ("claude", "gemini") if any(p["code"] == c for p in sel[w][k])]
@@ -613,6 +635,8 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
         badges += f'<span class="pill">{nth}번째 선정</span>'
     if warn is not None:
         badges = f'<span class="pill crit">매출 감소 경고 {signed(warn, 0)}</span>' + badges
+    qw = quarter_warn(dd.get("quarter"))
+    qwarn = f'<p><span class="pill crit">{E(qw)}</span></p>' if qw else ""
     chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
         ("매출 성장", signed(x.get("growth"), 0), x.get("growth"), True), ("영업이익률", f0(x.get("opm"), 1) + "%", None, False),
         ("ROE", f0(x.get("roe"), 1), None, False), ("PER", f0(x.get("per"), 1), None, False), ("PBR", f0(x.get("pbr"), 2), None, False))
@@ -647,7 +671,7 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
     if price or fin:                                          # 그래프까지 펼치면 카드 하나가 폰 화면 한 장을 넘는다
         price = f'<details class="why"><summary>주가·실적 그래프</summary>{price}{fin}</details>'
     return (f'<article class="card" id="{k}-{c}"><header><b>{E(names.get(c, c))}</b><span class="meta">{c}</span><span class="bdg">{badges}</span></header>'
-            f'<div class="chips">{chips}</div>{since}{why}{price}</article>')
+            f'{qwarn}<div class="chips">{chips}</div>{since}{why}{price}</article>')
 
 
 def view_picks(day, text):
@@ -1138,6 +1162,9 @@ def selftest():
     assert signed(-3.21) == "▼ 3.2%" and signed(0) == "― 0.0%"
     assert "rect" in bar_chart([("a", 5, False), ("b", -3, True), ("c", None, False)]) and "자료 없음" in bar_chart([("a", 1, False), ("c", None, False)])
     assert hbars([("x", None)]) == "" and range_bar(1, 1, 1) == "" and line_chart([("a", 1)]) == ""
+    q = {"heads": ["2025.09", "2026.06", "2026.09", "2026.12(추정)"], "매출액": [888, 1, 697, 9], "영업이익": [198, 1, 93, -9], "당기순이익": [66, 1, -5, 9]}
+    assert quarter_warn(q) == "2026.09 실적 악화 · 매출 -22% · 영업이익 -53% · 당기순이익 적자 전환", quarter_warn(q)
+    assert quarter_warn({**q, "매출액": [1, 1, 2, 0], "영업이익": [1, 1, 2, 0], "당기순이익": [1, 1, 2, 0]}) is None and quarter_warn(None) is None
     w = warn_list({"1": -30.0}, {"1": "<가>"})
     assert "1개 기업" in w and "&lt;가&gt;" in w and warn_list({}, {}) == ""
     L = lambda d, w, k, c, p=100: {"date": d, "who": w, "cat": k, "code": c, "price": p, "kosdaq": 100}
