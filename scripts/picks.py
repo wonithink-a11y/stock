@@ -9,7 +9,7 @@
 후보군 규칙(코드가 정한다 — LLM 은 후보군 밖을 못 고른다, 고르면 버린다). 재무 = 네이버 최근 4개 확정 분기(추정치 제외), 2026-12-27 부터:
   매출 성장 = 마지막 결산 뒤 누적 매출 ÷ 전년 같은 기간 · 영업이익률·PER = 최근 4분기 합 · PBR·ROE·부채비율 = 최근 분기 · 2년 연평균만 연간
   (그 전에는 연간 실적만 봐서, 12월에 매출이 64% 줄어든 선익시스템이 +357% 성장·PER 5.2 로 뽑혔다)
-  unicorn   시총 ≥ 1,000억 · 최근 매출 성장 ≥ 30% · 2년 연평균 ≥ 25%            → 매출 성장 순 25개
+  unicorn   시총 1,000억~5조 · 최근 매출 성장 ≥ 30% · 2년 연평균 ≥ 25%          → 매출 성장 순 25개, 네이버 업종당 5개까지(상한 둘은 2026-12-27 추가)
   tenbagger 시총 300억~5,000억 · 매출 성장 ≥ 20% · 영업이익률 개선이면서 (흑자 또는 최근 분기 영업흑자 = 흑자 전환 중, 2026-12-27 추가) → 매출 성장 순 25개
   value     3 ≤ PER ≤ 10 · PBR ≤ 1 · ROE ≥ 8 · 부채비율 ≤ 150 · 영업이익 흑자     → ROE/PER 순 25개
   young     상장 5년 이내 · 매출 성장률 + 영업이익률('40 규칙') 순 25개 — 2026-12-23 추가. 앞 세 갈래의 입력이 바뀌지 않게
@@ -39,6 +39,7 @@ CATS = {"unicorn": "유니콘(고성장)", "tenbagger": "텐배거(소형 고성
 CORE = ("unicorn", "tenbagger", "value")
 A1A = ROOT / "data" / "backfill" / "universe" / "a1a" / "current.jsonl"
 POOL_N, PICK_N, CACHE_DAYS = 25, 5, 7
+UNICORN_MAX, IND_N = 50_000, 5                       # 유니콘: 시총 상한(억) · 업종당 최대
 _spec = importlib.util.spec_from_file_location("company_report", ROOT / "scripts" / "company-report.py")
 cr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cr)
@@ -72,6 +73,31 @@ def universe():
                     continue
                 out[s["itemCode"]] = {"name": n, "market": mkt, "price": num(s["closePrice"]), "cap": num(s["marketValue"])}
             page += 1
+    return out
+
+
+def industries():
+    """{종목코드: 네이버 업종 이름} — 한 종목에 업종 하나(2026-12-27 실측: 4,453종목 중복 0, 명단 누락 0)."""
+    out = {}
+    for g in get("https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100")["groups"]:
+        page = 1
+        while True:
+            st = get(f"https://m.stock.naver.com/api/stocks/industry/{g['no']}?page={page}&pageSize=100")["stocks"]
+            out.update((s["itemCode"], g["name"]) for s in st)
+            if len(st) < 100:
+                break
+            page += 1
+    return out
+
+
+def cap_by(codes, key, n):
+    """순서를 지키며 같은 key 는 n 개까지만. key 를 모르면(None) 세지 않는다."""
+    seen, out = {}, []
+    for c in codes:
+        k = key(c)
+        seen[k] = seen.get(k, 0) + 1
+        if k is None or seen[k] <= n:
+            out.append(c)
     return out
 
 
@@ -199,7 +225,7 @@ def screen(u, m, now=None):
         cap = u[c]["cap"]
         if cap is None or (x["year"] or "") < fresh or x["rev"] is None or x["rev"] < 100:   # 1차 실행: 2022년에 멈춘 재무·매출 3억 바이오
             continue
-        if ok(x["growth"], x["cagr2"]) and cap >= 1000 and x["growth"] >= 30 and x["cagr2"] >= 25:
+        if ok(x["growth"], x["cagr2"]) and 1000 <= cap <= UNICORN_MAX and x["growth"] >= 30 and x["cagr2"] >= 25:
             pools["unicorn"].append(c)
         if ok(x["growth"], x["opm"], x["opm_prev"]) and 300 <= cap <= 5000 and x["growth"] >= 20 and x["opm"] > x["opm_prev"] and (x["opm"] > 0 or (x.get("q_op") or 0) > 0):
             pools["tenbagger"].append(c)
@@ -207,6 +233,7 @@ def screen(u, m, now=None):
             # 1차 실행: PER 1 안팎·영업적자(일회성 이익) 종목이 가치 갈래를 채웠다 — 영업이익 흑자·PER ≥ 3 을 요구한다
             pools["value"].append(c)
     pools["unicorn"].sort(key=lambda c: -m[c]["growth"])
+    pools["unicorn"] = cap_by(pools["unicorn"], lambda c: u[c].get("ind"), IND_N)
     pools["tenbagger"].sort(key=lambda c: -m[c]["growth"])
     pools["value"].sort(key=lambda c: -m[c]["roe"] / m[c]["per"])
     return {k: v[:POOL_N] for k, v in pools.items()}
@@ -265,7 +292,11 @@ def fmt(v, d=0):
 
 
 def cmd_pool():
-    u = universe()
+    u, ind = universe(), industries()
+    if sum(c in ind for c in u) < 0.95 * len(u):               # 업종을 모르면 쏠림 제한이 조용히 풀린다
+        sys.exit(f"업종 확보 부족 {sum(c in ind for c in u)}/{len(u)} — 후보군을 쓰지 않는다")
+    for c in u:
+        u[c]["ind"] = ind.get(c)
     f = finances(list(u))
     if len(f) < 0.9 * len(u):                                  # 평소 99.9% — 차단·장애로 빠진 명단을 후보군으로 굳히지 않는다
         sys.exit(f"재무 확보 부족 {len(f)}/{len(u)} — 후보군을 쓰지 않는다")
@@ -290,7 +321,7 @@ def cmd_pool():
         lines += [f"## {k} — {CATS[k]} ({len(codes)}개)", ""]
         for c in codes:
             x, s, p = m[c], u[c], price_ctx(c)
-            met[c] = {**x, **p, "cap": s["cap"], "market": s["market"]}      # 웹페이지 카드용
+            met[c] = {**x, **p, "cap": s["cap"], "market": s["market"], "ind": s["ind"]}      # 웹페이지 카드용
             lines.append(f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
                          f"{fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · {fmt(x['opm'], 1)}({fmt(x['opm_prev'], 1)}) · "
                          f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · "
@@ -424,6 +455,9 @@ def selftest():
          "C": {**base, "growth": 50, "cagr2": 40, "opm": 1, "opm_prev": 2, "roe": 9, "per": 12, "pbr": 0.9, "debt": 50}}
     p = screen(u, m)
     assert p == {"unicorn": ["C", "A"], "tenbagger": ["A", "B"], "value": ["B"]}, p
+    many = {f"{i}": {**m["A"], "growth": 100 - i} for i in range(9)}
+    uu = {c: {"cap": 50001 if c == "0" else 2000, "ind": "반도체" if int(c) < 8 else "증권"} for c in many}
+    assert screen(uu, many)["unicorn"] == ["1", "2", "3", "4", "5", "8"]                                    # 5조 초과 제외 · 업종당 5개
     turn = lambda **k: screen({"A": {"cap": 2000}}, {"A": {**m["A"], "opm": -1, "opm_prev": -9, "q_op": 3, **k}})["tenbagger"]
     assert turn() == ["A"] and turn(q_op=-1) == turn(q_op=None) == turn(opm_prev=2) == []                   # 적자는 폭이 줄고 최근 분기 흑자일 때만
     assert metrics({"매출액": [100, 121, 150], "영업이익률": [1, 2]})["cagr2"] - 22.474487 < 1e-4
