@@ -144,8 +144,9 @@ def valuation(price, annual, quarter):
 def valuation_table(v):
     if "why" in v:
         return f"계산 불가 — {v['why']}"
-    warn = f"범위를 정할 수 없음 — 이익 변동이 커서 낙관이 비관의 {WIDE}배를 넘는다. 아래 값을 적정 주가로 쓰지 않는다.\n" if v["wide"] else ""
-    return (warn + table([["경우", "가정 ROE%", "주당 가치(원, 요구수익률 10%)", "현재가 대비%", "요구수익률 8%이면", "요구수익률 12%이면"]]
+    if v["wide"]:            # 숫자를 주면 모델이 경고와 함께 옮겨 적는다(삼성전자 실측) — 아예 주지 않는다. 화면 표에는 있다
+        return f"범위를 정할 수 없음 — 이익 변동이 커서 낙관이 비관의 {WIDE}배를 넘는다\n현재가를 설명하는 ROE% | {v['implied']}"
+    return (table([["경우", "가정 ROE%", "주당 가치(원, 요구수익률 10%)", "현재가 대비%", "요구수익률 8%이면", "요구수익률 12%이면"]]
                   + [[c["name"], c["roe"], c["value"], c["gap"], c["coe8"], c["coe12"]] for c in v["cases"]])
             + f"\n현재가를 설명하는 ROE% | {v['implied']}\n가정: 주당순자산 {v['bps']:.0f}원에서 시작 · ROE 는 최근 3개 연도와 최근 분기 값의 최저·중간·최고 · "
               f"초과이익은 {FADE}년에 걸쳐 0 · 이익 유보율 {v['keep']}% · 증권사 추정치 미사용")
@@ -244,6 +245,7 @@ def bad_cites(report, f):
 
 COMPANY_GUARD = """- 리포트에 '실적 변화와 원인' 절을 넣는다: '최근 분기 실적 변화' 표의 값, 좋아진 점, 문제점. 각 문장 끝에 근거 번호([F3])를 적는다.
   실적이 변한 **원인**은 '정기보고서 본문' 항목에 근거가 있을 때만 쓴다. 없으면 "보고서 인용에 원인 설명 없음"이라 쓴다. 추측으로 채우지 않는다.
+  어느 쪽이든 '관련 사실'로 제품 가격·물량·점유율·수주·고객·위험 항목 가운데 실적과 관계있는 것을 2~4개, 번호와 함께 적는다(원인이라고 단정하지 않는다).
   정기보고서가 낡았다는 표시(★)가 있으면 그 사실을 먼저 밝힌다.
 - 목표 주가·적정 주가는 네가 만들지 않는다. [자료]의 '적정 주가 범위(코드 계산)'를 세 경우 그대로 인용하고 가정도 함께 적는다.
   그 절이 "계산 불가"나 "범위를 정할 수 없음"이면 목표 주가 자리에 그 말과 이유, (있으면) 현재가를 설명하는 ROE 만 쓴다. 52주 최고가나 이동평균을 목표 주가의 근거로 쓰지 않는다.
@@ -408,7 +410,7 @@ def selftest():
     assert [c["roe"] for c in v["cases"]] == [8, 11, 14] and v["bps"] == 1000 and v["keep"] == 50.0, v       # 추정치 열은 안 쓴다
     assert v["cases"][0]["value"] < 1000 < v["cases"][1]["value"] < v["cases"][2]["value"] and v["implied"] == 10.0 and not v["wide"], v
     w = valuation(1000, f(["1", "10", "60", "99"]), q)
-    assert w["wide"] and valuation_table(w).startswith("범위를 정할 수 없음"), w
+    assert w["wide"] and valuation_table(w).startswith("범위를 정할 수 없음") and "비관 |" not in valuation_table(w), w
     assert "적자" in valuation(1000, f(["8", "10", "-3", "9"]), q)["why"] and "자료 부족" in valuation(1000, f(["-", "10", "9", "9"]), q)["why"]
     assert valuation_table({"why": "x"}).startswith("계산 불가") and num("5.78배") == 5.78 and num("-1,530원") == -1530 and num("N/A") is None
     print("selftest ok")
