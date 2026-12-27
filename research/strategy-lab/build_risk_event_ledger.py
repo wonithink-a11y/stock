@@ -6,6 +6,7 @@
 상태: confirmed(가격 구간 + 정지 공시 제목의 사유) · inferred(가격 구간 + 주변 공시로 추정한 사유) · estimated(제목만, 날짜도 추정) · check(확인 필요).
 ★ 유가증권시장 정지는 DART 에 '주권매매거래정지' 제목으로 오지 않는다(기타시장안내·투자유의안내에 사유만) → 가격 구간이 있어야 하고 사유는 inferred 다.
 설계: score-three-panel-design-draft-2026-12.md §11~13.
+순서: 이 파일 → verify_risk_event_dates.py (둘 다 ledger-base.jsonl) → reconcile_risk_event_ledger.py (거래소 대조 + 원문 판정 → ledger.jsonl).
 
     python research/strategy-lab/build_risk_event_ledger.py --root <저장소> [--selftest]
 """
@@ -27,6 +28,10 @@ RISK = {"실질심사": "상장적격성", "폐지": "상장폐지사유발생|�
 TECH = re.compile("병합|분할|전자등록|구주권|자본감소|감자|무상증자|주식배당|소각|변경상장|합병|주식교환|주식이전|우회상장|자진상장폐지|이전상장")
 
 
+# 주식분산 미달은 상장 요건 문제다 — 재무·경영 위험과 섞지 않는다
+LISTING = re.compile("주식분산|분산요건|분산기준")
+
+
 def norm(nm):
     b = re.sub(r"^(\[[^\]]*\])+", "", re.sub(r"\s", "", nm))
     h = re.split(r"[(（]", b)[0]
@@ -34,7 +39,9 @@ def norm(nm):
 
 
 def classify(why):
-    """정지 사유 → (갈래, 세부). 갈래 = risk / tech / other."""
+    """정지 사유 → (갈래, 세부). 갈래 = risk / listing / tech / other."""
+    if LISTING.search(why):
+        return "listing", "주식분산 미달"
     for name, pat in RISK.items():
         if re.search(pat, why) and "자진상장폐지" not in why:
             return "risk", name
@@ -54,11 +61,14 @@ def is_liquidation(h, why):
 
 def context(rows_i, rows_b, i, n, day):
     """정지 공시 제목이 없는 가격 구간의 사유 추정. 앞뒤 10거래일 공시 → 위험, 없으면 앞 250거래일의 감자·분할·합병 결정(80일 이하 정지만) → 기술적."""
-    near = "|".join("".join(norm(r["nm"])) for r in rows_i if abs(day(r["d"]) - i) <= 10)
+    ws = ["".join(norm(r["nm"])) for r in rows_i if abs(day(r["d"]) - i) <= 10]
+    near = "|".join(w for w in ws if not LISTING.search(w)); listing = any(LISTING.search(w) for w in ws)
     k = [name for name, pat in CTX.items() if re.search(pat, near)]
     tech = [r for r in rows_i + rows_b if 0 <= i - day(r["d"]) <= 250 and "결정" in r["nm"] and TECH_DECISION.search(r["nm"]) and "사채" not in r["nm"] and not re.search("종속회사|자회사", r["nm"])]
     if k:
         return "risk", "+".join(k)
+    if listing:
+        return "listing", "주식분산 미달"
     return ("tech", "기술적") if tech and n <= 80 else ("unknown", "")
 
 
@@ -66,7 +76,9 @@ def merge(cls):
     """여러 사유 → 하나. 위험과 기술이 섞이면 mixed(확인 필요)."""
     k = {c for c, _ in cls}
     if "risk" in k:
-        return ("mixed" if "tech" in k else "risk"), "+".join(sorted({n for c, n in cls if c == "risk"}))
+        return ("mixed" if k & {"tech", "listing"} else "risk"), "+".join(sorted({n for c, n in cls if c in ("risk", "listing")}))
+    if "listing" in k:
+        return "listing", "주식분산 미달"
     return ("tech", "기술적") if "tech" in k else ("other", "그 밖") if k else ("unknown", "")
 
 
@@ -106,6 +118,19 @@ def _load(a):
     return p.split("/")[3], {t: sorted(v) for t, v in by.items()}
 
 
+def unique_runs(runs, ix):
+    """같은 종목의 정지 구간이 하루라도 겹치면 한 정지다(시작일·종료일이 달라도). A2a·A2b 양쪽에 있는 종목이 두 번 세이던 것을 막는다."""
+    out = []
+    for r in sorted(runs, key=lambda r: (r["ticker"], r["start"], r["end"])):
+        p = out[-1] if out else None
+        if p and p["ticker"] == r["ticker"] and r["start"] <= p["end"]:
+            if r["end"] > p["end"]:
+                p["end"], p["open"], p["days"] = r["end"], r["open"], ix[r["end"]] - ix[p["start"]] + 1
+        else:
+            out.append(dict(r))
+    return out
+
+
 def price_runs(root):
     ps = [(root, f"data/backfill/price/{d}/{y}.jsonl.gz") for d in ("a2a", "a2b") for y in range(2016, 2027)]
     P = {"a2a": collections.defaultdict(list), "a2b": collections.defaultdict(list)}
@@ -125,7 +150,7 @@ def price_runs(root):
                     if cur[2] >= MIN_DAYS:
                         runs.append(dict(ticker=t, src=s, start=cur[0], end=cur[1], days=cur[2], open=cur[1] == v[-1][0]))
                     cur = None
-    return days, ix, runs, span
+    return days, ix, unique_runs(runs, ix), span
 
 
 def selftest():
@@ -208,7 +233,7 @@ def main():
             s = q[-1]["d"] if q else max((r["d"] for r in dec), default=None)
             led.append({**base, "type": "delist", "start": s, "dateSource": "title-liquidationStart" if q else "title-decision" if dec else None,
                         "cause": "LIQUIDATION" if q else "UNKNOWN", "status": "estimated" if q else "check", "liquidationTitle": bool(q), "rcept": [q[-1]["no"]] if q else [r["no"] for r in dec][:1]})
-    out = Path(__file__).resolve().parent / "reports/2026-12-risk-event-ledger/ledger.jsonl"
+    out = Path(__file__).resolve().parent / "reports/2026-12-risk-event-ledger/ledger-base.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in led), encoding="utf-8", newline="\n")
     C = lambda f: sorted(collections.Counter(f(r) for r in led).items(), key=str)
