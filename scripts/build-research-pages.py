@@ -638,6 +638,11 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
     if k == "tenbagger" and x.get("opm") is not None and x["opm"] <= 0:       # 4분기 합은 적자, 최근 분기는 흑자(picks.screen)
         badges = '<span class="pill warn">흑자 전환 중</span>' + badges
     qw = quarter_warn(dd.get("quarter"))
+    if x.get("events"):
+        since0 = f'<p class="meta">최근 1년 공시 · {E(" · ".join(x["events"]))}</p>'
+    else:
+        since0 = ""
+    since0 = "".join(f'<p class="meta">주의 · {E(w)}</p>' for w in x.get("cautions") or []) + since0
     qwarn = f'<p><span class="pill crit">{E(qw)}</span></p>' if qw else ""
     chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
         ("매출 성장", signed(x.get("growth"), 0), x.get("growth"), True), ("영업이익률", f0(x.get("opm"), 1) + "%", None, False),
@@ -673,7 +678,7 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
     if price or fin:                                          # 그래프까지 펼치면 카드 하나가 폰 화면 한 장을 넘는다
         price = f'<details class="why"><summary>주가·실적 그래프</summary>{price}{fin}</details>'
     return (f'<article class="card" id="{k}-{c}"><header><b>{E(names.get(c, c))}</b><span class="meta">{c}</span><span class="bdg">{badges}</span></header>'
-            f'{qwarn}<div class="chips">{chips}</div>{since}{why}{price}</article>')
+            f'{qwarn}<div class="chips">{chips}</div>{since0}{since}{why}{price}</article>')
 
 
 def view_picks(day, text):
@@ -745,8 +750,8 @@ def dropped(led, today, names, prices, kosdaq_now, first, n=5):
                  f"직전 {n}번의 실행에서 뽑혔다가 오늘은 빠진 종목 — 빠진 뒤에도 수익은 계속 잰다")
 
 
-CAT_RULE = {"unicorn": "후보군: 시총 1천억~5조 · 매출 성장 30%↑ · 2년 연평균 25%↑ · 업종당 5곳까지",
-            "tenbagger": "후보군: 시총 300억~5천억 · 매출 성장 20%↑ · 영업이익률 개선(흑자 또는 최근 분기 흑자)",
+CAT_RULE = {"unicorn": "후보군: 시총 1천억~5조 · 매출 성장 30%↑ · 2년 연평균 25%↑ · 업종당 5곳까지 · 금융업 제외",
+            "tenbagger": "후보군: 시총 300억~5천억 · 매출 성장 20%↑ · 영업이익률 개선(흑자 또는 최근 분기 흑자) · 금융업 제외",
             "value": "후보군: PER 3~10 · PBR 1 이하 · ROE 8%↑ · 부채비율 150% 이하 · 흑자",
             "young": "후보군: 상장 5년 이내 · 매출 100억↑ · 매출 성장률+영업이익률 순 (12-23 시작)"}
 
