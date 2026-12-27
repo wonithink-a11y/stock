@@ -14,6 +14,10 @@
   value     3 ≤ PER ≤ 10 · PBR ≤ 1 · ROE ≥ 8 · 부채비율 ≤ 150 · 영업이익 흑자     → ROE/PER 순 25개
   young     상장 5년 이내 · 매출 성장률 + 영업이익률('40 규칙') 순 25개 — 2026-12-23 추가. 앞 세 갈래의 입력이 바뀌지 않게
             pool-young.md·prompts/picks-young.v1.txt 로 따로 묻고, 추적 평균도 따로 낸다
+  2026-12-27 추가: 유니콘·텐배거는 금융업(is_fin) 제외 · 가치는 최근 4분기 순이익이 영업이익의 1.5배를 넘으면 제외(순이익-영업이익 괴리 —
+            본업 밖 이익이 큰 회사를 거르는 대리 지표일 뿐, 일회성 이익을 확정하지 않는다. 1.5 는 추정값). 지주회사(is_holding)는
+            자회사 몫 이익 때문에 원래 그럴 수 있어 빼지 않고 '주의'만 붙인다
+            최근 1년 합병·분할·영업양수도·지분취득·증자·사채 공시를 표에 붙인다(표시만 — 탈락 조건 아님)
   공통      매출 ≥ 100억 · 최근 실적 연도가 낡지 않음 · 스팩·리츠·인프라·우선주 제외
 매출 감소 경고(표시만 — 후보 선정·모델 입력에 안 쓴다): 매출 2년 연속 감소 종목 가운데 감소율이 가장 큰 20%.
   근거 research/strategy-lab/findings/decline-revgrowth-explore-results-2026-12.md (하위 회피는 사후 관찰, 확인 전)
@@ -25,6 +29,7 @@ import argparse
 import datetime as dt
 import importlib.util
 import json
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -90,6 +95,67 @@ def industries():
     return out
 
 
+FIN_IND = {"은행", "증권", "생명보험", "손해보험", "카드", "창업투자"}                  # 네이버 업종 이름 — 그대로 금융업
+FIN_KIND = {"기타 금융업", "은행 및 저축기관"}                                       # KIND 업종 — 네이버 '기타금융'을 금융업으로 확정할 때
+HOLD_KIND = {"기타 금융업", "회사 본부 및 경영 컨설팅 서비스업"}                       # KIND 업종 — 금융이 아닌 회사면 지주회사(SK·LG·효성 등)
+GAP = 1.5                                              # 가치: 순이익 > 영업이익 × GAP 이면 제외
+
+EVENTS = [("합병 결정", r"회사(분할)?합병결정"), ("분할 결정", r"회사분할결정"), ("영업양수도 결정", r"영업(양수|양도)(도)?결정"),
+          ("지분취득 결정", r"타법인주식및출자증권(취득|양수)결정"), ("유상증자 결정", r"유상증자결정"), ("유상증자 신주 상장", r"추가상장\(유상증자"),
+          ("CB·BW·EB 발행 결정", r"(전환|교환|신주인수권부)사채권발행결정"), ("CB·BW 전환 신주 상장", r"추가상장\(.*(CB|BW|EB|신주인수권행사)")]
+
+
+def is_fin(s):
+    """금융업인가. 네이버 '기타금융'에는 세금환급 대행사도 있어 KIND 업종이 금융일 때만 True, 아니면 None(확인 필요 — 빼지 않는다)."""
+    if s.get("ind") == "기타금융":
+        return True if s.get("sector") in FIN_KIND else None
+    return s.get("ind") in FIN_IND
+
+
+def is_holding(s):
+    return is_fin(s) is False and s.get("sector") in HOLD_KIND
+
+
+def cautions(s, x):
+    """빼지 않았지만 알려야 할 것 → [글]. 두 모델이 보는 표와 카드에 같이 쓴다."""
+    out = ["네이버 '기타금융' 분류 — 금융업인지 확인 필요"] if is_fin(s) is None else []
+    if is_holding(s) and x.get("ni4") is not None and (x.get("op4") or 0) > 0 and x["ni4"] > GAP * x["op4"]:
+        out.append(f"지주회사 — 최근 4분기 순이익이 영업이익의 {x['ni4'] / x['op4']:.1f}배(자회사 몫 이익·일회성 여부 확인 필요)")
+    return out
+
+
+def events(rows, since):
+    """[(날짜, 공시 제목)] → ["유상증자 결정 2건(최근 2026-09)", …]. 결정과 실제 상장, 자회사 건을 가른다. 제목만 본다. 순수 함수."""
+    seen = {}
+    for d, t in rows:
+        s = re.sub(r"\s", "", t)
+        kind = next((k for k, p in EVENTS if re.search(p, s)), None)
+        if d < since or not kind:
+            continue
+        k = ("자회사 " if re.search("(자|종속)회사의", s) else "") + kind + (" 철회" if "철회" in s else "")
+        seen.setdefault(k, []).append((d, "정정" in s))
+    out = []
+    for k, v in seen.items():
+        n = sum(not fix for _, fix in v)                       # 정정 공시는 건수로 세지 않는다
+        out.append(f"{k} {f'{n}건' if n else '정정'}(최근 {max(d for d, _ in v)[:7]})")
+    return out
+
+
+def corp_events(code, now=None):
+    """최근 1년 공시(네이버). 못 받으면 None — '없음'과 구분한다."""
+    since = f"{(now or dt.datetime.now(KST)) - dt.timedelta(days=365):%Y-%m-%d}"
+    rows = []
+    try:
+        for page in range(1, 11):
+            r = get(f"https://m.stock.naver.com/api/stock/{code}/disclosure?pageSize=50&page={page}")
+            rows += [(x["datetime"][:10], x["title"]) for x in r]
+            if len(r) < 50 or rows[-1][0] < since:
+                return events(rows, since)
+    except Exception as e:                      # 공시는 참고 표시라 한 종목 실패가 후보군을 막지 않는다
+        print("공시 실패", code, type(e).__name__)
+    return None
+
+
 def cap_by(codes, key, n):
     """순서를 지키며 같은 key 는 n 개까지만. key 를 모르면(None) 세지 않는다."""
     seen, out = {}, []
@@ -151,7 +217,7 @@ def latest(f, price):
     x, q = metrics(f), f.get("q") or {}
     ks, fys = q.get("years") or [], f.get("years") or []
     out = {**x, "fy_growth": x["growth"], "fy": x["year"], "year": None,
-           **dict.fromkeys(("rev", "growth", "opm", "opm_prev", "roe", "per", "pbr", "debt", "q_rev_yoy", "q_op", "q_op_ago", "q_ni"))}
+           **dict.fromkeys(("rev", "growth", "opm", "opm_prev", "roe", "per", "pbr", "debt", "q_rev_yoy", "q_op", "q_op_ago", "q_ni", "op4", "ni4"))}
     if len(ks) < 4 or any(prev_q(b) != a for a, b in zip(ks[-4:], ks[-3:])):
         return out
     row = lambda k: q.get(k) or [None] * len(ks)
@@ -178,7 +244,8 @@ def latest(f, price):
             "opm_prev": opms[-1] if opms else None, "roe": last("ROE"), "debt": last("부채비율"),
             "per": price / eps if price and eps else None, "pbr": price / bps if price and bps and bps > 0 else None,
             "q_rev_yoy": (rev[-1] / a - 1) * 100 if rev[-1] is not None and a and a > 0 else None,
-            "q_op": last("영업이익"), "q_op_ago": at_ago("영업이익"), "q_ni": last("당기순이익")}
+            "q_op": last("영업이익"), "q_op_ago": at_ago("영업이익"), "q_ni": last("당기순이익"),
+            "op4": op, "ni4": total(row("당기순이익")[-4:])}
 
 
 def fresh_quarter(now):
@@ -195,8 +262,12 @@ def rule40(x):
     return None if x["growth"] is None or x["opm"] is None else x["growth"] + x["opm"]
 
 
+def listed_rows():
+    return [json.loads(l) for l in A1A.read_text(encoding="utf-8").splitlines()]
+
+
 def listed_dates():
-    return {r["ticker"]: r["listedAt"] for r in map(json.loads, A1A.read_text(encoding="utf-8").splitlines()) if r.get("listedAt")}
+    return {r["ticker"]: r["listedAt"] for r in listed_rows() if r.get("listedAt")}
 
 
 def screen_young(m, listed, now=None):
@@ -222,14 +293,14 @@ def screen(u, m, now=None):
     pools = {k: [] for k in CORE}
     fresh = fresh_quarter(now)
     for c, x in m.items():
-        cap = u[c]["cap"]
+        cap, fin_co = u[c]["cap"], is_fin(u[c])
         if cap is None or (x["year"] or "") < fresh or x["rev"] is None or x["rev"] < 100:   # 1차 실행: 2022년에 멈춘 재무·매출 3억 바이오
             continue
-        if ok(x["growth"], x["cagr2"]) and 1000 <= cap <= UNICORN_MAX and x["growth"] >= 30 and x["cagr2"] >= 25:
+        if not fin_co and ok(x["growth"], x["cagr2"]) and 1000 <= cap <= UNICORN_MAX and x["growth"] >= 30 and x["cagr2"] >= 25:
             pools["unicorn"].append(c)
-        if ok(x["growth"], x["opm"], x["opm_prev"]) and 300 <= cap <= 5000 and x["growth"] >= 20 and x["opm"] > x["opm_prev"] and (x["opm"] > 0 or (x.get("q_op") or 0) > 0):
+        if not fin_co and ok(x["growth"], x["opm"], x["opm_prev"]) and 300 <= cap <= 5000 and x["growth"] >= 20 and x["opm"] > x["opm_prev"] and (x["opm"] > 0 or (x.get("q_op") or 0) > 0):
             pools["tenbagger"].append(c)
-        if ok(x["per"], x["pbr"], x["roe"], x["debt"]) and 3 <= x["per"] <= 10 and x["pbr"] <= 1 and x["roe"] >= 8 and x["debt"] <= 150 and (x["opm"] or 0) > 0:
+        if ok(x["per"], x["pbr"], x["roe"], x["debt"], x["op4"], x["ni4"]) and x["op4"] > 0 and (x["ni4"] <= GAP * x["op4"] or is_holding(u[c])) and 3 <= x["per"] <= 10 and x["pbr"] <= 1 and x["roe"] >= 8 and x["debt"] <= 150 and (x["opm"] or 0) > 0:
             # 1차 실행: PER 1 안팎·영업적자(일회성 이익) 종목이 가치 갈래를 채웠다 — 영업이익 흑자·PER ≥ 3 을 요구한다
             pools["value"].append(c)
     pools["unicorn"].sort(key=lambda c: -m[c]["growth"])
@@ -295,8 +366,9 @@ def cmd_pool():
     u, ind = universe(), industries()
     if sum(c in ind for c in u) < 0.95 * len(u):               # 업종을 모르면 쏠림 제한이 조용히 풀린다
         sys.exit(f"업종 확보 부족 {sum(c in ind for c in u)}/{len(u)} — 후보군을 쓰지 않는다")
+    sector = {r["ticker"]: r.get("sector") for r in listed_rows()}
     for c in u:
-        u[c]["ind"] = ind.get(c)
+        u[c].update(ind=ind.get(c), sector=sector.get(c))
     f = finances(list(u))
     if len(f) < 0.9 * len(u):                                  # 평소 99.9% — 차단·장애로 빠진 명단을 후보군으로 굳히지 않는다
         sys.exit(f"재무 확보 부족 {len(f)}/{len(u)} — 후보군을 쓰지 않는다")
@@ -312,7 +384,7 @@ def cmd_pool():
     lines = [f"# 후보군 {today()} — 전 종목 {len(u)} · 재무 있음 {len(m)}", "",
              "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 최근 4분기 매출(억, 기준 분기) · 매출 성장%(마지막 결산 뒤 누적, 전년 같은 기간 대비) · 2년 연평균%(연간) · "
              "최근 4분기 영업이익률%(직전 연간) · ROE · PER(최근 4분기) · PBR · 부채비율 · 최근 분기 매출 전년 대비% · 최근 분기 영업이익 억(전년 같은 분기) · 최근 분기 순이익 억 · "
-             "60일% · 1년% · 1년 고점 대비%", ""]
+             "60일% · 1년% · 1년 고점 대비% · 최근 1년 공시(제목만 본 것 — 결정은 발행·완료가 아닐 수 있고, 자회사 건은 따로 적음)", ""]
     met, head = {}, lines[:]
     for k, codes in pools.items():
         if k == "young":                                       # 앞 세 갈래 파일(두 모델의 입력)은 그대로 두고 따로 쓴다
@@ -320,13 +392,15 @@ def cmd_pool():
             lines = head[:2] + [head[2] + " · 40 규칙(매출 성장%+영업이익률%) · 상장일", ""]
         lines += [f"## {k} — {CATS[k]} ({len(codes)}개)", ""]
         for c in codes:
-            x, s, p = m[c], u[c], price_ctx(c)
-            met[c] = {**x, **p, "cap": s["cap"], "market": s["market"], "ind": s["ind"]}      # 웹페이지 카드용
+            x, s, p, ev = m[c], u[c], price_ctx(c), corp_events(c)
+            met[c] = {**x, **p, "cap": s["cap"], "market": s["market"], "ind": s["ind"], "events": ev, "cautions": cautions(s, x)}      # 웹페이지 카드용
             lines.append(f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
                          f"{fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · {fmt(x['opm'], 1)}({fmt(x['opm_prev'], 1)}) · "
                          f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · "
                          f"{fmt(x['q_rev_yoy'], 1)} · {fmt(x['q_op'])}({fmt(x['q_op_ago'])}) · {fmt(x['q_ni'])} · "
                          f"{fmt(p.get('ret60'), 1)} · {fmt(p.get('ret250'), 1)} · {fmt(p.get('fromHigh'), 1)}"
+                         + " · 공시: " + ("확인 못함" if ev is None else ", ".join(ev) or "없음")
+                         + "".join(f" · 주의: {w}" for w in cautions(s, x))
                          + (f" · {rule40(x):.1f} · {listed.get(c, '최근 상장(날짜 미확인)')}" if k == "young" else ""))
             time.sleep(0.05)
         lines.append("")
@@ -436,7 +510,7 @@ def track(rows, prices, kosdaq, names):
 
 def selftest():
     u = {c: {"cap": cap} for c, cap in [("A", 2000), ("B", 1000), ("C", 9000)]}
-    base = {"rev": 500, "year": "209912"}
+    base = {"rev": 500, "year": "209912", "op4": 10, "ni4": 15}
     # 선익시스템 실측(2026-12-27): 연간만 보면 +357%, 올해 누적은 −64%
     sf = {"years": ["202312", "202412", "202512"], "매출액": [624, 1129, 5158], "영업이익률": [1, 7, 21.6], "ROE": [1, 2, 101],
           "q": {"years": ["202509", "202512", "202603", "202606", "202609"], "매출액": [888, 2210, 161, 202, 697], "영업이익": [198, 536, 15, -101, 93],
@@ -455,8 +529,23 @@ def selftest():
          "C": {**base, "growth": 50, "cagr2": 40, "opm": 1, "opm_prev": 2, "roe": 9, "per": 12, "pbr": 0.9, "debt": 50}}
     p = screen(u, m)
     assert p == {"unicorn": ["C", "A"], "tenbagger": ["A", "B"], "value": ["B"]}, p
+    fu = {c: {**x, "ind": "증권"} for c, x in u.items()}
+    assert screen(fu, m) == {"unicorn": [], "tenbagger": [], "value": ["B"]}                                # 금융업은 성장 갈래에서만 뺀다
+    gap = lambda **k: screen(u, {"B": {**m["B"], **k}})["value"]
+    assert gap() == ["B"] and gap(ni4=15.1) == gap(op4=-10, ni4=5) == gap(ni4=None) == []                   # 1.5배까지 통과
+    hold = {**u, "B": {**u["B"], "ind": "석유와가스", "sector": "기타 금융업"}}
+    big = {"B": {**m["B"], "ni4": 29}}
+    assert screen(hold, big)["value"] == ["B"] and "2.9배" in cautions(hold["B"], big["B"])[0] and cautions(u["B"], big["B"]) == []
+    assert screen(hold, {"B": {**m["B"], "op4": -1, "ni4": 5}})["value"] == []                               # 지주회사도 영업적자는 뺀다
+    assert [is_fin({"ind": i, "sector": k}) for i, k in (("증권", "x"), ("기타금융", "기타 금융업"), ("기타금융", "금융 지원 서비스업"), ("화학", "기타 금융업"))] == [True, True, None, False]
+    assert not is_holding({"ind": "은행", "sector": "기타 금융업"}) and is_holding(hold["B"]) and not is_holding({"ind": "화학", "sector": None})
+    T = [("2026-09-02", "(주)가 (정정)유상증자결정(제3자배정)"), ("2026-08-01", "(주)가 유상증자결정"), ("2026-10-01", "(주)가 추가상장(유상증자(제3자배정))"),
+         ("2026-07-01", "가 타법인 주식 및 출자증권 취득결정(종속회사의 주요경영사항)"), ("2026-07-02", "가 주식분할 결정"), ("2024-01-01", "가 회사합병 결정"),
+         ("2026-05-01", "가 추가상장(국내사모 CB전환)"), ("2026-05-02", "가 추가상장(주식매수선택권행사)"), ("2026-04-01", "가 (정정)전환사채권발행결정(제3회차)")]
+    assert events(T, "2026-01-01") == ["유상증자 결정 1건(최근 2026-09)", "유상증자 신주 상장 1건(최근 2026-10)", "자회사 지분취득 결정 1건(최근 2026-07)",
+                                       "CB·BW 전환 신주 상장 1건(최근 2026-05)", "CB·BW·EB 발행 결정 정정(최근 2026-04)"], events(T, "2026-01-01")
     many = {f"{i}": {**m["A"], "growth": 100 - i} for i in range(9)}
-    uu = {c: {"cap": 50001 if c == "0" else 2000, "ind": "반도체" if int(c) < 8 else "증권"} for c in many}
+    uu = {c: {"cap": 50001 if c == "0" else 2000, "ind": "반도체" if int(c) < 8 else "기계"} for c in many}
     assert screen(uu, many)["unicorn"] == ["1", "2", "3", "4", "5", "8"]                                    # 5조 초과 제외 · 업종당 5개
     turn = lambda **k: screen({"A": {"cap": 2000}}, {"A": {**m["A"], "opm": -1, "opm_prev": -9, "q_op": 3, **k}})["tenbagger"]
     assert turn() == ["A"] and turn(q_op=-1) == turn(q_op=None) == turn(opm_prev=2) == []                   # 적자는 폭이 줄고 최근 분기 흑자일 때만

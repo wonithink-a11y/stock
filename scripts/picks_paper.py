@@ -135,11 +135,14 @@ def close_month(m, exit_day, bars):
         for l in b["legs"]:
             by = {x[0]: x for x in bars[l["code"]]}
             r = by[exit_day][1] / by[m["entry"]][1] if l["filled"] and exit_day in by and m["entry"] in by else l["r"]
+            l["stuck"] = l["filled"] and exit_day not in by       # 거래정지·상장폐지 — 마지막 값은 실제로 판 값이 아니다(미확정)
             val[l["code"]] = (r, l["rx"] if l["hit"] else r, l["filled"], bool(l["hit"]))
         n = len(val)
+        b["stuckW"] = b["net"] * sum(val[l["code"]][0] for l in b["legs"] if l["stuck"]) / n      # end 가운데 미확정 금액
         b["end"], b["endX"] = b["net"] * sum(v[0] for v in val.values()) / n, b["netX"] * sum(v[1] for v in val.values()) / n
-        b["w"] = {c: b["net"] * v[0] / n / b["end"] for c, v in val.items() if v[2]}
-        b["wX"] = {c: b["netX"] * v[1] / n / b["endX"] for c, v in val.items() if v[2] and not v[3]}
+        stuck = {l["code"] for l in b["legs"] if l["stuck"]}                # 판 것이 아니므로 다음 달 매도 비용을 매기지 않는다
+        b["w"] = {c: b["net"] * v[0] / n / b["end"] for c, v in val.items() if v[2] and c not in stuck}
+        b["wX"] = {c: b["netX"] * v[1] / n / b["endX"] for c, v in val.items() if v[2] and not v[3] and c not in stuck}
     for k, v in m["bench"].items():
         by = {x[0]: x for x in bars[k]}
         v["end"] = v["start"] * by[exit_day][1] / by[m["entry"]][1]
@@ -181,7 +184,8 @@ def judge(state):
     if len(closed) < JUDGE_MONTHS:
         return f"닫힌 달 {len(closed)}/{JUDGE_MONTHS} — 아직 판정하지 않는다"
     ret = lambda m, key: m["books"][key]["end"] / m["books"][key]["start"] - 1
-    out = []
+    stuck = [f"{m['month']} {key} {l['name']}" for m in closed[:JUDGE_MONTHS] for key, b in m["books"].items() for l in b.get("legs", []) if l.get("stuck")]
+    out = [f"미확정(거래정지·상장폐지, 마지막 값으로 계산됨) {len(stuck)}건: {', '.join(stuck)} — 실제 회수금액을 확인해 판정문에 함께 적는다"] if stuck else []
     for w in ("claude", "gemini"):
         x = [statistics.mean(ret(m, f"{k}-{w}") - ret(m, f"{k}-rule") for k in picks.CORE) for m in closed[:JUDGE_MONTHS]]
         t = statistics.mean(x) / (statistics.stdev(x) / len(x) ** 0.5)
@@ -211,6 +215,11 @@ def selftest():
     before = json.dumps(m["books"]["value-claude"]["legs"][0]["stopR"])
     open_month(st, D[4], bars, {"value-claude": ("2027-01-29", ["A"], {}), "value-rule": ("2027-01-29", ["A"], {})})
     assert near(b["end"], (1 - COST) * (1.10 + .95) / 2) and b["wX"] == {} and json.dumps(b["legs"][0]["stopR"]) == before
+    assert not b["legs"][0]["stuck"] and b["stuckW"] == 0
+    s2 = {"months": []}
+    open_month(s2, D[0], {**bars, "A": A[:-1]}, {"value-claude": ("2026-12-30", ["A"], {})})
+    close_month(s2["months"][0], D[4], {**bars, "A": A[:-1]})
+    assert s2["months"][0]["books"]["value-claude"]["legs"][0]["stuck"] and s2["months"][0]["books"]["value-claude"]["w"] == {} and near(s2["months"][0]["books"]["value-claude"]["stuckW"], (1 - COST) * 1.02)
     n = st["months"][1]["books"]["value-claude"]
     wa = 1.10 / 2.05
     assert near(n["net"], b["end"] * (1 - COST * ((1 - wa) + (1 - wa)))) and near(n["netX"], b["endX"] * (1 - COST)), n
