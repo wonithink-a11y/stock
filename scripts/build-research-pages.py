@@ -635,6 +635,8 @@ def pick_card(c, k, sel, names, met, det, first, price_now, kosdaq_now, nth=0, w
         badges += f'<span class="pill">{nth}번째 선정</span>'
     if warn is not None:
         badges = f'<span class="pill crit">매출 감소 경고 {signed(warn, 0)}</span>' + badges
+    if k == "tenbagger" and x.get("opm") is not None and x["opm"] <= 0:       # 4분기 합은 적자, 최근 분기는 흑자(picks.screen)
+        badges = '<span class="pill warn">흑자 전환 중</span>' + badges
     qw = quarter_warn(dd.get("quarter"))
     qwarn = f'<p><span class="pill crit">{E(qw)}</span></p>' if qw else ""
     chips = "".join(f'<span class="chip {dcls(v) if sign else ""}">{E(lab)} {E(txt)}</span>' for lab, txt, v, sign in (
@@ -744,7 +746,7 @@ def dropped(led, today, names, prices, kosdaq_now, first, n=5):
 
 
 CAT_RULE = {"unicorn": "후보군: 시총 1천억↑ · 매출 성장 30%↑ · 2년 연평균 25%↑",
-            "tenbagger": "후보군: 시총 300억~5천억 · 매출 성장 20%↑ · 영업이익률 개선(흑자)",
+            "tenbagger": "후보군: 시총 300억~5천억 · 매출 성장 20%↑ · 영업이익률 개선(흑자 또는 최근 분기 흑자)",
             "value": "후보군: PER 3~10 · PBR 1 이하 · ROE 8%↑ · 부채비율 150% 이하 · 흑자",
             "young": "후보군: 상장 5년 이내 · 매출 100억↑ · 매출 성장률+영업이익률 순 (12-23 시작)"}
 
