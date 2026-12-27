@@ -349,6 +349,25 @@ def full_report(text, tab=False):
 
 # ───────────────────────── 리포트 종류별 화면 ─────────────────────────
 
+def valuation_panels(d):
+    """적정 주가 범위 + 동종 업계 비교. 2026-12-27 이전 리포트에는 자료가 없어 빈 글자."""
+    v, ps, out = d.get("valuation"), d.get("peers") or [], ""
+    tab = lambda head, rows: ('<div class="tw"><table><thead><tr>' + "".join(f'<th{" class=n" if i else ""}>{E(h)}</th>' for i, h in enumerate(head)) + "</tr></thead><tbody>"
+                              + "".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{E(str(x))}</td>' for i, x in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
+    if v and "why" in v:
+        out += panel("적정 주가 범위", f'<p>계산 불가 — {E(v["why"])}</p>')
+    elif v:
+        out += panel("적정 주가 범위", ("<p>범위를 정할 수 없음 — 이익 변동이 커서 낙관과 비관이 너무 벌어진다</p>" if v["wide"] else "") + tab(["경우", "ROE", "주당 가치", "현재가 대비", "요구 8%", "요구 12%"],
+                                     [[c["name"], f'{c["roe"]:.1f}%', f0(c["value"]), signed(c["gap"]), f0(c["coe8"]), f0(c["coe12"])] for c in v["cases"]])
+                     + f'<p>현재가를 설명하는 ROE: {v["implied"]:.1f}%</p>', "초과이익 모델 · 요구수익률 10%")
+    if ps:
+        f1 = lambda x, u="": "-" if x is None else f"{x:,.1f}{u}"
+        out += panel("동종 업계 비교", tab(["종목", "PER", "PBR", "ROE", "영업이익률", "매출 성장", "시총"],
+                                     [[p["name"], f1(p["per"]), f1(p["pbr"]), f1(p["roe"], "%"), f1(p["opm"], "%"), f1(p["growth"], "%"), p["cap"]] for p in ps]),
+                     f'네이버 분류 · 실적 {ps[0]["year"].rstrip(".")}')
+    return T("val", "가치") + out if out else ""
+
+
 def view_company(d, text):
     inf = d.get("infos", {})
     price, chg, pct = num(d.get("price")), num(d.get("change")), num(d.get("pct"))
@@ -383,6 +402,7 @@ def view_company(d, text):
     body += panel("분기 매출 (억원)", bar_chart(fin_bars(qu, "매출액"), fmt=lambda v: f"{v:,.0f}"), "흐린 막대 = 추정치")
     body += panel("분기 영업이익률 (%)", bar_chart(fin_bars(qu, "영업이익률"), fmt=lambda v: f"{v:,.1f}", unit="%"), "흑자 ▲빨강 · 적자 ▼파랑")
     body += fin_table_html(an, "연간 재무 전체") + fin_table_html(qu, "분기 재무 전체")
+    body += valuation_panels(d)
     news = d.get("news") or []
     if news:
         body += T("news", f"뉴스 {len(news)}") + panel("최근 뉴스", '<div class="news">' + "".join(
@@ -1086,6 +1106,7 @@ def selftest():
     assert ps["start"] == "a" and ps["day"] == "c" and ps["books"][0] == {"cat": "value", "who": "claude", "total": 21.0, "month": 10.0, "totalX": -5.0, "legs": [
         {"n": "가", "px": 100, "r": 10.0, "hit": None}, {"n": "가", "px": 100, "r": None, "hit": None}]} and ps["books"][1]["legs"] == [] and ps["bench"][0]["total"] == 2.0, ps
     assert paper_summary({"months": [], "next": {"value-claude": {"legs": [leg]}}})["next"] == [{"cat": "value", "who": "claude", "names": ["가"]}]
+    assert valuation_panels({}) == "" and "계산 불가 — &lt;적자&gt;" in valuation_panels({"valuation": {"why": "<적자>"}})
     assert signed(-3.21) == "▼ 3.2%" and signed(0) == "― 0.0%"
     assert "rect" in bar_chart([("a", 5, False), ("b", -3, True), ("c", None, False)]) and "자료 없음" in bar_chart([("a", 1, False), ("c", None, False)])
     assert hbars([("x", None)]) == "" and range_bar(1, 1, 1) == "" and line_chart([("a", 1)]) == ""
