@@ -349,6 +349,31 @@ def full_report(text, tab=False):
 
 # ───────────────────────── 리포트 종류별 화면 ─────────────────────────
 
+FILING_SEC = (("E_위험", "위험"), ("B_성장동력", "성장 동력"), ("C_전망", "회사가 밝힌 전망"), ("A_주요계약", "주요 계약·수주"), ("A_고객", "고객"),
+              ("A_시장지위", "시장 지위"), ("A_사업구조", "사업 구조"), ("A_원재료", "원재료"))
+
+
+def earnings_panel(d):
+    e = d.get("earnings")
+    if not e:
+        return ""
+    return panel("최근 분기 실적 변화", '<div class="tw"><table><thead><tr><th>항목</th><th class="n">값</th><th class="n">전년 동기</th><th class="n">직전 분기</th></tr></thead><tbody>'
+                 + "".join(f'<tr><td>{E(r["item"])}</td><td class="n">{f0(r["cur"], 1 if "률" in r["item"] else 0)}</td><td class="n">{E(r["yoy"])}</td><td class="n">{E(r["qoq"])}</td></tr>' for r in e["rows"])
+                 + "</tbody></table></div>", f'{e["period"]} · 억원')
+
+
+def filing_panels(d):
+    """정기보고서 본문 — 원문 대조를 통과한 항목과 인용. 모델이 다시 쓴 글이 아니다."""
+    f = d.get("filing")
+    if not f or not f["items"]:
+        return ""
+    out = '<p>최근 분기 보고서가 아니다 — 내용이 낡았을 수 있다</p>' if f["stale"] else ""
+    for key, label in FILING_SEC:
+        its = [i for i in f["items"] if i["section"] == key]
+        out += panel(label, "".join(f'<details><summary>{E((i["stage"] + " ") if i.get("stage") else "")}{E(i["claim"])}</summary><p>원문: {E(i["quote"])}</p></details>' for i in its), f"{len(its)}건")
+    return T("doc", "공시 본문") + f'<p class="meta">{E(f["report"])} · 접수 {E(f["date"])} · 누르면 원문</p>' + out
+
+
 def valuation_panels(d):
     """적정 주가 범위 + 동종 업계 비교. 2026-12-27 이전 리포트에는 자료가 없어 빈 글자."""
     v, ps, out = d.get("valuation"), d.get("peers") or [], ""
@@ -396,13 +421,13 @@ def view_company(d, text):
                                        fmt=lambda v: f"{v:,.0f}"), "일봉 종가 · 회색 점선 = 60일 평균")
     body += panel("투자자별 순매수 (최근 10거래일 합계, 주)", hbars(flows, fmt=lambda v: f"{v:+,.0f}주", lw=70),
                   f'{tr[-1][0] if tr else ""}~{tr[0][0] if tr else ""}')
-    body += T("fin", "실적") + panel("연간 실적 (억원)", '<div class="duo">' + bar_chart(fin_bars(an, "매출액"), fmt=lambda v: f"{v:,.0f}") .replace('<div class="chart">', '<div class="chart"><div class="ct">매출액</div>', 1)
+    body += T("fin", "실적") + earnings_panel(d) + panel("연간 실적 (억원)", '<div class="duo">' + bar_chart(fin_bars(an, "매출액"), fmt=lambda v: f"{v:,.0f}") .replace('<div class="chart">', '<div class="chart"><div class="ct">매출액</div>', 1)
                   + bar_chart(fin_bars(an, "영업이익"), fmt=lambda v: f"{v:,.0f}").replace('<div class="chart">', '<div class="chart"><div class="ct">영업이익</div>', 1) + "</div>",
                   "흐린 막대 = 증권사 추정치")
     body += panel("분기 매출 (억원)", bar_chart(fin_bars(qu, "매출액"), fmt=lambda v: f"{v:,.0f}"), "흐린 막대 = 추정치")
     body += panel("분기 영업이익률 (%)", bar_chart(fin_bars(qu, "영업이익률"), fmt=lambda v: f"{v:,.1f}", unit="%"), "흑자 ▲빨강 · 적자 ▼파랑")
     body += fin_table_html(an, "연간 재무 전체") + fin_table_html(qu, "분기 재무 전체")
-    body += valuation_panels(d)
+    body += filing_panels(d) + valuation_panels(d)
     news = d.get("news") or []
     if news:
         body += T("news", f"뉴스 {len(news)}") + panel("최근 뉴스", '<div class="news">' + "".join(
@@ -1106,6 +1131,9 @@ def selftest():
     assert ps["start"] == "a" and ps["day"] == "c" and ps["books"][0] == {"cat": "value", "who": "claude", "total": 21.0, "month": 10.0, "totalX": -5.0, "legs": [
         {"n": "가", "px": 100, "r": 10.0, "hit": None}, {"n": "가", "px": 100, "r": None, "hit": None}]} and ps["books"][1]["legs"] == [] and ps["bench"][0]["total"] == 2.0, ps
     assert paper_summary({"months": [], "next": {"value-claude": {"legs": [leg]}}})["next"] == [{"cat": "value", "who": "claude", "names": ["가"]}]
+    assert filing_panels({}) == earnings_panel({}) == "" and filing_panels({"filing": {"items": []}}) == ""
+    fp = filing_panels({"filing": {"report": "r", "date": "d", "stale": True, "items": [{"section": "E_위험", "claim": "<x>", "stage": None, "quote": "q"}]}})
+    assert "&lt;x&gt;" in fp and "낡았을" in fp and "성장 동력" not in fp
     assert valuation_panels({}) == "" and "계산 불가 — &lt;적자&gt;" in valuation_panels({"valuation": {"why": "<적자>"}})
     assert signed(-3.21) == "▼ 3.2%" and signed(0) == "― 0.0%"
     assert "rect" in bar_chart([("a", 5, False), ("b", -3, True), ("c", None, False)]) and "자료 없음" in bar_chart([("a", 1, False), ("c", None, False)])

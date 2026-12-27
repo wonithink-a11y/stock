@@ -18,6 +18,7 @@ import importlib.util
 import json
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -177,7 +178,74 @@ def peers_table(ps):
                  + [[p["name"], p["cap"], d(p["per"]), d(p["pbr"]), d(p["roe"]), d(p["opm"]), d(p["growth"]), p["year"]] for p in ps]) if ps else "자료 없음"
 
 
-COMPANY_GUARD = """- 목표 주가·적정 주가는 네가 만들지 않는다. [자료]의 '적정 주가 범위(코드 계산)'를 세 경우 그대로 인용하고 가정도 함께 적는다.
+def change(cur, base):
+    """억원 두 값 → 글자. 적자가 끼면 %가 뜻이 없어 말로 쓴다."""
+    if cur is None or base is None:
+        return "자료 없음"
+    if base <= 0:
+        return "흑자 전환" if cur > 0 else "적자 축소" if cur > base else "적자 확대" if cur < base else "변화 없음"
+    return "적자 전환" if cur < 0 else f"{(cur / base - 1) * 100:+.1f}%"
+
+
+def earnings(quarter):
+    """최근 확정 분기를 전년 같은 분기·직전 분기와 비교. 추정치 열은 쓰지 않는다."""
+    act = [(h, i) for i, h in enumerate(quarter["heads"]) if "추정" not in h]
+    if not act:
+        return None
+    ym = lambda h: tuple(int(x) for x in h.strip(".").split("."))
+    at = {ym(h): i for h, i in act}
+    y, m = ym(act[-1][0])
+    prev = (y, m - 3) if m > 3 else (y - 1, m + 9)
+    rows = []
+    for k in ("매출액", "영업이익", "당기순이익", "영업이익률"):
+        vals = quarter["rows"].get(k) or []
+        g = lambda key: num(vals[at[key]]) if key in at and at[key] < len(vals) else None
+        c, a, b = g((y, m)), g((y - 1, m)), g(prev)
+        d = (lambda c, x: "자료 없음" if c is None or x is None else f"{c - x:+.1f}%p") if k == "영업이익률" else change
+        rows.append({"item": k, "cur": c, "yoy": d(c, a), "qoq": d(c, b)})
+    return {"period": f"{y}.{m:02d}", "rows": rows}
+
+
+def earnings_table(e):
+    return table([["항목(억원·%)", f"{e['period']} 분기", "전년 같은 분기 대비", "직전 분기 대비"]]
+                 + [[r["item"], "자료 없음" if r["cur"] is None else r["cur"], r["yoy"], r["qoq"]] for r in e["rows"]]) if e else "자료 없음"
+
+
+DECODE_URL = "https://wonithink-a11y.github.io/stock/data/decode/{}.json"   # decode.yml 이 매일 갱신 — 로컬 사본은 낡을 수 있다
+
+
+def filing(code, period):
+    """정기보고서 본문 해독(원문과 인용 대조를 통과한 항목만) → {report, date, stale, items}. 없으면 None."""
+    try:
+        d = get(DECODE_URL.format(code))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+    m = re.search(r"\((\d{4}\.\d{2})\)", d.get("reportNm") or "")
+    return {"report": (d.get("reportNm") or "").strip(), "date": d.get("rceptDt"), "rcept": d.get("rceptNo"),
+            "stale": bool(m and period and m.group(1) < period),
+            "items": [{k: i.get(k) for k in ("section", "claim", "stage", "quote")} for i in d.get("items") or []]}
+
+
+def filing_table(f):
+    if not f or not f["items"]:
+        return "자료 없음"
+    return (f"출처: {f['report']} (접수 {f['date']})" + (" — ★ 최근 분기 보고서가 아니다. 낡은 내용일 수 있다" if f["stale"] else "") + "\n"
+            + "\n".join(f"[F{n}] ({dg.SECTIONS.get(i['section'], i['section']).split(' — ')[0]}) {i['claim']} :: 원문 \"{' / '.join((i['quote'] or '').split(chr(10)))}\""
+                        for n, i in enumerate(f["items"], 1)))
+
+
+def bad_cites(report, f):
+    """리포트가 인용한 [F번호] 중 자료에 없는 것."""
+    n = len(f["items"]) if f else 0
+    return sorted({int(x) for x in re.findall(r"\bF(\d+)\b", report) if not 1 <= int(x) <= n})
+
+
+COMPANY_GUARD = """- 리포트에 '실적 변화와 원인' 절을 넣는다: '최근 분기 실적 변화' 표의 값, 좋아진 점, 문제점. 각 문장 끝에 근거 번호([F3])를 적는다.
+  실적이 변한 **원인**은 '정기보고서 본문' 항목에 근거가 있을 때만 쓴다. 없으면 "보고서 인용에 원인 설명 없음"이라 쓴다. 추측으로 채우지 않는다.
+  정기보고서가 낡았다는 표시(★)가 있으면 그 사실을 먼저 밝힌다.
+- 목표 주가·적정 주가는 네가 만들지 않는다. [자료]의 '적정 주가 범위(코드 계산)'를 세 경우 그대로 인용하고 가정도 함께 적는다.
   그 절이 "계산 불가"나 "범위를 정할 수 없음"이면 목표 주가 자리에 그 말과 이유, (있으면) 현재가를 설명하는 ROE 만 쓴다. 52주 최고가나 이동평균을 목표 주가의 근거로 쓰지 않는다.
 - 동종 업계 비교는 '동종 업계 비교' 표의 값만 쓴다. 비교 종목은 네이버 분류라 사업이 다를 수 있음을 밝힌다.
 """
@@ -198,7 +266,11 @@ def collect(code):
     # 장중이면 오늘 봉은 미완성이다 — 직전 거래일·지표에서 뺀다(첫 실행: 모델이 오늘 누적을 '직전 거래일 거래량'으로 적었다)
     done = bars[:-1] if status != "CLOSE" and bars[-1]["localDate"] == f"{now:%Y%m%d}" else bars
     val, comp = valuation(num(basic["closePrice"]), annual, quarter), peers(code, integ, annual)
+    earn = earnings(quarter)
+    doc = filing(code, earn and earn["period"])
     sec = {
+        "최근 분기 실적 변화(코드 계산)": earnings_table(earn),
+        "정기보고서 본문(인용은 코드가 DART 원문과 대조해 통과한 것만)": filing_table(doc),
         "적정 주가 범위(코드 계산, 초과이익 모델 — 가정에 따라 크게 달라지는 참고값)": valuation_table(val),
         "동종 업계 비교(네이버 분류, 재무는 최근 확정 연도)": peers_table(comp),
         "가격(네이버 basic·integration)": table(
@@ -228,7 +300,7 @@ def collect(code):
            "infos": {t["key"]: t["value"] for t in integ["totalInfos"]}, "ind": indicators(done),
            "bars": [[b["localDate"], b["closePrice"], b["accumulatedTradingVolume"]] for b in bars[-260:]],
            "trend": [[t["bizdate"], t["foreignerPureBuyQuant"], t["organPureBuyQuant"], t["individualPureBuyQuant"]] for t in trend],
-           "annual": annual, "quarter": quarter, "valuation": val, "peers": comp,
+           "annual": annual, "quarter": quarter, "valuation": val, "peers": comp, "earnings": earn, "filing": doc,
            "news": [[i["datetime"][:8], i["officeName"], i.get("titleFull") or i["title"], i.get("mobileNewsUrl", "")] for i in news],
            "disc": [[d["datetime"][:10], d["title"]] for d in disc]}
     return now, status, sec, news, raw
@@ -295,7 +367,8 @@ def main():
             + f"\n\n[분석 대상] {a.company} → {name} ({code}, {market})\n\n[자료]\n{evidence}")
     report, extras, usage = ask(full, a.model)
     extra = unsourced(report, evidence)
-    tail = (f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): "
+    wrong = bad_cites(report, raw["filing"])
+    tail = ((f"\n\n없는 공시 근거 번호를 인용함(믿지 말 것): {', '.join(f'F{n}' for n in wrong)}" if wrong else "") + f"\n\n---\n자료에 없는 숫자 {len(extra)}개(모델이 계산·추정했거나 틀린 값 — 검증 안 됨): "
             + (", ".join(extra) if extra else "없음")
             + f"\n\n생성: {now:%Y-%m-%d %H:%M} KST · {a.model} · 프롬프트 {a.prompt}.v1 · 토큰 {usage.get('totalTokenCount')}"
             + " · 자료 네이버 금융(뉴스 " + str(len(news)) + "건)")
@@ -315,6 +388,14 @@ def selftest():
     assert rsi([1, 2, 1, 2] * 5) == 50.0
     assert unsourced("현재가 20,200원, 목표 26,000원, 1. 항목", "현재가 20200") == ["26,000"]
     assert abs(residual(1000, COE, .5) - 1000) < 1e-9                       # ROE = 요구수익률이면 가치 = 순자산
+    q5 = {"heads": ["2025.09.", "2025.12.", "2026.03.", "2026.06.", "2026.09.", "2026.12.(추정)"],
+          "rows": {"매출액": ["100", "1", "1", "200", "150", "9"], "영업이익": ["-10", "1", "1", "5", "20", "9"], "영업이익률": ["-10", "1", "1", "2.5", "13.3", "9"]}}
+    e = earnings(q5)
+    assert e["period"] == "2026.09" and [(r["yoy"], r["qoq"]) for r in e["rows"]] == [
+        ("+50.0%", "-25.0%"), ("흑자 전환", "+300.0%"), ("자료 없음", "자료 없음"), ("+23.3%p", "+10.8%p")], e
+    assert change(-5, 10) == "적자 전환" and change(-5, -10) == "적자 축소" and change(-20, -10) == "적자 확대"
+    assert earnings({"heads": ["2025.12.", "2026.03."], "rows": {"매출액": ["100", "110"]}})["rows"][0]["qoq"] == "+10.0%"      # 해를 넘는 직전 분기
+    assert bad_cites("좋다[F1], 나쁘다[F2, F9]", {"items": [1, 2]}) == [9] and bad_cites("[F1]", None) == [1]
     b, pv = 1000, 0                                                         # 배당 할인으로 따로 계산해도 같은 값이어야 한다
     for t in range(FADE):
         r = COE + (.2 - COE) * (1 - t / FADE)
