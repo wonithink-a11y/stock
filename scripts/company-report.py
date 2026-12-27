@@ -7,6 +7,7 @@
 자료는 코드가 모은다(네이버 무료 API: 종목 검색·시세·일봉·수급·재무·뉴스·공시). 이동평균·RSI·52주 고저도 코드가 계산한다.
 Gemini 는 그 자료만 보고 사용자 프롬프트대로 쓴다. 리포트의 숫자 중 자료에 없는 것은 끝에 따로 적는다
 (목표 주가·매수 구간처럼 모델이 만든 값이거나 오류다 — 검증되지 않은 값이다).
+적정 주가 범위(초과이익 모델)와 동종 업계 비교도 코드가 계산한다 — 적자·자본잠식은 "계산 불가". 모델은 목표가를 만들지 않고 인용만 한다.
 결과: research/company-reports/YYYY-MM-DD-<종목>-<프롬프트>.md
 """
 from __future__ import annotations
@@ -96,6 +97,92 @@ def fin_table(f):
     return table([["항목"] + f["heads"]] + [[k] + v for k, v in f["rows"].items()])
 
 
+def num(v):
+    m = re.search(r"-?[\d,]*\.?\d+", str(v or ""))
+    return float(m.group().replace(",", "")) if m else None
+
+
+COE, FADE, WIDE = 0.10, 10, 3      # 요구수익률·초과이익이 사라지는 햇수 · 낙관/비관이 이 배수를 넘으면 범위를 못 정한 것으로 본다. 결과를 보고 종목마다 바꾸지 않는다.
+
+
+def residual(bps, roe, keep, coe=COE):
+    """초과이익 모델: 주당순자산 + (ROE − 요구수익률)이 FADE 년에 걸쳐 0 으로 줄어드는 동안의 초과이익 현재가치."""
+    v = b = bps
+    for t in range(FADE):
+        r = coe + (roe - coe) * (1 - t / FADE)
+        v += b * (r - coe) / (1 + coe) ** (t + 1)
+        b *= 1 + (r * keep if r > 0 else r)
+    return v
+
+
+def valuation(price, annual, quarter):
+    """→ {cases·grid·implied·…} 또는 {why: 계산 불가 이유}. 증권사 추정치는 쓰지 않는다(실적만)."""
+    def actual(f, key):
+        return [num(v) for h, v in zip(f["heads"], f["rows"].get(key, [])) if "추정" not in h]
+    ar, qr = actual(annual, "ROE"), actual(quarter, "ROE")
+    bps = (actual(quarter, "BPS") or [None])[-1]
+    if not price or bps is None or len(ar) < 3 or None in ar[-3:] or not qr or qr[-1] is None:
+        return {"why": "자료 부족(3년 ROE·최근 분기 ROE·BPS 중 빈 값)"}
+    if bps <= 0 or ar[-1] <= 0 or qr[-1] <= 0:
+        return {"why": f"적자 또는 자본잠식(최근 연간 ROE {ar[-1]}% · 최근 분기 ROE {qr[-1]}%)"}
+    eps, dps = (actual(annual, "EPS") or [None])[-1], (actual(annual, "주당배당금") or [None])[-1]
+    keep = 1 - min(1, (dps or 0) / eps) if eps and eps > 0 else 1.0
+    s = sorted(ar[-3:] + [qr[-1]])
+    roes = {"비관": s[0], "기본": round((s[1] + s[2]) / 2, 2), "낙관": s[3]}
+    val = {k: {c: round(residual(bps, r / 100, keep, c / 100)) for c in (8, 10, 12)} for k, r in roes.items()}
+    lo, hi = -1.0, 3.0                       # 현재가를 설명하는 ROE — residual 은 ROE 에 단조증가
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if residual(bps, mid, keep) < price else (lo, mid)
+    return {"bps": bps, "keep": round(keep * 100, 1), "price": price, "implied": round(hi * 100, 1),
+            "wide": val["비관"][10] <= 0 or val["낙관"][10] / val["비관"][10] > WIDE,
+            "cases": [{"name": k, "roe": roes[k], "value": val[k][10], "gap": round((val[k][10] / price - 1) * 100, 1),
+                       "coe8": val[k][8], "coe12": val[k][12]} for k in roes]}
+
+
+def valuation_table(v):
+    if "why" in v:
+        return f"계산 불가 — {v['why']}"
+    warn = f"범위를 정할 수 없음 — 이익 변동이 커서 낙관이 비관의 {WIDE}배를 넘는다. 아래 값을 적정 주가로 쓰지 않는다.\n" if v["wide"] else ""
+    return (warn + table([["경우", "가정 ROE%", "주당 가치(원, 요구수익률 10%)", "현재가 대비%", "요구수익률 8%이면", "요구수익률 12%이면"]]
+                  + [[c["name"], c["roe"], c["value"], c["gap"], c["coe8"], c["coe12"]] for c in v["cases"]])
+            + f"\n현재가를 설명하는 ROE% | {v['implied']}\n가정: 주당순자산 {v['bps']:.0f}원에서 시작 · ROE 는 최근 3개 연도와 최근 분기 값의 최저·중간·최고 · "
+              f"초과이익은 {FADE}년에 걸쳐 0 · 이익 유보율 {v['keep']}% · 증권사 추정치 미사용")
+
+
+def peers(code, integ, annual):
+    """네이버가 고른 동종 업계 종목과 나란히. 못 받은 종목은 건너뛴다(리포트를 막지 않는다)."""
+    def row(name, info, f):
+        inf = {t["key"]: t["value"] for t in info["totalInfos"]}
+        ix = [i for i, h in enumerate(f["heads"]) if "추정" not in h]
+        at = lambda key, n=-1: num((f["rows"].get(key) or [None] * len(f["heads"]))[ix[n]]) if len(ix) >= -n else None
+        s0, s1 = at("매출액", -2), at("매출액")
+        return {"name": name, "cap": inf.get("시총", "-"), "per": num(inf.get("PER")), "pbr": num(inf.get("PBR")), "roe": at("ROE"),
+                "opm": at("영업이익률"), "growth": round((s1 / s0 - 1) * 100, 1) if s0 and s1 and s0 > 0 else None,
+                "year": f["heads"][ix[-1]] if ix else "-"}
+    out = [row(integ["stockName"], integ, annual)]
+    for p in (integ.get("industryCompareInfo") or [])[:5]:
+        if p["itemCode"] == code:
+            continue
+        try:
+            out.append(row(p["stockName"], get(f"https://m.stock.naver.com/api/stock/{p['itemCode']}/integration"), finance(p["itemCode"], "annual")))
+        except Exception as e:               # noqa: BLE001 — 비교표 한 줄 때문에 리포트를 버리지 않는다
+            print(f"비교 종목 {p['stockName']} 건너뜀: {type(e).__name__}", file=sys.stderr)
+    return out if len(out) > 1 else []
+
+
+def peers_table(ps):
+    d = lambda x: "자료 없음" if x is None else x
+    return table([["종목", "시총", "PER", "PBR", "ROE%", "영업이익률%", "매출 성장%", "실적 연도"]]
+                 + [[p["name"], p["cap"], d(p["per"]), d(p["pbr"]), d(p["roe"]), d(p["opm"]), d(p["growth"]), p["year"]] for p in ps]) if ps else "자료 없음"
+
+
+COMPANY_GUARD = """- 목표 주가·적정 주가는 네가 만들지 않는다. [자료]의 '적정 주가 범위(코드 계산)'를 세 경우 그대로 인용하고 가정도 함께 적는다.
+  그 절이 "계산 불가"나 "범위를 정할 수 없음"이면 목표 주가 자리에 그 말과 이유, (있으면) 현재가를 설명하는 ROE 만 쓴다. 52주 최고가나 이동평균을 목표 주가의 근거로 쓰지 않는다.
+- 동종 업계 비교는 '동종 업계 비교' 표의 값만 쓴다. 비교 종목은 네이버 분류라 사업이 다를 수 있음을 밝힌다.
+"""
+
+
 def collect(code):
     now = dt.datetime.now(KST)
     basic = get(f"https://m.stock.naver.com/api/stock/{code}/basic")
@@ -110,7 +197,10 @@ def collect(code):
     annual, quarter = finance(code, "annual"), finance(code, "quarter")
     # 장중이면 오늘 봉은 미완성이다 — 직전 거래일·지표에서 뺀다(첫 실행: 모델이 오늘 누적을 '직전 거래일 거래량'으로 적었다)
     done = bars[:-1] if status != "CLOSE" and bars[-1]["localDate"] == f"{now:%Y%m%d}" else bars
+    val, comp = valuation(num(basic["closePrice"]), annual, quarter), peers(code, integ, annual)
     sec = {
+        "적정 주가 범위(코드 계산, 초과이익 모델 — 가정에 따라 크게 달라지는 참고값)": valuation_table(val),
+        "동종 업계 비교(네이버 분류, 재무는 최근 확정 연도)": peers_table(comp),
         "가격(네이버 basic·integration)": table(
             [["현재가/최근가", basic["closePrice"]], ["전일 대비(네이버 기준가 대비)", basic["compareToPreviousClosePrice"]],
              ["등락률%", basic["fluctuationsRatio"]], ["시장 상태", status], ["체결 시각", basic.get("localTradedAt", "")]]
@@ -138,7 +228,7 @@ def collect(code):
            "infos": {t["key"]: t["value"] for t in integ["totalInfos"]}, "ind": indicators(done),
            "bars": [[b["localDate"], b["closePrice"], b["accumulatedTradingVolume"]] for b in bars[-260:]],
            "trend": [[t["bizdate"], t["foreignerPureBuyQuant"], t["organPureBuyQuant"], t["individualPureBuyQuant"]] for t in trend],
-           "annual": annual, "quarter": quarter,
+           "annual": annual, "quarter": quarter, "valuation": val, "peers": comp,
            "news": [[i["datetime"][:8], i["officeName"], i.get("titleFull") or i["title"], i.get("mobileNewsUrl", "")] for i in news],
            "disc": [[d["datetime"][:10], d["title"]] for d in disc]}
     return now, status, sec, news, raw
@@ -201,7 +291,7 @@ def main():
     now, status, sec, news, raw = collect(code)
     evidence = "\n\n".join(f"## {k}\n{v}" for k, v in sec.items())
     user = (HERE / "prompts" / f"{a.prompt}.v1.txt").read_text(encoding="utf-8").replace("{사용자가 입력한 회사명}", a.company)
-    full = (GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status=status) + "\n" + user
+    full = (GUARD.format(now=f"{now:%Y-%m-%d %H:%M}", status=status) + COMPANY_GUARD + "\n" + user
             + f"\n\n[분석 대상] {a.company} → {name} ({code}, {market})\n\n[자료]\n{evidence}")
     report, extras, usage = ask(full, a.model)
     extra = unsourced(report, evidence)
@@ -224,6 +314,22 @@ def selftest():
     assert ind["MA5"] == 127 and ind["RSI14"] == 100.0 and ind["직전 거래일 거래량 / 20일 평균"] == 3.0, ind
     assert rsi([1, 2, 1, 2] * 5) == 50.0
     assert unsourced("현재가 20,200원, 목표 26,000원, 1. 항목", "현재가 20200") == ["26,000"]
+    assert abs(residual(1000, COE, .5) - 1000) < 1e-9                       # ROE = 요구수익률이면 가치 = 순자산
+    b, pv = 1000, 0                                                         # 배당 할인으로 따로 계산해도 같은 값이어야 한다
+    for t in range(FADE):
+        r = COE + (.2 - COE) * (1 - t / FADE)
+        pv += b * r * .4 / (1 + COE) ** (t + 1)
+        b *= 1 + r * .6
+    assert abs(residual(1000, .2, .6) - (pv + b / (1 + COE) ** FADE)) < 1e-6
+    f = lambda roe, **k: {"heads": ["2023.12.", "2024.12.", "2025.12.", "2026.12.(추정)"], "rows": {"ROE": roe, **k}}
+    q = {"heads": ["2026.09.", "2026.12.(추정)"], "rows": {"ROE": ["12", "99"], "BPS": ["1,000", "9,999"]}}
+    v = valuation(1000, f(["8", "10", "14", "99"], EPS=["1", "1", "100", "1"], 주당배당금=["-", "-", "50", "1"]), q)
+    assert [c["roe"] for c in v["cases"]] == [8, 11, 14] and v["bps"] == 1000 and v["keep"] == 50.0, v       # 추정치 열은 안 쓴다
+    assert v["cases"][0]["value"] < 1000 < v["cases"][1]["value"] < v["cases"][2]["value"] and v["implied"] == 10.0 and not v["wide"], v
+    w = valuation(1000, f(["1", "10", "60", "99"]), q)
+    assert w["wide"] and valuation_table(w).startswith("범위를 정할 수 없음"), w
+    assert "적자" in valuation(1000, f(["8", "10", "-3", "9"]), q)["why"] and "자료 부족" in valuation(1000, f(["-", "10", "9", "9"]), q)["why"]
+    assert valuation_table({"why": "x"}).startswith("계산 불가") and num("5.78배") == 5.78 and num("-1,530원") == -1530 and num("N/A") is None
     print("selftest ok")
 
 
