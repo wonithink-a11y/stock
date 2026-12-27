@@ -21,9 +21,7 @@ from pathlib import Path
 
 import collect_dart_event_titles as base
 
-LEDGER = Path(__file__).resolve().parent / "reports/2026-12-risk-event-ledger/ledger.jsonl"
-# 사건은 못 만들었지만 다른 정지 공시 원문에서 코넥스로 확인한 회사(2026-12-27): 에이치앤아이·에스와이이노베이션·에스케이씨에스·엔에스엠·스페이스솔루션·인프라웨어테크놀러지
-KONEX_CHECKED = {"103650", "194860", "224020", "238170", "245030", "247300"}
+LEDGER = Path(__file__).resolve().parent / "reports/2026-12-risk-event-ledger/ledger-base.jsonl"
 DATE = r"['‘’]?(\d{4}|\d{2})\s*[-.년]\s*(\d{1,2})\s*[-.월]\s*(\d{1,2})"
 
 
@@ -105,11 +103,6 @@ def main():
     with ThreadPoolExecutor(2) as ex:
         S = dict(ex.map(get, nos))
     D = {n: parse(s) for n, s in S.items()}
-    # 원문을 받은 회사만 판별된다 — False 는 "코넥스가 아니다"가 아니라 "코넥스로 확인되지 않았다"
-    konex = {r["ticker"] for r in L for n in (r.get("rcept") or []) + [r.get("rceptEnd")] if "코넥스시장" in S.get(n, "")}
-    konex |= KONEX_CHECKED
-    for r in L:
-        r["konex"] = r["ticker"] in konex
     st = collections.Counter(); lag = collections.Counter(); bad = []
     for r in todo:
         a0 = D.get(r["rcept"][0], {})
