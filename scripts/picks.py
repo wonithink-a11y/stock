@@ -362,6 +362,17 @@ def fmt(v, d=0):
     return "-" if v is None else f"{v:,.{d}f}"
 
 
+def pool_row(c, s, x, p):
+    """후보군 표 한 줄(두 모델의 입력). 기간이 둘인 칸은 값마다 기간을 적는다 — 괄호만 쓰면 모델이 작년 값을 최근 값으로 읽는다(파두, 2026-12-27)."""
+    span = f"{x['fy']} 결산 연간 매출 성장" if x["year"] == x["fy"] else f"{x['fy']} 결산 뒤 {x['year']}까지 누적 매출 성장"
+    return (f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
+            f"{span} {fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · "
+            f"영업이익률 최근 4분기 {fmt(x['opm'], 1)} / 직전 연간 {fmt(x['opm_prev'], 1)} · "
+            f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · 최근 한 분기 매출 성장 {fmt(x['q_rev_yoy'], 1)} · "
+            f"영업이익 최근 분기 {fmt(x['q_op'])} / 전년 같은 분기 {fmt(x['q_op_ago'])} · {fmt(x['q_ni'])} · "
+            f"{fmt(p.get('ret60'), 1)} · {fmt(p.get('ret250'), 1)} · {fmt(p.get('fromHigh'), 1)}")
+
+
 def cmd_pool():
     u, ind = universe(), industries()
     if sum(c in ind for c in u) < 0.95 * len(u):               # 업종을 모르면 쏠림 제한이 조용히 풀린다
@@ -382,8 +393,8 @@ def cmd_pool():
     out = PICKS / today()
     out.mkdir(parents=True, exist_ok=True)
     lines = [f"# 후보군 {today()} — 전 종목 {len(u)} · 재무 있음 {len(m)}", "",
-             "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 최근 4분기 매출(억, 기준 분기) · 매출 성장%(마지막 결산 뒤 누적, 전년 같은 기간 대비) · 2년 연평균%(연간) · "
-             "최근 4분기 영업이익률%(직전 연간) · ROE · PER(최근 4분기) · PBR · 부채비율 · 최근 분기 매출 전년 대비% · 최근 분기 영업이익 억(전년 같은 분기) · 최근 분기 순이익 억 · "
+             "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 최근 4분기 매출(억, 기준 분기) · 누적 매출 성장%(마지막 결산 뒤, 전년 같은 기간 대비 — 최근 4분기 성장률이 아님) · 2년 연평균%(연간) · "
+             "영업이익률%(최근 4분기 / 직전 연간) · ROE · PER(최근 4분기) · PBR · 부채비율 · 최근 한 분기 매출 성장%(전년 같은 분기 대비) · 영업이익 억(최근 분기 / 전년 같은 분기) · 최근 분기 순이익 억 · "
              "60일% · 1년% · 1년 고점 대비% · 최근 1년 공시(제목만 본 것 — 결정은 발행·완료가 아닐 수 있고, 자회사 건은 따로 적음)", ""]
     met, head = {}, lines[:]
     for k, codes in pools.items():
@@ -394,11 +405,7 @@ def cmd_pool():
         for c in codes:
             x, s, p, ev = m[c], u[c], price_ctx(c), corp_events(c)
             met[c] = {**x, **p, "cap": s["cap"], "market": s["market"], "ind": s["ind"], "events": ev, "cautions": cautions(s, x)}      # 웹페이지 카드용
-            lines.append(f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
-                         f"{fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · {fmt(x['opm'], 1)}({fmt(x['opm_prev'], 1)}) · "
-                         f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · "
-                         f"{fmt(x['q_rev_yoy'], 1)} · {fmt(x['q_op'])}({fmt(x['q_op_ago'])}) · {fmt(x['q_ni'])} · "
-                         f"{fmt(p.get('ret60'), 1)} · {fmt(p.get('ret250'), 1)} · {fmt(p.get('fromHigh'), 1)}"
+            lines.append(pool_row(c, s, x, p)
                          + " · 공시: " + ("확인 못함" if ev is None else ", ".join(ev) or "없음")
                          + "".join(f" · 주의: {w}" for w in cautions(s, x))
                          + (f" · {rule40(x):.1f} · {listed.get(c, '최근 상장(날짜 미확인)')}" if k == "young" else ""))
@@ -547,6 +554,9 @@ def selftest():
     many = {f"{i}": {**m["A"], "growth": 100 - i} for i in range(9)}
     uu = {c: {"cap": 50001 if c == "0" else 2000, "ind": "반도체" if int(c) < 8 else "기계"} for c in many}
     assert screen(uu, many)["unicorn"] == ["1", "2", "3", "4", "5", "8"]                                    # 5조 초과 제외 · 업종당 5개
+    line = pool_row("A", {"name": "가", "market": "KOSDAQ", "cap": 1, "price": 1}, dict.fromkeys(("rev", "cagr2", "roe", "per", "pbr", "debt", "q_ni"))
+                    | {"year": "202609", "fy": "202512", "growth": 460.9, "opm": 10.2, "opm_prev": -70.8, "q_op": 361, "q_op_ago": -114, "q_rev_yoy": 55.5}, {})
+    assert "202512 결산 뒤 202609까지 누적 매출 성장 460.9" in line and "최근 4분기 10.2 / 직전 연간 -70.8" in line and "최근 분기 361 / 전년 같은 분기 -114" in line and "최근 한 분기 매출 성장 55.5" in line and line.count(" · ") == 17, line
     turn = lambda **k: screen({"A": {"cap": 2000}}, {"A": {**m["A"], "opm": -1, "opm_prev": -9, "q_op": 3, **k}})["tenbagger"]
     assert turn() == ["A"] and turn(q_op=-1) == turn(q_op=None) == turn(opm_prev=2) == []                   # 적자는 폭이 줄고 최근 분기 흑자일 때만
     assert metrics({"매출액": [100, 121, 150], "영업이익률": [1, 2]})["cagr2"] - 22.474487 < 1e-4

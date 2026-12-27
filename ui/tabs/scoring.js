@@ -97,9 +97,9 @@
         '<span class="stat-value">' + fmt(results.length) + "</span>",
         "KR " + fmt(results.filter(function (r) { return r.market === "KR"; }).length) +
         " · US " + fmt(results.filter(function (r) { return r.market === "US"; }).length)],
-      ["A·B 등급 (매수 후보)",
+      ["A·B 등급 (65점 이상)",
         '<span class="stat-value up">' + fmt(abCount) + "</span>",
-        "전체 중 상위 등급"],
+        "점수 구간 · 매수 신호 아님"],
       ["데이터 기준",
         '<span class="stat-value" style="font-size:16px">' + esc(updated) + "</span>",
         "updatedAt (UTC)"]
