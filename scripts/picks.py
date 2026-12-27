@@ -10,7 +10,7 @@
   매출 성장 = 마지막 결산 뒤 누적 매출 ÷ 전년 같은 기간 · 영업이익률·PER = 최근 4분기 합 · PBR·ROE·부채비율 = 최근 분기 · 2년 연평균만 연간
   (그 전에는 연간 실적만 봐서, 12월에 매출이 64% 줄어든 선익시스템이 +357% 성장·PER 5.2 로 뽑혔다)
   unicorn   시총 ≥ 1,000억 · 최근 매출 성장 ≥ 30% · 2년 연평균 ≥ 25%            → 매출 성장 순 25개
-  tenbagger 시총 300억~5,000억 · 매출 성장 ≥ 20% · 영업이익률 흑자이면서 개선        → 매출 성장 순 25개
+  tenbagger 시총 300억~5,000억 · 매출 성장 ≥ 20% · 영업이익률 개선이면서 (흑자 또는 최근 분기 영업흑자 = 흑자 전환 중, 2026-12-27 추가) → 매출 성장 순 25개
   value     3 ≤ PER ≤ 10 · PBR ≤ 1 · ROE ≥ 8 · 부채비율 ≤ 150 · 영업이익 흑자     → ROE/PER 순 25개
   young     상장 5년 이내 · 매출 성장률 + 영업이익률('40 규칙') 순 25개 — 2026-12-23 추가. 앞 세 갈래의 입력이 바뀌지 않게
             pool-young.md·prompts/picks-young.v1.txt 로 따로 묻고, 추적 평균도 따로 낸다
@@ -201,7 +201,7 @@ def screen(u, m, now=None):
             continue
         if ok(x["growth"], x["cagr2"]) and cap >= 1000 and x["growth"] >= 30 and x["cagr2"] >= 25:
             pools["unicorn"].append(c)
-        if ok(x["growth"], x["opm"], x["opm_prev"]) and 300 <= cap <= 5000 and x["growth"] >= 20 and x["opm"] > max(x["opm_prev"], 0):
+        if ok(x["growth"], x["opm"], x["opm_prev"]) and 300 <= cap <= 5000 and x["growth"] >= 20 and x["opm"] > x["opm_prev"] and (x["opm"] > 0 or (x.get("q_op") or 0) > 0):
             pools["tenbagger"].append(c)
         if ok(x["per"], x["pbr"], x["roe"], x["debt"]) and 3 <= x["per"] <= 10 and x["pbr"] <= 1 and x["roe"] >= 8 and x["debt"] <= 150 and (x["opm"] or 0) > 0:
             # 1차 실행: PER 1 안팎·영업적자(일회성 이익) 종목이 가치 갈래를 채웠다 — 영업이익 흑자·PER ≥ 3 을 요구한다
@@ -424,6 +424,8 @@ def selftest():
          "C": {**base, "growth": 50, "cagr2": 40, "opm": 1, "opm_prev": 2, "roe": 9, "per": 12, "pbr": 0.9, "debt": 50}}
     p = screen(u, m)
     assert p == {"unicorn": ["C", "A"], "tenbagger": ["A", "B"], "value": ["B"]}, p
+    turn = lambda **k: screen({"A": {"cap": 2000}}, {"A": {**m["A"], "opm": -1, "opm_prev": -9, "q_op": 3, **k}})["tenbagger"]
+    assert turn() == ["A"] and turn(q_op=-1) == turn(q_op=None) == turn(opm_prev=2) == []                   # 적자는 폭이 줄고 최근 분기 흑자일 때만
     assert metrics({"매출액": [100, 121, 150], "영업이익률": [1, 2]})["cagr2"] - 22.474487 < 1e-4
     assert metrics({"매출액": [None, 0, 10]})["growth"] is None                    # 분모 0 은 잴 수 없음
     assert clean({"value": [{"code": "B"}, {"code": "B"}, {"code": "Z"}]}, p) == {"unicorn": [], "tenbagger": [], "value": ["B"], "young": []}
