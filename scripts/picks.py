@@ -6,7 +6,9 @@
   python scripts/picks.py compare   # 두 선택 비교 + 추적 장부(ledger.jsonl) + 오늘 보고서 report.md
   python scripts/picks.py --selftest
 
-후보군 규칙(코드가 정한다 — LLM 은 후보군 밖을 못 고른다, 고르면 버린다). 재무 = 네이버 연간(실적 3년, 추정치 제외):
+후보군 규칙(코드가 정한다 — LLM 은 후보군 밖을 못 고른다, 고르면 버린다). 재무 = 네이버 최근 4개 확정 분기(추정치 제외), 2026-12-27 부터:
+  매출 성장 = 마지막 결산 뒤 누적 매출 ÷ 전년 같은 기간 · 영업이익률·PER = 최근 4분기 합 · PBR·ROE·부채비율 = 최근 분기 · 2년 연평균만 연간
+  (그 전에는 연간 실적만 봐서, 12월에 매출이 64% 줄어든 선익시스템이 +357% 성장·PER 5.2 로 뽑혔다)
   unicorn   시총 ≥ 1,000억 · 최근 매출 성장 ≥ 30% · 2년 연평균 ≥ 25%            → 매출 성장 순 25개
   tenbagger 시총 300억~5,000억 · 매출 성장 ≥ 20% · 영업이익률 흑자이면서 개선        → 매출 성장 순 25개
   value     3 ≤ PER ≤ 10 · PBR ≤ 1 · ROE ≥ 8 · 부채비율 ≤ 150 · 영업이익 흑자     → ROE/PER 순 25개
@@ -74,16 +76,18 @@ def universe():
 
 
 def fin(code):
-    """네이버 연간 재무 → {항목: [실적 연도 순 값]} (추정치 제외, 오래된 해부터)."""
-    fi = get(f"https://m.stock.naver.com/api/stock/{code}/finance/annual")["financeInfo"]
-    keys = [h["key"] for h in fi["trTitleList"] if h["isConsensus"] == "N"]
-    return {"years": keys, **{r["title"]: [num(r["columns"].get(k, {}).get("value")) for k in keys] for r in fi["rowList"]}}
+    """네이버 재무 → {항목: [실적 연도 순 값], "q": 분기도 같은 꼴} (추정치 제외, 오래된 것부터)."""
+    def one(kind):
+        fi = get(f"https://m.stock.naver.com/api/stock/{code}/finance/{kind}")["financeInfo"]
+        keys = [h["key"] for h in fi["trTitleList"] if h["isConsensus"] == "N"]
+        return {"years": keys, **{r["title"]: [num(r["columns"].get(k, {}).get("value")) for k in keys] for r in fi["rowList"]}}
+    return {**one("annual"), "q": one("quarter")}
 
 
 def finances(codes):
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
     cut = (dt.datetime.now(KST) - dt.timedelta(days=CACHE_DAYS)).strftime("%Y-%m-%d")
-    stale = [c for c in codes if cache.get(c, {}).get("at", "") < cut]
+    stale = [c for c in codes if cache.get(c, {}).get("at", "") < cut or "q" not in (cache[c]["f"] or {"q": 0})]     # 분기 없는 옛 캐시는 다시
 
     def one(c):
         try:
@@ -110,6 +114,53 @@ def metrics(f):
             "debt": last(f.get("부채비율") or []), "down2": None if None in (r0, r1, r2) else r0 < r1 < r2, "year": (f.get("years") or [None])[-1]}
 
 
+def prev_q(k):
+    """'202603' → '202512' (석 달 전 분기 키)."""
+    y, m = int(k[:4]), int(k[4:])
+    return f"{y}{m - 3:02d}" if m > 3 else f"{y - 1}{m + 9:02d}"
+
+
+def latest(f, price):
+    """metrics() 를 최근 분기 기준으로 바꾼 것. 최근 4분기가 이어져 있지 않으면 그 값들은 None(연간으로 메우지 않는다)."""
+    x, q = metrics(f), f.get("q") or {}
+    ks, fys = q.get("years") or [], f.get("years") or []
+    out = {**x, "fy_growth": x["growth"], "fy": x["year"], "year": None,
+           **dict.fromkeys(("rev", "growth", "opm", "opm_prev", "roe", "per", "pbr", "debt", "q_rev_yoy", "q_op", "q_op_ago", "q_ni"))}
+    if len(ks) < 4 or any(prev_q(b) != a for a, b in zip(ks[-4:], ks[-3:])):
+        return out
+    row = lambda k: q.get(k) or [None] * len(ks)
+    total = lambda xs: None if None in xs else sum(xs)
+    rev, op, eps = row("매출액"), total(row("영업이익")[-4:]), total(row("EPS")[-4:])
+    r4, last = total(rev[-4:]), lambda k: row(k)[-1]
+    n = sum(k > fys[-1] for k in ks) if fys else 0                      # 마지막 결산 뒤에 나온 분기 수
+    if n == 0:
+        growth = x["growth"]
+    else:                                                              # 전년 같은 기간 = 지난 결산 매출 − 그 해 나머지 분기
+        rest, cur = total(rev[-4:-n]), total(rev[-n:])
+        fy_rev = (f.get("매출액") or [None])[-1]
+        base = fy_rev - rest if n < 4 and None not in (fy_rev, rest) else None
+        qa = str(int(ks[-1]) - 100)
+        if base is not None and qa in ks and (rev[ks.index(qa)] or 0) > base:      # 한 분기가 누적보다 크다 = 결산월 변경 등으로 두 표가 안 맞는다
+            base = None
+        growth = (cur / base - 1) * 100 if cur is not None and base and base > 0 else None
+    opms = [v for k, v in zip(fys, f.get("영업이익률") or []) if k < ks[-1]]
+    ago = ks.index(str(int(ks[-1]) - 100)) if str(int(ks[-1]) - 100) in ks else None
+    at_ago = lambda k: row(k)[ago] if ago is not None else None
+    a = at_ago("매출액")
+    bps = last("BPS")
+    return {**out, "year": ks[-1], "rev": r4, "growth": growth, "opm": op / r4 * 100 if op is not None and r4 else None,
+            "opm_prev": opms[-1] if opms else None, "roe": last("ROE"), "debt": last("부채비율"),
+            "per": price / eps if price and eps else None, "pbr": price / bps if price and bps and bps > 0 else None,
+            "q_rev_yoy": (rev[-1] / a - 1) * 100 if rev[-1] is not None and a and a > 0 else None,
+            "q_op": last("영업이익"), "q_op_ago": at_ago("영업이익"), "q_ni": last("당기순이익")}
+
+
+def fresh_quarter(now):
+    """이보다 오래된 분기에 멈춘 재무는 뺀다. 제출 기한(5/15·8/14·11/14·3/31) 뒤 한 달은 앞 분기도 받는다."""
+    y, md = now.year, now.strftime("%m%d")
+    return f"{y}09" if md >= "1215" else f"{y}06" if md >= "0915" else f"{y}03" if md >= "0615" else f"{y - 1}12" if md >= "0501" else f"{y - 1}09"
+
+
 def fresh_year(now):
     return f"{now.year - 1 if now.month > 3 else now.year - 2}12"      # 사업보고서는 3월 말 — 그 전엔 전전년도까지 받는다
 
@@ -126,7 +177,7 @@ def screen_young(m, listed, now=None):
     """상장 5년 이내를 40 규칙 순으로. A1a(전 상장사 목록)에 없는 코드는 그 목록 뒤에 상장한 신규 종목이다. 순수 함수."""
     now = now or dt.datetime.now(KST)
     cut = (now - dt.timedelta(days=5 * 365)).strftime("%Y-%m-%d")
-    ok = [c for c, x in m.items() if c.endswith("0") and listed.get(c, "9999") >= cut and (x["year"] or "") >= fresh_year(now)
+    ok = [c for c, x in m.items() if c.endswith("0") and listed.get(c, "9999") >= cut and (x["year"] or "") >= fresh_quarter(now)
           and (x["rev"] or 0) >= 100 and rule40(x) is not None]        # 끝자리 0 = 보통주('우(전환)' 이 이름 필터를 지나간다)
     return sorted(ok, key=lambda c: -rule40(m[c]))[:POOL_N]
 
@@ -134,7 +185,7 @@ def screen_young(m, listed, now=None):
 def decline_warn(m, now=None):
     """매출 2년 연속 감소 종목 중 감소율 하위 20% → {code: 매출 성장%}. 순수 함수."""
     y = fresh_year(now or dt.datetime.now(KST))
-    d = sorted((x["growth"], c) for c, x in m.items() if x["down2"] and x["growth"] is not None and (x["year"] or "") >= y)
+    d = sorted((x["fy_growth"], c) for c, x in m.items() if x["down2"] and x["fy_growth"] is not None and (x["fy"] or "") >= y)       # 연구 근거가 연간이라 연간 그대로
     return {c: round(g, 1) for g, c in d[:len(d) // 5]}
 
 
@@ -143,7 +194,7 @@ def screen(u, m, now=None):
     now = now or dt.datetime.now(KST)
     ok = lambda *xs: all(x is not None for x in xs)
     pools = {k: [] for k in CORE}
-    fresh = fresh_year(now)
+    fresh = fresh_quarter(now)
     for c, x in m.items():
         cap = u[c]["cap"]
         if cap is None or (x["year"] or "") < fresh or x["rev"] is None or x["rev"] < 100:   # 1차 실행: 2022년에 멈춘 재무·매출 3억 바이오
@@ -218,15 +269,19 @@ def cmd_pool():
     f = finances(list(u))
     if len(f) < 0.9 * len(u):                                  # 평소 99.9% — 차단·장애로 빠진 명단을 후보군으로 굳히지 않는다
         sys.exit(f"재무 확보 부족 {len(f)}/{len(u)} — 후보군을 쓰지 않는다")
-    m = {c: metrics(x) for c, x in f.items()}
+    m = {c: latest(x, u[c]["price"]) for c, x in f.items()}
+    noq = sum(x["year"] is None for x in m.values())
+    if noq > 0.15 * len(m):                                    # 분기를 못 읽은 명단을 후보군으로 굳히지 않는다
+        sys.exit(f"최근 4분기 확보 부족 {len(m) - noq}/{len(m)} — 후보군을 쓰지 않는다")
     listed = listed_dates()
     pools = {**screen(u, m), "young": screen_young(m, listed)}
     warn = decline_warn(m)
     out = PICKS / today()
     out.mkdir(parents=True, exist_ok=True)
     lines = [f"# 후보군 {today()} — 전 종목 {len(u)} · 재무 있음 {len(m)}", "",
-             "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 매출(억, 기준연도) · 매출 성장% · 2년 연평균% · 영업이익률%(전년) · "
-             "ROE · PER · PBR · 부채비율 · 60일% · 1년% · 1년 고점 대비%", ""]
+             "칸: 종목(코드) · 시장 · 시총(억) · 현재가 · 최근 4분기 매출(억, 기준 분기) · 매출 성장%(마지막 결산 뒤 누적, 전년 같은 기간 대비) · 2년 연평균%(연간) · "
+             "최근 4분기 영업이익률%(직전 연간) · ROE · PER(최근 4분기) · PBR · 부채비율 · 최근 분기 매출 전년 대비% · 최근 분기 영업이익 억(전년 같은 분기) · 최근 분기 순이익 억 · "
+             "60일% · 1년% · 1년 고점 대비%", ""]
     met, head = {}, lines[:]
     for k, codes in pools.items():
         if k == "young":                                       # 앞 세 갈래 파일(두 모델의 입력)은 그대로 두고 따로 쓴다
@@ -239,6 +294,7 @@ def cmd_pool():
             lines.append(f"- {s['name']}({c}) · {s['market']} · {fmt(s['cap'])} · {fmt(s['price'])} · {fmt(x['rev'])}({x['year']}) · "
                          f"{fmt(x['growth'], 1)} · {fmt(x['cagr2'], 1)} · {fmt(x['opm'], 1)}({fmt(x['opm_prev'], 1)}) · "
                          f"{fmt(x['roe'], 1)} · {fmt(x['per'], 1)} · {fmt(x['pbr'], 2)} · {fmt(x['debt'], 0)} · "
+                         f"{fmt(x['q_rev_yoy'], 1)} · {fmt(x['q_op'])}({fmt(x['q_op_ago'])}) · {fmt(x['q_ni'])} · "
                          f"{fmt(p.get('ret60'), 1)} · {fmt(p.get('ret250'), 1)} · {fmt(p.get('fromHigh'), 1)}"
                          + (f" · {rule40(x):.1f} · {listed.get(c, '최근 상장(날짜 미확인)')}" if k == "young" else ""))
             time.sleep(0.05)
@@ -246,7 +302,7 @@ def cmd_pool():
     (out / "pool-young.md").write_text("\n".join(lines), encoding="utf-8")
     (out / "pool.json").write_text(json.dumps({"pools": pools, "prices": {c: u[c]["price"] for c in u},
                                                "names": {c: u[c]["name"] for c in u}, "metrics": met, "warn": warn}, ensure_ascii=False), encoding="utf-8")
-    print(out / "pool.md", {k: len(v) for k, v in pools.items()}, "매출 감소 경고", len(warn))
+    print(out / "pool.md", {k: len(v) for k, v in pools.items()}, "매출 감소 경고", len(warn), "최근 4분기 없음", noq)
 
 
 SCHEMA = lambda cats: {"type": "OBJECT", "required": list(cats), "properties": {k: {"type": "ARRAY", "items": {
@@ -350,6 +406,19 @@ def track(rows, prices, kosdaq, names):
 def selftest():
     u = {c: {"cap": cap} for c, cap in [("A", 2000), ("B", 1000), ("C", 9000)]}
     base = {"rev": 500, "year": "209912"}
+    # 선익시스템 실측(2026-12-27): 연간만 보면 +357%, 올해 누적은 −64%
+    sf = {"years": ["202312", "202412", "202512"], "매출액": [624, 1129, 5158], "영업이익률": [1, 7, 21.6], "ROE": [1, 2, 101],
+          "q": {"years": ["202509", "202512", "202603", "202606", "202609"], "매출액": [888, 2210, 161, 202, 697], "영업이익": [198, 536, 15, -101, 93],
+                "EPS": [1, 100, -50, -25, 25], "BPS": [1, 1, 1, 1, 200], "ROE": [1, 1, 1, 1, 8.9], "당기순이익": [66, 340, -196, -80, 66]}}
+    x = latest(sf, 1000)
+    assert x["year"] == "202609" and x["rev"] == 3270 and round(x["growth"], 1) == -64.0 and round(x["fy_growth"]) == 357, x
+    assert x["per"] == 20 and x["pbr"] == 5 and x["roe"] == 8.9 and x["opm_prev"] == 21.6 and round(x["q_rev_yoy"], 1) == -21.5 and x["q_op_ago"] == 198, x
+    fy = {**sf, "q": {**sf["q"], "years": ["202412", "202503", "202506", "202509", "202512"]}}
+    assert latest(fy, 1000)["growth"] == metrics(sf)["growth"] and latest(fy, 1000)["opm_prev"] == 7          # 결산 직후엔 연간과 같다
+    assert latest({**sf, "매출액": [624, 1129, 3000]}, 1000)["growth"] is None                                  # 3분기 888 > 역산한 9개월 790
+    gap = {**sf, "q": {**sf["q"], "years": ["202506", "202509", "202512", "202603", "202609"]}}
+    assert latest(gap, 1000)["growth"] is latest(gap, 1000)["per"] is latest({"years": []}, 1)["year"] is None   # 빠진 분기는 메우지 않는다
+    assert [fresh_quarter(dt.datetime(2026, *d)) for d in ((12, 27), (11, 20), (7, 1), (5, 10), (1, 4))] == ["202609", "202606", "202603", "202512", "202509"]
     m = {"A": {**base, "growth": 40, "cagr2": 30, "opm": 5, "opm_prev": 2, "roe": None, "per": None, "pbr": None, "debt": None},
          "B": {**base, "growth": 25, "cagr2": 10, "opm": 3, "opm_prev": 1, "roe": 12, "per": 6, "pbr": 0.7, "debt": 80},
          "C": {**base, "growth": 50, "cagr2": 40, "opm": 1, "opm_prev": 2, "roe": 9, "per": 12, "pbr": 0.9, "debt": 50}}
@@ -359,7 +428,7 @@ def selftest():
     assert metrics({"매출액": [None, 0, 10]})["growth"] is None                    # 분모 0 은 잴 수 없음
     assert clean({"value": [{"code": "B"}, {"code": "B"}, {"code": "Z"}]}, p) == {"unicorn": [], "tenbagger": [], "value": ["B"], "young": []}
     now = dt.datetime(2026, 12, 23)
-    y = lambda g, o=5, r=500: {"rev": r, "growth": g, "opm": o, "year": "202512", "down2": g < 0}
+    y = lambda g, o=5, r=500: {"rev": r, "growth": g, "opm": o, "year": "202609", "down2": g < 0, "fy_growth": g, "fy": "202512"}
     ym = {"000010": y(40), "000020": y(90), "00003K": y(99), "000040": y(50, None), "000050": y(80, 5, 50), "0091L0": y(60)}
     assert screen_young(ym, {"000010": "2024-01-02", "000020": "2010-01-04", "000040": "2024-01-02", "000050": "2024-01-02"}, now) == ["0091L0", "000010"]
     assert decline_warn({f"{i:06d}": y(-i) for i in range(1, 11)} | {"X": y(5)}, now) == {"000010": -10, "000009": -9}
