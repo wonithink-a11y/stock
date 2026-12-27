@@ -67,6 +67,24 @@ reconcile_risk_event_ledger.py                              ledger.jsonl        
 
 `offset` 은 `verify_risk_event_dates.text()` 로 태그를 지운 원문의 글자 위치다. 거래소 거래대금으로 정한 행(없던 정지)은 원문 위치가 없다.
 
+## 입력 자료 식별정보 (2026-12-28)
+
+`reconcile` 은 저장소에 없는 거래소 일별 자료 `research/strategy-lab/data/krx-daily-ext/` 를 읽는다. 어떤 자료였는지 특정할 수 있게 남긴다.
+
+- 월별 parquet **131개**(2016-02 ~ 2026-12, 빠진 달 없음), 거래일 2,670일(2016-02-01 ~ 2026-12-21), 6,492,650행.
+- 파일별 SHA-256: `krx-daily-ext.sha256`. 확인은 그 자료 폴더에서 `sha256sum -c <이 파일>`.
+- 이 입력과 `ledger-base.jsonl` · `adjudication.jsonl` 로 다시 만든 `ledger.jsonl` 은 커밋된 것과 바이트까지 같다.
+
+| 파일 | SHA-256 |
+|---|---|
+| `ledger-base.jsonl` | `ef76fd2fe7e5957a6d580f1d4e4c22228c18d4acc09a67dd5565f2f0de615689` |
+| `adjudication.jsonl` | `42db00e0863eec23a4446a43cf3253b7fd3e5e2010ae6a7f12fedd29b3887b4f` |
+| `ledger.jsonl` | `e41b8794c45c907d058862421a55c6a6271f7046e51f6938588875106469b061` |
+
+- **2026-12 파일은 아직 끝나지 않은 달이다.** 자료를 더 받으면 이 파일의 해시와, 진행 중인 정지의 일수가 달라진다. 그때는 다른 입력으로 만든 새 원장이다.
+- 해시는 자료를 특정할 뿐 보관하지 않는다. 자료는 수집한 PC 에만 있다. 잃으면 거래소에서 다시 받아야 하고, 값이 정정됐으면 해시가 다를 수 있다.
+- 앞 단계(`ledger-base.jsonl` 만들기)가 쓴 DART 공시 제목 모음과 원문 모음도 저장소 밖이다. 이 단계는 이번에 다시 돌리지 않았고 파일별 해시도 남기지 않았다. 결과인 `ledger-base.jsonl` 이 저장소에 있고, 판정 근거는 접수번호로 다시 찾을 수 있다.
+
 ## 전후 건수
 
 | | PR 289(전) | 이 PR(후) |
