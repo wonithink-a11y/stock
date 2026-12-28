@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T15:55:47.018Z",
+  "updatedAt": "2026-12-28T18:44:22.948Z",
   "marketRegime": "neutral",
   "holdings": [
     {
@@ -7,13 +7,13 @@
       "name": "삼성전자",
       "quantity": 10,
       "avgPrice": 70000,
-      "currentPrice": 183900,
-      "currentValue": 1839000,
+      "currentPrice": 179100,
+      "currentValue": 1791000,
       "investedValue": 700000,
-      "unrealizedPnL": 1139000,
-      "unrealizedPnLPct": 162.71,
-      "stockScore": 73,
-      "stockGrade": "B (긍정적)",
+      "unrealizedPnL": 1091000,
+      "unrealizedPnLPct": 155.86,
+      "stockScore": 73.6,
+      "stockGrade": "B (65점 이상 80점 미만)",
       "stockWarnings": [],
       "marketRegime": "neutral",
       "referenceSignal": "유지 (긍정적)",
@@ -60,7 +60,7 @@
           }
         },
         "valuation": {
-          "score": 77.7,
+          "score": 78.8,
           "detail": {
             "perRelative": {
               "label": "PER (업종평균 대비 배율)",
@@ -69,18 +69,18 @@
             },
             "pbr": {
               "label": "PBR",
-              "raw": 1.98,
-              "score": 28
+              "raw": 1.93,
+              "score": 30.692307692307697
             },
             "peg": {
               "label": "PEG (피터 린치)",
-              "peg": 0.17305389221556888,
+              "peg": 0.16856287425149702,
               "score": 100
             },
             "marginOfSafety": {
               "label": "안전마진 (벤저민 그레이엄)",
-              "marginOfSafety": 0.28680998324429696,
-              "score": 83.02149748664455
+              "marginOfSafety": 0.3050691481241541,
+              "score": 85.7603722186231
             }
           }
         },
@@ -110,7 +110,7 @@
           }
         },
         "supplyDemand": {
-          "score": 48.7,
+          "score": 62.7,
           "detail": {
             "foreignNetBuy5d": {
               "label": "외국인 5일 순매수 추세",
@@ -119,8 +119,8 @@
             },
             "institutionNetBuy5d": {
               "label": "기관 5일 순매수 추세",
-              "trend": "netBuy",
-              "score": 70
+              "trend": "consistentBuy",
+              "score": 100
             },
             "largeShareholderChange": {
               "label": "대주주 지분율 변동",
