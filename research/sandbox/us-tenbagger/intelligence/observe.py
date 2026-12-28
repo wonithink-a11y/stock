@@ -16,6 +16,7 @@ import csv
 import datetime as dt
 import json
 import sys
+import threading
 from collections import Counter
 from pathlib import Path
 
@@ -25,6 +26,7 @@ import net  # noqa: E402
 import us_tenbagger as U  # noqa: E402
 
 COHORT = "cohort-2026-12"
+LOCK = threading.Lock()  # frames 파일은 여러 회사가 같이 쓴다 — 동시에 받으면 캐시 쓰기가 부딪힌다
 OUT = HERE / "observations.csv"
 COLS = ["observation_date", "cohort", "group", "matched_to", "cik", "ticker", "area", "metric", "value", "unit", "period_start", "period_end",
         "published_at", "collected_at", "xbrl_tag", "accession", "source_url", "status", "note"]
@@ -126,7 +128,8 @@ def observe(m, obs, run):
         q, q0, y, y0 = quarter(F[T], E), quarter(F[T], P), year(F[T], E), year(F[T], P)
         put("revenue_q", q, T, "DERIVED" if q["calc"] else "REPORTED", "누적값의 차이" if q["calc"] else "")
         for p in U.last_quarters(obs):                                       # SEC 의 다른 자료 경로와 대조
-            f = net.cached(run, f"frames/{T}-{p}", f"{net.SEC}api/xbrl/frames/us-gaap/{T}/USD/{p}.json")
+            with LOCK:
+                f = net.cached(run, f"frames/{T}-{p}", f"{net.SEC}api/xbrl/frames/us-gaap/{T}/USD/{p}.json")
             f = {z["cik"]: z for z in (f or {"data": []})["data"]}.get(m["cik"])
             if f and f["end"] == E and abs(f["val"] - q["v"]) > .005 * abs(q["v"]):
                 o["revenue_q"].update(status="CONFLICT", note=f"frames 값 {f['val']}")
