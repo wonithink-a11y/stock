@@ -332,8 +332,14 @@ with tempfile.TemporaryDirectory() as td:
     ck("설치 --plan-only: 재부팅 자동 시작에서도 --execute 를 뺀다", boot.read_text(encoding="utf-8") == BOOT.replace(" --execute", ""))
     ck("설치 --plan-only: 계획 점검은 '주문 없이'로 켜진다", auto() == "dry" and json.loads(
         (st / "autotrader/state/profiles/plans/control.json").read_text(encoding="utf-8"))["auto"] == "dry")
+    bak = home / ".termux/start-loop.sh.bak"
+    ck("설치: 백업은 자동 시작 폴더 밖에 둔다(그 안의 파일은 재부팅 때 다 돈다)", [x.name for x in boot.parent.iterdir()] == ["start-loop.sh"]
+       and bak.read_text(encoding="utf-8") == BOOT)
+    bak.unlink()
+    boot.with_name("start-loop.sh.bak").write_bytes(BOOT.encode("utf-8"))      # 예전 설치가 남긴 자리
     code, out, lg = setup("--plan-only")
     ck("설치 --plan-only: 다시 돌려도 같다", code == 0 and lockf.exists() and "--execute" not in boot.read_text(encoding="utf-8") + "".join(loops(lg)))
+    ck("설치: 자동 시작 폴더에 남은 옛 백업을 밖으로 옮긴다", [x.name for x in boot.parent.iterdir()] == ["start-loop.sh"] and bak.read_text(encoding="utf-8") == BOOT)
     code, out, lg = setup()
     ck("잠긴 채 옵션 없이 돌리면 주문을 안 켜고 반복 실행도 안 건드린다", code == 1 and "계획만 상태" in out and not loops(lg) and auto() == "dry" and lockf.exists())
     lockf.unlink()
