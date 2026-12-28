@@ -3,9 +3,17 @@
   "ticker": "066970",
   "listingStatus": "NORMAL",
   "tradingState": "NORMAL",
-  "riskStates": [],
-  "activeMeta": [],
-  "lastSortKey": "20261216:20261216800161:00",
-  "lastEventId": "dart:20261216800161#0",
-  "updatedAt": "2026-12-28T09:24:25+09:00"
+  "riskStates": [
+    "MEZZANINE_ACTIVE"
+  ],
+  "activeMeta": [
+    {
+      "code": "MEZZANINE_ACTIVE",
+      "activatedAt": "2026-12-28T00:00:00+09:00",
+      "ttlDays": 30
+    }
+  ],
+  "lastSortKey": "20261228:20261228000536:00",
+  "lastEventId": "dart:20261228000536#0",
+  "updatedAt": "2026-12-28T00:00:00+09:00"
 }
