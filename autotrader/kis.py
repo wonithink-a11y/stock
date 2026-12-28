@@ -276,10 +276,14 @@ class KisBroker(Broker):
 
     def fills(self, market: str, start: str, end: str) -> List[dict]:
         """기간(YYYYMMDD) 체결내역 — 주문번호별 **누적** 체결수량·평균체결가. 계좌 단위라 호출부가 우리 주문번호로 거른다."""
-        return [{k: v for k, v in o.items() if k not in ("ordQty", "at")} for o in self.orders(market, start, end) if o["qty"] > 0]
+        return [{k: o[k] for k in ("orderNo", "symbol", "side", "qty", "price", "day")} for o in self.orders(market, start, end) if o["qty"] > 0]
 
     def orders(self, market: str, start: str, end: str) -> List[dict]:
-        """기간의 모든 주문(미체결·거절 포함). 체결 조회와 같은 요청이다(체결구분 00 = 전체)."""
+        """기간의 모든 주문(미체결·거절 포함). 체결 조회와 같은 요청이다(체결구분 00 = 전체).
+
+        취소 전표도 원주문과 같은 방향·수량의 한 줄로 온다(2026-12-28 모의 실측: cncl_yn=Y, orgn_odno=원주문번호). 버리지 않고
+        orig·cancel·left(잔량)를 붙여 넘긴다 — 무엇이 우리 주문인지는 엔진이 가른다. 해외는 실측 전이라 붙이지 않는다.
+        """
         if market == "KR":
             params = {"CANO": self.c.cano, "ACNT_PRDT_CD": self.c.prdt, "INQR_STRT_DT": start, "INQR_END_DT": end,
                       "SLL_BUY_DVSN_CD": "00", "PDNO": "", "CCLD_DVSN": "00", "INQR_DVSN": "00",
@@ -299,7 +303,9 @@ class KisBroker(Broker):
         return [{"orderNo": (r.get("odno") or "").strip(), "symbol": (r.get("pdno") or "").strip(),
                  "side": "SELL" if r.get("sll_buy_dvsn_cd") == "01" else "BUY", "qty": _i(r.get(q)),
                  "price": _f(r.get(px)), "day": (r.get("ord_dt") or "").strip(), "ordQty": _i(r.get(oq)),
-                 "at": (r.get("dmst_ord_dt") or r.get("ord_dt") or "").strip() + (r.get("thco_ord_tmd") or r.get("ord_tmd") or "").strip()}
+                 "at": (r.get("dmst_ord_dt") or r.get("ord_dt") or "").strip() + (r.get("thco_ord_tmd") or r.get("ord_tmd") or "").strip(),
+                 **({"orig": (r.get("orgn_odno") or "").strip().lstrip("0"), "cancel": r.get("cncl_yn") == "Y", "left": _i(r.get("rmn_qty"))}
+                    if market == "KR" else {})}
                 for r in rows]
 
     def open_orders(self, market: str) -> List[OpenOrder]:

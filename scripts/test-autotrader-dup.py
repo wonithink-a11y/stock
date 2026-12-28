@@ -411,4 +411,94 @@ b.c._token = "t"
 got = b.orders("KR", "20270105", "20270105")
 ck("한투: 주문내역에는 미체결도, 체결내역에는 체결만", [(o["orderNo"], o["ordQty"], o["qty"], o["side"], o["at"]) for o in got] == [("0000000007", 33, 0, "BUY", "20270105091001"), ("8", 33, 33, "BUY", "20270105091001")]
    and [f["orderNo"] for f in b.fills("KR", "20270105", "20270105")] == ["8"])
+
+# ---- 취소 전표: 2026-12-28 모의계좌에서 실제로 온 주문내역(종목코드만 바꿈). 마지막 매도는 응답이 끊겼지만 체결됐고,
+# 26초 전 취소 전표도 '매도 1주'로 온다. 여기서는 증권사에 아무것도 보내지 않는다 — place 가 불리면 세기만 한다.
+def row(no, tm, side, filled, left=0, orig="0000000000", cncl="N", q=1, day="20261228"):
+    return {"odno": no, "orgn_odno": orig, "pdno": S, "ord_dt": day, "ord_tmd": tm, "sll_buy_dvsn_cd": side, "ord_qty": str(q),
+            "tot_ccld_qty": str(filled), "rmn_qty": str(left), "rjct_qty": "0", "cncl_yn": cncl, "avg_prvs": "80000" if filled else "0"}
+
+
+KNOWN = [row("0000017902", "095923", "02", 1), row("0000017932", "095945", "01", 1), row("0000018346", "100148", "02", 1)]
+LIMIT = row("0000018487", "100227", "01", 0)                                     # 취소된 원주문(전략이 낸 것 — 기록에 있다)
+SLIP = row("0000018679", "100346", "01", 0, orig="0000018487", cncl="Y")         # 그 취소 전표
+LOST = row("0000018792", "100417", "01", 1)                                      # 응답이 끊긴 매도 — 실제로는 체결
+HAND = row("0000018700", "100410", "01", 0)                                      # 기록에 없는 매도(체결 0·잔량 0 = 취소된 원주문)
+HSLIP = row("0000018710", "100420", "01", 0, orig="0000018700", cncl="Y")
+
+
+class Stubborn(P.Strategy):
+    name, markets = "stubborn", ["KR"]
+    def decide(self, ctx): return [E.Intent(S, "SELL", 1, order_type="market", reason="또 판다")]              # noqa: E704
+
+
+class Replay(FakeBroker):
+    tracks_orders = True
+    def __init__(self, rows, held): super().__init__(); self.rows, self.held, self.sent = rows, held, 0          # noqa: E702, E704
+    def quote(self, s, m): return 80_000.0                                       # noqa: E704
+    def cash(self, m, ref=None): return 1e7                                      # noqa: E704
+    def positions(self, m): return [Position(S, "KR", self.held, 1.0, 80_000.0)] if self.held else []            # noqa: E704
+    def open_orders(self, m): return []                                          # noqa: E704
+    def orders(self, m, a, z): return kr(self.rows).orders(m, a, z)              # noqa: E704
+    def fills(self, m, a, z): return kr(self.rows).fills(m, a, z)                # noqa: E704
+    def place(self, it, dry_run=True): self.sent += 1; return {"orderNo": f"9{self.sent:09d}"}                   # noqa: E702, E704
+
+
+def kr(rows):
+    b = kis.KisBroker(kis.KisClient("paper", "k" * 8, "s", "12345678-01", Path(tempfile.gettempdir()), http=lambda *a, **k: Resp(200, {"rt_cd": "0", "output1": rows}), sleep=lambda s: None))
+    b.c._token = "t"
+    return b
+
+
+def replay(extra, held, before=1, known=(*KNOWN, LIMIT), at="2026-12-28T10:05:23"):
+    """끊긴 매도 1건이 '불명'인 상태에서 엔진을 두 번 돌린다. → (되찾은 주문번호, 새로 보낸 수, 불명으로 남았나, 알림)"""
+    with tempfile.TemporaryDirectory() as td:
+        w = World(td, "plan")
+        lg = E.Ledger(w.sd)
+        base = {"day": "2026-12-28", "market": "KR", "symbol": S, "qty": 1}
+        for r in known:
+            lg.append({"ts": f"2026-12-28T{r['ord_tmd'][:2]}:{r['ord_tmd'][2:4]}:00+09:00", "kind": "order", "side": "SELL" if r["sll_buy_dvsn_cd"] == "01" else "BUY", "orderNo": r["odno"], "executed": True, **base})
+        lg.append({"ts": "2026-12-28T10:03:56+09:00", "kind": "intent", "side": "SELL", "intent": "lost1", "executed": False, "held": before, "sentAt": "2026-12-28T10:04:12.869640+09:00", **base})
+        lg.append({"ts": "2026-12-28T10:03:56+09:00", "kind": "error", "side": "SELL", "intent": "lost1", "executed": False, "error": "Read timed out", **base})
+        bk, notes = Replay([*known, *extra], held), []
+        for k in range(2):
+            now = datetime.fromisoformat(at).replace(tzinfo=E.KST) + timedelta(minutes=5 * k)
+            notes += E.run_once(w.cfg(), bk, Stubborn(), execute=True, env=ENV, now=now, sleep=lambda s: None).get("notes") or []
+            if k == 0:
+                rows = E.Ledger(w.sd).rows()
+                first = next((r["orderNo"] for r in rows if r.get("recovered")), None), bk.sent, bool([r for r in E.unresolved(rows) if r["intent"] == "lost1"])
+        slip = next((x["odno"] for x in extra if x["cncl_yn"] == "Y" and x["orgn_odno"].strip("0")), None)
+        def none(no=None):                                                       # noqa: E306
+            try:
+                E.settle(w.cfg(), bk, "lost1", no, now); return True             # noqa: E702
+            except ValueError:
+                return False
+        return first, bk.sent, " ".join(notes), none(slip) if first[2] and slip else None, none() if first[2] else None
+
+
+f, sent, note, _, _ = replay([SLIP, LOST], held=0)
+ck("실제 사례: 취소 전표를 건너뛰고 끊긴 매도를 체결 내역(18792)과 잇는다", f == ("0000018792", 0, False))
+ck("실제 사례: 이미 체결된 매도를 다시 보내지 않는다(전략은 두 번 더 팔라고 했다)", sent == 0 and "찾았다" in note)
+f, sent, note, slip_no, none = replay([SLIP], held=1)
+ck("취소 전표만 보이면 우리 매도로 삼지 않고, 다시 팔지도 않는다", f == (None, 0, True) and sent == 0 and "긴급" in note)
+ck("취소 전표 번호로는 사람도 풀 수 없다. 확인된 취소 전표는 '접수 안 됨'을 막지 않는다", (slip_no, none) == (False, True))
+f, sent, *_ = replay([SLIP, row("0000018792", "100417", "01", 0, left=1)], held=1)
+ck("정상 미체결 매도는 취소 전표가 있어도 되찾는다", f[0] == "0000018792" and not f[2])
+f, sent, *_ = replay([SLIP, row("0000018792", "100417", "01", 0, left=1)], held=1, at="2026-12-29T09:10:00")
+ck("날이 바뀐 미체결 매도도 되찾는다", f[0] == "0000018792" and not f[2])
+for extra, ko in (([HAND, HSLIP], "취소된 원주문"), ([HAND], "체결도 잔량도 없는(취소 전표가 아직 안 뜬) 주문"), ([{**HAND, "cncl_yn": "Y"}], "취소 표시만 있고 원주문번호가 없는 주문"),
+                  ([row("0000018710", "100420", "01", 0, orig="0000099999", cncl="Y")], "원주문을 못 찾는 취소 전표"),
+                  ([{**SLIP, "ord_tmd": "100420", "tot_ccld_qty": "1"}], "체결 수량이 있는 취소 전표"),
+                  ([row("0000018710", "100420", "01", 0, left=1, orig="0000018487")], "정정 주문"),
+                  ([HAND, HSLIP, LOST], "취소된 원주문과 진짜 매도가 함께")):
+    f, sent, note, slip_no, none = replay(extra, held=1 if LOST not in extra else 0)
+    ck(f"애매하면 불명으로 두고 다시 팔지 않는다 — {ko}", f == (None, 0, True) and sent == 0 and "resolve" in note)
+    ck(f"  · 그때 '접수 안 됨'으로도, 취소 전표 번호로도 못 푼다 — {ko}", none is False and not slip_no)
+f, sent, *_ = replay([LOST], held=5, before=5)
+ck("내역은 체결인데 잔고가 안 줄었으면(5주 그대로) 맞을 때까지 불명으로 두고 더 팔지 않는다", f == (None, 0, True) and sent == 0)
+f, *_ = replay([SLIP, LOST], held=4, before=5)
+ck("여러 주 중 1주만 판 경우도 잔고가 맞으면 되찾는다", f[0] == "0000018792" and not f[2])
+f, *_ = replay([SLIP], held=1, at="2026-12-29T09:10:00")
+ck("다음 날: 모르는 주문이 없고(취소 전표는 설명됨) 잔고가 그대로면 '접수 안 됨'으로 풀린다", not f[2] and f[0] is None)
+ck("한투: 체결내역의 칸은 그대로다", sorted(kr([LOST]).fills("KR", "20261228", "20261228")[0]) == ["day", "orderNo", "price", "qty", "side", "symbol"])
 sys.exit(1 if bad else 0)

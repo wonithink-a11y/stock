@@ -186,15 +186,33 @@ def _known(ledger: Ledger) -> Dict[tuple, str]:
     return {(r.get("day"), _no(r.get("orderNo"))): str(r.get("ts")) for f in files for r in Ledger(f.parent).rows() if r.get("kind") == "order"}
 
 
+def _slip(o: dict, rows: List[dict]) -> bool:
+    """확인된 취소 전표인가 — 취소 표시가 있고 체결이 없고, 가리키는 원주문이 같은 날·같은 방향으로 내역에 있다. 하나라도 어긋나면 아니다."""
+    return bool(o.get("cancel") and o.get("orig") and not o["qty"]
+                and any(p is not o and not p.get("cancel") and _no(p["orderNo"]) == _no(o["orig"]) and p["day"] == o["day"] and p["side"] == o["side"]
+                        and 0 < o["ordQty"] <= p["ordQty"] for p in rows))
+
+
+def _touched(o: dict, rows: List[dict], today: str) -> bool:
+    """취소·정정이 얽혔거나 그럴 수 있는 주문 — 엔진은 국내 주문을 취소·정정하지 않으므로 사람 손이 닿은 것이다. 저절로 우리 것으로 삼지 않는다."""
+    if o.get("cancel") or o.get("orig"):
+        return True
+    if o["qty"] >= o["ordQty"]:
+        return False                                    # 전부 체결됐다
+    return any(p.get("orig") and _no(p["orig"]) == _no(o["orderNo"]) and p["day"] == o["day"] for p in rows) \
+        or (o.get("left") is not None and o["day"] == today and o["qty"] + o["left"] < o["ordQty"])      # 당일인데 잔량이 사라졌다
+
+
 def _unclaimed(broker: Broker, r: dict, known: Dict[tuple, str], now: datetime) -> tuple:
-    """(그 뒤 이 종목의 증권사 주문 전부, 그중 어느 기록에도 없는 것). 해외는 현지 날짜로 와서 하루씩 넓게 본다."""
+    """(그 뒤 이 종목의 증권사 주문 전부, 그중 어느 기록에도 없는 것 — 확인된 취소 전표는 주문이 아니라 뺀다). 해외는 현지 날짜로 와서 하루씩 넓게 본다."""
     d0 = datetime.strptime(r["day"], "%Y-%m-%d") - timedelta(days=r["market"] != "KR")
     rows = [o for o in broker.orders(r["market"], d0.strftime("%Y%m%d"), now.strftime("%Y%m%d")) if o["symbol"] == r["symbol"]]
     for o in rows:
         d = datetime.strptime(o["day"], "%Y%m%d")
         o["ts"] = next((known[k] for k in (((d + timedelta(days=n)).strftime("%Y-%m-%d"), _no(o["orderNo"]))
                                            for n in ((0,) if r["market"] == "KR" else (0, 1, -1))) if k in known), None)
-    return rows, [o for o in rows if o["ts"] is None]
+        o["touched"] = _touched(o, rows, now.strftime("%Y%m%d"))
+    return rows, [o for o in rows if o["ts"] is None and not _slip(o, rows)]
 
 
 def _found(r: dict, unclaimed: List[dict]) -> List[dict]:
@@ -210,6 +228,14 @@ def _sure(r: dict, o: dict) -> bool:
     except (KeyError, ValueError):
         return False
     return o["ordQty"] == r["qty"] and SENT_WINDOW[0] <= gap <= SENT_WINDOW[1]
+
+
+def _balance_ok(r: dict, o: dict, hist: List[dict], held: int) -> bool:
+    """내역의 체결과 잔고가 맞는가 — 보내기 전 수량 ± 이 주문과 그 뒤 체결 = 지금 잔고. 보내기 전 수량을 모르는 옛 기록은 묻지 않는다."""
+    if r.get("held") is None:
+        return True
+    after = [x for x in hist if x is o or (x["ts"] >= r["ts"] if x["ts"] else (x.get("at") or "") >= o["at"])]
+    return held == r["held"] + sum(x["qty"] * (1 if x["side"] == "BUY" else -1) for x in after)
 
 
 def _close(ledger: Ledger, r: dict, now: datetime, order_no: Optional[str] = None, by: str = "auto") -> None:
@@ -228,7 +254,7 @@ def _label(r: dict) -> str:
 def _recover(ctx: Context, broker: Broker, markets: List[str], ledger: Ledger, now: datetime, execute: bool, report: dict) -> None:
     """결과를 모르는 주문을 증권사 주문내역·체결·잔고와 맞춘다. 맞출 수 없으면 불명으로 두고 ctx.unknown 에 넣는다 — 시간이 지났다고 풀지 않는다.
 
-    풀리는 길은 셋뿐이다: ① 수량·시각이 맞는 주문이 내역에 하나 있다 ② 날이 바뀌었고(국내 주문은 당일물) 내역에 모르는 주문이 없고
+    풀리는 길은 셋뿐이다: ① 수량·시각이 맞고 취소·정정이 얽히지 않은 주문이 내역에 하나 있고 잔고도 맞는다 ② 날이 바뀌었고(국내 주문은 당일물) 내역에 모르는 주문이 없고
     잔고가 '보내기 전 수량 ± 그 뒤 우리 체결'과 정확히 같다 → 접수된 적 없다 ③ 사람이 증권사 앱에서 보고 `resolve` 로 푼다.
     """
     rows = ledger.rows()
@@ -243,7 +269,8 @@ def _recover(ctx: Context, broker: Broker, markets: List[str], ledger: Ledger, n
                 pos = ctx.positions(r["market"]).get(r["symbol"])
                 held = pos.qty if pos else 0
                 same = _found(r, free)
-                if len(same) == 1 and _sure(r, same[0]):
+                sure = len(same) == 1 and _sure(r, same[0]) and not same[0]["touched"]
+                if sure and _balance_ok(r, same[0], hist, held):
                     _close(ledger, r, now, same[0]["orderNo"])
                     known[(r["day"], _no(same[0]["orderNo"]))] = r["ts"]
                     notes.append(f"응답을 못 받았던 주문을 증권사 내역에서 찾았다: {_label(r)}")
@@ -253,7 +280,8 @@ def _recover(ctx: Context, broker: Broker, markets: List[str], ledger: Ledger, n
                     _close(ledger, r, now)
                     notes.append(f"접수되지 않은 주문으로 확인했다(주문내역·체결·잔고 일치): {_label(r)}")
                     continue
-                why = ("증권사에 비슷한 주문이 있으나 우리 것인지 확실하지 않다" if same else "증권사 주문내역에 아직 없다" if not free
+                why = ("증권사 내역에는 있는데 잔고와 맞지 않는다" if sure else "취소·정정이 얽힌 주문이라 우리 것인지 확실하지 않다" if any(o["touched"] for o in same)
+                       else "증권사에 비슷한 주문이 있으나 우리 것인지 확실하지 않다" if same else "증권사 주문내역에 아직 없다" if not free
                        else "이 종목에 우리가 모르는 다른 주문이 있다")
             except Exception as e:                      # noqa: BLE001 — 모르는 것은 '없다'가 아니다
                 why = f"증권사 조회 실패({type(e).__name__})"
@@ -279,7 +307,7 @@ def settle(cfg: dict, broker: Broker, intent_id: str, order_no: Optional[str], n
             raise ValueError("그 번호의 결과 모르는 주문이 없다(이미 풀렸을 수 있다)")
         _, free = _unclaimed(broker, r, _known(ledger), now)
         if order_no:
-            o = next((o for o in free if _no(o["orderNo"]) == _no(order_no) and o["side"] == r["side"] and o["ordQty"] in (r["qty"], 0)), None)
+            o = next((o for o in free if _no(o["orderNo"]) == _no(order_no) and not (o.get("cancel") and o.get("orig")) and o["side"] == r["side"] and o["ordQty"] in (r["qty"], 0)), None)
             if o is None:
                 raise ValueError("증권사 내역에 그 번호로 종목·방향·수량이 같은 주문이 없다")
             _close(ledger, r, now, o["orderNo"], by="user")
