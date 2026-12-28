@@ -1,0 +1,123 @@
+name: us-tenbagger-record
+
+# 미국 10배 후보 첫 월간 기록(2027-01-05 한 번). 기록 전용 — 주문·점수·순위 없음.
+# 코드와 결과는 연구 가지 claude/us-tenbagger-intelligence 에만 있다. main 에는 이 파일만 둔다.
+# 확인을 모두 통과해야 그 가지에 커밋한다. 실패하면 커밋하지 않고 산출물만 아티팩트로 남긴다.
+on:
+  schedule:
+    - cron: '17 22 4 1 *'   # 01-05 07:17 KST (미국 01-04 장 마감 06:00 뒤)
+    - cron: '17 2 5 1 *'    # 01-05 11:17 KST 예비 — 이미 기록했으면 건너뛴다
+  workflow_dispatch:
+    inputs:
+      test:
+        description: '시험 실행(다른 날짜로 돌리고 커밋하지 않음)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: us-tenbagger-record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONIOENCODING: utf-8
+      BRANCH: claude/us-tenbagger-intelligence
+      DIR: research/sandbox/us-tenbagger
+      TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/us-tenbagger-intelligence
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gate
+        id: gate
+        run: |
+          if [ "$TEST" = "true" ]; then
+            echo "day=2026-12-23" >> "$GITHUB_OUTPUT"; echo "go=yes" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          now=$(TZ=Asia/Seoul date +%F); hm=$(TZ=Asia/Seoul date +%H%M); go=yes
+          [ "$now" = "2027-01-05" ] || go=no
+          [ "$hm" -ge 0630 ] && [ "$hm" -lt 2300 ] || go=no      # 미국 장중에는 끝나지 않은 종가가 들어간다
+          if [ -f "$DIR/records.jsonl" ] && grep -q '"date": "2027-01-04"' "$DIR/records.jsonl"; then go=no; fi
+          echo "KST $now $hm → $go" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "day=2027-01-05" >> "$GITHUB_OUTPUT"; echo "go=$go" >> "$GITHUB_OUTPUT"
+      - name: Test cohort dates
+        if: env.TEST == 'true'
+        run: |
+          python - <<'PY'
+          import json, os
+          p = os.environ["DIR"] + "/cohort-2026-12.json"
+          d = json.load(open(p, encoding="utf-8"))
+          d.update(base="2026-12-17", selectedAt="2026-12-18T18:00:00+09:00")   # 시험용 — 커밋하지 않는다
+          json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+      - name: Record
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          python $DIR/us_tenbagger.py --selftest
+          python $DIR/intelligence/observe.py --selftest
+          python $DIR/intelligence/observe_v2.py --selftest
+          python $DIR/us_tenbagger.py record
+          python $DIR/intelligence/observe.py ${{ steps.gate.outputs.day }}
+          python $DIR/intelligence/observe_v2.py ${{ steps.gate.outputs.day }}
+      - name: Verify
+        if: steps.gate.outputs.go == 'yes'
+        env:
+          DAY: ${{ steps.gate.outputs.day }}
+        run: |
+          python - <<'PY'
+          import csv, json, os, statistics as st, subprocess
+          from collections import Counter
+          root, day, test = os.environ["DIR"], os.environ["DAY"], os.environ["TEST"] == "true"
+          out = []
+          for f in ("observations", "observations-v2", "observations-v2-changes", "restatement-check-v2"):
+              p = f"{root}/intelligence/{f}.csv"
+              old, new = subprocess.check_output(["git", "show", f"HEAD:{p}"]), open(p, "rb").read()
+              assert new.startswith(old) and len(new) > len(old), f"{f}: 기존 줄이 바뀌었거나 새 줄이 없다"
+              n = sum(r["observation_date"] == day for r in csv.DictReader(open(p, encoding="utf-8")))
+              want = {"observations": 2289, "observations-v2": 2289, "restatement-check-v2": 109}.get(f)
+              assert want is None or n == want, f"{f}: {day} 줄 {n}"
+              out.append(f"{f} {day} {n}줄")
+          R = [json.loads(x) for x in open(f"{root}/records.jsonl", encoding="utf-8")]
+          entry, last = ("2026-12-18", R[-1]["date"]) if test else ("2026-12-28", "2027-01-04")
+          assert {(r["date"], r["entry"]) for r in R} == {(last, entry)}, {(r["date"], r["entry"]) for r in R}
+          assert Counter(r["group"] for r in R) == {"후보": 19, "비교": 90, "ETF": 2}, Counter(r["group"] for r in R)
+          miss = [r["ticker"] for r in R if r["ret"] is None]
+          assert len(miss) <= 5, f"수익률 빈 값이 많다: {miss}"
+          for g in ("후보", "비교", "ETF"):
+              v = [r["ret"] for r in R if r["group"] == g and r["ret"] is not None]
+              out.append(f"{g} {len(v)}개 평균 {st.mean(v):+.1%} 중앙값 {st.median(v):+.1%}")
+          out.append(f"진입 {entry} · 기록 {last} · 빈 값 {miss or '없음'} — 짧은 기간이라 판단에 쓰지 않는다")
+          print("\n".join(out))
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(("시험 실행(커밋 안 함)\n\n" if test else "") + "\n".join("- " + x for x in out) + "\n")
+          PY
+      - name: Commit
+        if: steps.gate.outputs.go == 'yes' && env.TEST != 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add $DIR/records.jsonl $DIR/intelligence/observations.csv $DIR/intelligence/observations-v2.csv \
+            $DIR/intelligence/observations-v2-changes.csv $DIR/intelligence/restatement-check-v2.csv
+          test -z "$(git diff --name-only)"                       # 그 밖의 파일이 바뀌었으면 멈춘다
+          git commit -m "data: 미국 10배 후보 첫 월간 기록 2027-01-05 (v1 기록 + v2 병행, 판단 없음)"
+          for i in 1 2 3; do
+            git pull --rebase && git push origin "HEAD:$BRANCH" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.go == 'yes'
+        with:
+          name: us-tenbagger-record-${{ github.run_id }}
+          path: |
+            research/sandbox/us-tenbagger/records.jsonl
+            research/sandbox/us-tenbagger/intelligence/*.csv
+          retention-days: 30
