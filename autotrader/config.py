@@ -219,6 +219,31 @@ def state_dir(cfg: dict, repo_root: Path = REPO_ROOT) -> Path:
     return p if p.is_absolute() else repo_root / p
 
 
+# ---- 계획만(PLAN_ONLY) 잠금 — 이 기기 전체, 모든 프로필·증권사. 파일이 있으면 매수·매도·취소를 보내는 함수가 직접 거부한다.
+# 설정·폰·웹·재시작·코드 갱신으로는 안 풀린다. 켜기: termux/setup-plans.sh --plan-only · 풀기: 기기에서 사람이 이 파일을 지운다.
+PLAN_ONLY = REPO_ROOT / "autotrader" / "state" / "PLAN_ONLY"      # 설정의 state_dir 를 따르지 않는다 — 설정을 바꿔도 잠금은 남게
+
+
+class PlanOnly(RuntimeError):
+    rejected = True                                     # 보내지 않은 것이 확실하다 — 엔진이 '결과 모르는 주문'으로 남기지 않게
+
+
+def plan_only() -> bool:
+    try:
+        os.lstat(PLAN_ONLY)
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError:                                     # 확인할 수 없으면 잠긴 것으로 본다
+        return True
+
+
+def refuse_if_plan_only() -> None:
+    """주문·취소를 보내는 함수가 보내기 직전에 부른다."""
+    if plan_only():
+        raise PlanOnly("계획만 상태(PLAN_ONLY) — 주문·취소를 보내지 않는다")
+
+
 def kill_file(cfg: dict, repo_root: Path = REPO_ROOT) -> Path:
     return state_dir(cfg, repo_root) / "KILL"
 
@@ -239,6 +264,8 @@ def gate_problems(cfg: dict, env: Dict[str, str], execute: bool,
         p.append("mode 는 paper|live")
     if not execute:
         return p
+    if plan_only():
+        p.append(f"계획만 상태라 주문을 내지 않는다({PLAN_ONLY})")
     if kill_file(cfg, repo_root).exists():
         p.append(f"킬 스위치가 켜져 있다({kill_file(cfg, repo_root)}) — `python -m autotrader resume` 로 해제")
     if not cfg.get("symbol_allowlist"):
@@ -290,6 +317,8 @@ def load_profile(config_path, name: str, main_cfg: Optional[dict] = None) -> dic
         cfg["symbol_allowlist"] = universe(cfg["params"]["rule"])
     cfg["auto_file"] = cfg.get("auto", "off")
     cfg["auto"] = effective_auto(cfg, read_control(cfg).get("auto"))
+    if cfg["auto"] == "execute" and plan_only():
+        cfg["auto"] = "dry"
     return cfg
 
 
@@ -328,6 +357,8 @@ def web_set_auto(cfg: dict, auto: str, now: datetime) -> Optional[str]:
     """웹에서 자동 여부를 바꾼다. 거부 사유 문자열(None=성공)."""
     if auto not in _AUTO_RANK:
         return "알 수 없는 값"
+    if auto == "execute" and plan_only():
+        return "계획만 보는 상태라 주문을 켜지 않았습니다. 태블릿에서 잠금을 풀어야 합니다"
     if cfg.get("mode") == "live" and not cfg.get("web_live_allowed")             and _AUTO_RANK[auto] > _AUTO_RANK[cfg.get("auto_file", "off")]:
         return "이 실전 프로필은 서버가 웹 켜기를 허락하지 않았다(프로필 파일 web_live_allowed)"
     p = control_path(cfg)

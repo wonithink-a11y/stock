@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from .broker import Broker
-from .config import REPO_ROOT, key_names, state_dir
+from .config import REPO_ROOT, key_names, refuse_if_plan_only, state_dir
 from .models import Intent, OpenOrder, Position
 
 KST = timezone(timedelta(hours=9))
@@ -192,6 +192,7 @@ class KisClient:
 
     def post(self, market: str, purpose: str, payload: dict, label: str, tr_purpose: Optional[str] = None) -> dict:
         """주문·취소(POST). **재시도하지 않는다.**"""
+        refuse_if_plan_only()
         tr = tr_id(market, tr_purpose or purpose, self.mode)
         r = self._request("POST", self.base + PATHS[(market, purpose)], headers=self.headers(tr),
                           data=json.dumps(payload), timeout=20)

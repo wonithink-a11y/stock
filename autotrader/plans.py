@@ -29,6 +29,8 @@ MIN_TAG_SAMPLE = 20           # 태그별 비교는 태그마다 20건 이상일
 STATUS_KO = {"wait": "대기", "entering": "진입 주문", "held": "보유", "exiting": "청산 주문",
              "done": "종료", "expired": "만료", "cancelled": "취소"}
 CLOSED = ("done", "expired", "cancelled")
+MET_KO = {"BUY": "진입 조건 충족(주문 안 함)", "SELL": "청산 조건 충족(주문 안 함)"}      # 계획만(PLAN_ONLY) — 주문 상태가 아니다
+_SENT_KEYS = {"BUY": ("entryDay", "preQty", "entryRef"), "SELL": ("exitTries", "exitDay", "exitReason", "exitRef", "preExitQty", "sellQty")}
 
 
 # ------------------------------------------------------------------ 파일(웹 소유)
@@ -250,6 +252,39 @@ def step(p: dict, s: dict, held: int, last: float, today: str, gate=None, trend=
     s.update(status="exiting", exitTries={today: tries + 1}, exitDay=today, exitReason=reason, exitRef=last,
              preExitQty=held, sellQty=qty)
     return ("SELL", qty, reason)
+
+
+def met_today(s: dict, today: str) -> Optional[dict]:
+    """오늘 계획만 상태에서 조건이 맞은 기록 {side, day, at, why, px}. 상태(status)는 대기·보유 그대로다."""
+    m = s.get("met") or {}
+    return m if m.get("day") == today and (m.get("side"), s.get("status", "wait")) in (("BUY", "wait"), ("SELL", "held")) else None
+
+
+def not_sent(s: dict, old: dict, side: str, why: str, last: float, now: datetime) -> bool:
+    """계획만 상태 — step() 이 '주문한다'며 바꾼 칸을 되돌리고 조건이 맞았다는 사실만 met 에 적는다. 앞선 **실제** 체결의 반영(보유·실현 손익)은
+    남긴다. 오늘 처음 맞은 조건이면 True."""
+    for k in _SENT_KEYS[side]:
+        s.pop(k, None)
+        if k in old:
+            s[k] = old[k]
+    s.pop("half", None)
+    s["status"] = "wait" if side == "BUY" else "held"
+    m = met_today(s, now.strftime("%Y-%m-%d"))
+    if m and m["why"] == why:
+        return False
+    s["met"] = {"side": side, "day": now.strftime("%Y-%m-%d"), "at": now.strftime("%H:%M"), "why": why, "px": last}
+    return True
+
+
+def exit_pending(old: dict, held: int, today: str) -> bool:
+    """잠그기 전에 실제로 낸 오늘의 청산 주문이 아직 다 안 팔렸나 — 그동안은 주문 상태로 둔다."""
+    return old.get("status") == "exiting" and old.get("exitDay") == today and int(old["preExitQty"]) - held < int(old["sellQty"])
+
+
+def status_ko(s: dict, today: str, locked: bool) -> str:
+    """화면에 보일 상태. locked = 계획만 상태(PLAN_ONLY)."""
+    k, m = s.get("status", "wait"), met_today(s, today) if locked else None
+    return MET_KO[m["side"]] if m else STATUS_KO.get(k, k)
 
 
 def _realize(p: dict, s: dict, qty: int, ref: Optional[float]) -> None:

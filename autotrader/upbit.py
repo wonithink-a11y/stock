@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from .broker import Broker
-from .config import REPO_ROOT, key_names
+from .config import REPO_ROOT, key_names, refuse_if_plan_only
 from .models import Intent, OpenOrder, Position
 
 KST = timezone(timedelta(hours=9))
@@ -182,6 +182,7 @@ class UpbitBroker(Broker):
             return {"dryRun": True, **req}
         if not self.orders_enabled:
             raise RuntimeError("주문 잠금 상태(--execute 가 아닌 실행) — 업비트 주문을 보내지 않는다")
+        refuse_if_plan_only()
         resp = self.client.place_order(req["market"], req["side"], req["ord_type"], volume=req.get("volume"),
                                        price=req.get("price"), identifier=req.get("identifier"))
         return {"dryRun": False, "orderNo": resp["uuid"], "symbol": intent.symbol, "side": intent.side,
@@ -192,6 +193,7 @@ class UpbitBroker(Broker):
             return {"dryRun": True, "orderNo": order.order_no}
         if not self.orders_enabled:
             raise RuntimeError("주문 잠금 상태 — 취소를 보내지 않는다")
+        refuse_if_plan_only()
         self.client.cancel_order(order.order_no)
         return {"dryRun": False, "orderNo": order.order_no}
 
