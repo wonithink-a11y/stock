@@ -2,6 +2,8 @@ name: price-basis-test
 
 # 시험 전용 — 가격 정의 regular_session_close_v2 를 GitHub 서버에서 실제로 수집해 본다.
 # 이 브랜치에 push 할 때만 돈다. 커밋·알림·시크릿 없음(contents: read), 결과는 아티팩트로만 받는다.
+# config/filing-dates.json 은 PC 에서 갱신해 함께 올린 것이다 — DART 자동 갱신 시험이 아니다.
+# 성공 = price-basis-ok-<run>, 실패 = price-basis-FAILED-<run>(점수 파일 없음).
 # main 에 병합하기 전에 이 파일은 지운다.
 
 on:
@@ -19,6 +21,11 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash                 # -eo pipefail — tee 뒤에서도 실패가 실패로 남는다
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,33 +33,112 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: 옛 점수 파일 제거
+        # 저장소에 있던 과거 결과가 이번 결과로 읽히지 않게 이 실행 안에서만 지운다(커밋하지 않는다)
+        run: |
+          mkdir -p out
+          rm -f data/inputs.json docs/data/latest.json docs/data/latest-v2.json docs/data/price-audit.json
       - name: Regression
         run: node scripts/test-price-basis.js
+      - name: 낡은 공시 목록 차단 시험
+        id: stale
+        run: |
+          touch out/stale.log
+          git status --porcelain > "$RUNNER_TEMP/before.txt"
+          cp config/filing-dates.json "$RUNNER_TEMP/filing-dates.json"
+          node -e 'const fs=require("fs"),p="config/filing-dates.json",d=JSON.parse(fs.readFileSync(p));d.krCheckedThrough="20200101";fs.writeFileSync(p,JSON.stringify(d))'
+          if node scripts/collect.js > out/stale.log 2>&1; then echo "::error::낡은 목록인데 수집이 성공했다"; exit 1; fi
+          grep "접수 목록이 20200101 까지만 확인됨" out/stale.log       # 다른 이유(네트워크)의 실패는 통과가 아니다
+          if node scripts/analyze.js >> out/stale.log 2>&1; then echo "::error::수집이 막혔는데 채점이 성공했다"; exit 1; fi
+          cp "$RUNNER_TEMP/filing-dates.json" config/filing-dates.json
+          git status --porcelain | diff "$RUNNER_TEMP/before.txt" -       # 어떤 파일도 새로 생기거나 바뀌지 않았다
       - name: Collect
-        run: node scripts/collect.js 2>&1 | tee collect.log
-        shell: bash
+        id: collect
+        run: node scripts/collect.js 2>&1 | tee out/collect.log
       - name: Analyze (이 실행 안에서만)
-        run: node scripts/analyze.js 2>&1 | tee analyze.log
-        shell: bash
+        id: analyze
+        run: node scripts/analyze.js 2>&1 | tee out/analyze.log
+      - name: 체크아웃 토큰 잔존 검사
+        id: token
+        if: always()
+        run: |
+          # 이름만 찍는다 — 값은 로그에 남기지 않는다. 최신 checkout 은 RUNNER_TEMP 에 자격증명 파일을 둔다.
+          if git config --local --name-only --get-regexp '(extraheader|^includeif)' || compgen -G "$RUNNER_TEMP/git-credentials-*"; then
+            echo "::error::체크아웃 토큰이 남아 있다"; exit 1
+          fi
+          echo "토큰 잔존 없음"
       - name: Summary (첫 줄은 항상 미완료 표시)
         if: always()
-        shell: bash
+        env:
+          RESULT: ${{ job.status }}
+          STALE: ${{ steps.stale.outcome }}
+          COLLECT: ${{ steps.collect.outcome }}
+          ANALYZE: ${{ steps.analyze.outcome }}
+          TOKEN: ${{ steps.token.outcome }}
         run: |
-          {
-            echo "미국 종목 독립 종가 대조 미완료 — 이 결과는 미국 종가의 정확성을 보증하지 않는다."
-            grep -hE "기준 거래일|완료:|재무 공시일|\[보류\]" collect.log || echo "수집 결과 없음"
-          } > summary.txt
-          cat summary.txt >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        if: always()
+          mkdir -p out
+          cat > "$RUNNER_TEMP/summary.js" <<'JS'
+          const fs = require('fs');
+          const crypto = require('crypto');
+          const E = process.env;
+          const raw = fs.readFileSync('config/filing-dates.json');
+          const F = JSON.parse(raw);
+          const ok = E.RESULT === 'success';
+          const L = [
+            '미국 종목 독립 종가 대조 미완료 — 이 결과는 미국 종가의 정확성을 보증하지 않는다.',
+            '',
+            ok ? '결과: 성공' : `결과: 실패(${E.RESULT}) — 이번 실행의 점수는 없다. 점수 파일을 첨부하지 않는다.`,
+            `- 커밋 ${E.GITHUB_SHA} · 실행 ${E.GITHUB_RUN_ID}`,
+            `- 단계: 낡은 목록 차단 ${E.STALE} · 수집 ${E.COLLECT} · 채점 ${E.ANALYZE} · 토큰 잔존 검사 ${E.TOKEN}`,
+            '- 공시 자료는 PC 에서 준비해 올린 파일이다. DART 자동 갱신 시험이 아니다.',
+            `- filing-dates.json: DART 확인일 ${F.krCheckedThrough} · SHA-256 ${crypto.createHash('sha256').update(raw).digest('hex')}`,
+          ];
+          const rows = [['시장', '종목', '이름', '구분', '항목', '상태']];
+          if (E.COLLECT === 'success') {
+            const I = JSON.parse(fs.readFileSync('data/inputs.json'));
+            const P = I.priceBasis;
+            L.push(`- 가격 기준일: 코스피 ${P.asOf.KOSPI} · 코스닥 ${P.asOf.KOSDAQ} · 미국 ${P.asOf.US} (${P.id})`);
+            for (const h of P.held) rows.push([h.market, h.ticker, h.name, '가격 보류', h.reason, h.detail]);
+            for (const s of I.stocks) {
+              const f = s.valuation.finance;
+              for (const k of f.unverified) rows.push([s.market, s.ticker, s.name, '재무 미확인', k, f.items[k]]);
+              if (s.market === 'KR' && !F.kr[s.ticker]) rows.push([s.market, s.ticker, s.name, '접수 기록 없음', '', '']);
+            }
+            const tickers = (m, kind) => [...new Set(rows.filter((r) => r[0] === m && r[3] === kind).map((r) => r[1]))];
+            L.push('', '| 시장 | 확정 | 가격 보류 | 재무 미확인 | 접수 기록 없음 |', '|---|---|---|---|---|');
+            for (const m of ['KR', 'US']) {
+              L.push(`| ${m} | ${I.stocks.filter((s) => s.market === m).length} | ${tickers(m, '가격 보류').length} | ${tickers(m, '재무 미확인').length} | ${m === 'KR' ? tickers(m, '접수 기록 없음').length : '해당 없음'} |`);
+            }
+            const items = {};
+            for (const r of rows.slice(1)) if (r[0] === 'US' && r[3] === '재무 미확인') items[r[4]] = (items[r[4]] || 0) + 1;
+            L.push('', `미국 항목별 미확인: ${Object.entries(items).map(([k, n]) => `${k} ${n}`).join(' · ') || '없음'}`, '',
+              '보류·한국 미확인 종목(미국 미확인 전체는 held-unverified.csv):', '');
+            for (const r of rows.slice(1).filter((x) => x[0] === 'KR' || x[3] === '가격 보류').slice(0, 200)) L.push(`- ${r.filter(Boolean).join(' · ')}`);
+          } else {
+            L.push('- 가격 기준일: 수집이 끝나지 않아 없음', '- 종목별 보류 내역: 수집이 끝나지 않아 없음');
+          }
+          fs.writeFileSync('out/summary.md', L.join('\n') + '\n');
+          fs.writeFileSync('out/held-unverified.csv', rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n') + '\n');
+          JS
+          node "$RUNNER_TEMP/summary.js"
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 결과 올리기(성공)
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
-          name: price-basis-${{ github.run_id }}
+          name: price-basis-ok-${{ github.run_id }}
           retention-days: 14
+          if-no-files-found: error
           path: |
-            summary.txt
+            out/
             data/inputs.json
             docs/data/latest.json
             docs/data/latest-v2.json
             docs/data/price-audit.json
-            collect.log
-            analyze.log
+      - name: 결과 올리기(실패 — 점수 파일 없음)
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: price-basis-FAILED-${{ github.run_id }}
+          retention-days: 14
+          path: out/

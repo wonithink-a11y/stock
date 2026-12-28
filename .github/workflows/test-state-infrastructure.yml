@@ -14,13 +14,20 @@ on:
       - 'scripts/test-policies-acceptance.js'
       - 'scripts/test-engine-v2.js'          # ← 14행 다음에 삽입
   workflow_dispatch: {}
+
+permissions:
+  contents: read                    # 시험만 한다 — 쓰기 권한이 필요 없다
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0            # git diff로 이전 커밋과 비교하려면 필요
+          persist-credentials: false
 
       # 스냅샷은 추가만 허용. 수정(M)·삭제(D)는 재현성 계약 위반이므로 여기서 막는다.
       - name: criteria 스냅샷 불변성 검사
@@ -43,3 +50,13 @@ jobs:
       - run: node scripts/test-policies-acceptance.js
       - run: node scripts/test-policies.js
       - run: node scripts/test-engine-v2.js     # ← 추가
+
+      - name: 체크아웃 토큰 잔존 검사
+        if: always()
+        shell: bash
+        run: |
+          # 이름만 찍는다 — 값은 로그에 남기지 않는다. 최신 checkout 은 RUNNER_TEMP 에 자격증명 파일을 둔다.
+          if git config --local --name-only --get-regexp '(extraheader|^includeif)' || compgen -G "$RUNNER_TEMP/git-credentials-*"; then
+            echo "::error::체크아웃 토큰이 남아 있다"; exit 1
+          fi
+          echo "토큰 잔존 없음"
