@@ -426,7 +426,7 @@ def select():
         got = rnd.sample(pool, min(5, len(pool)))
         used.update(got)
         by = {s["cik"]: s for s in stage1}
-        ctrl += [{"for": r["ticker"], "cik": c, "ticker": by[c]["ticker"], "name": by[c]["name"], "sic": by[c]["sic"], "cap": by[c]["cap"]} for c in got]
+        ctrl += [{"for": r["ticker"], "cik": c, "ticker": by[c]["ticker"], "name": by[c]["name"], "sic": by[c]["sic"], "cap": by[c]["cap"], "shares": by[c]["shares"]} for c in got]
     doc = {"rules": "RULES-v1", "base": base, "selectedAt": now.isoformat(timespec="seconds"), "etf": ["IWM", "IWO"], "log": log,
            "out": {"1단계": dict(why), "2단계": dict(why2), "4단계 즉시 탈락": dict(why3)}, "checks": per, "candidates": sel, "controls": ctrl,
            "reserve": [r["ticker"] for r in ok if r not in sel]}
@@ -568,7 +568,7 @@ def observe(run, m, entry, last, start):
         o["status"] = "가격 끊김 — 확인 필요" + (f"({', '.join(ev)})" if ev else "")
     F, sp = get_facts(run, m["cik"], last), (y or {}).get("splits", [])
     n1 = shares(F, last, sp)[0]
-    o["shares"] = n1                                             # 진입 뒤 증가율은 첫 기록 값과 비교(분할은 record 에서 반영)
+    o["shares"] = n1
     r = revenue(F, last)
     if r:
         k = quality(F, r)
@@ -599,12 +599,11 @@ def record():
             continue
         ms = ([{"g": "후보", **c} for c in d["candidates"]] + [{"g": "비교", **c} for c in d["controls"]] + [{"g": "ETF", "ticker": e, "cik": None} for e in d["etf"]])
         res = net.many(lambda m: observe(run, m, entry, last, d["base"]), ms, 5)
-        prev = {(o["cohort"], o["cik"]): o["shares"] for o in reversed(old) if o.get("shares")}     # 가장 앞선 기록이 남는다
         with f.open("a", encoding="utf-8") as h:
             for m, o in zip(ms, res):
-                n0 = prev.get((p.stem, o["cik"]))
+                n0 = m.get("shares")                               # 뽑힌 날의 주식 수
                 sp = (net.yahoo(run, m["ticker"], d["base"]) or {}).get("splits", [])
-                o["sharesUp"] = o["shares"] / (n0 * split_factor(sp, entry)) - 1 if n0 and o.get("shares") else None
+                o["sharesUp"] = o["shares"] / (n0 * split_factor(sp, d["base"])) - 1 if n0 and o.get("shares") else None
                 h.write(json.dumps(clean({"cohort": p.stem, "date": last, "entry": entry, "group": m["g"], "for": m.get("for"), **o}), ensure_ascii=False) + "\n")
         for g in ("후보", "비교", "ETF"):
             v = [o["ret"] for m, o in zip(ms, res) if m["g"] == g and o["ret"] is not None]
