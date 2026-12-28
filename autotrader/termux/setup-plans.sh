@@ -34,8 +34,9 @@ elif ! python -m autotrader.plans_ready "$CFG" --enable; then
 fi
 [ "$MODE" = --plan-only ] && { RUN=""; echo "5) 반복 실행을 주문 꺼짐(계획만)으로 다시 시작"; } || { RUN=--execute; echo "5) 반복 실행을 모의 주문 켜짐으로 다시 시작"; }
 B="$HOME/.termux/boot/start-loop.sh"
-if [ -f "$B" ]; then      # 재부팅 뒤에도 같은 상태로 뜨게(원본은 .bak)
-  cp "$B" "$B.bak"
+BAK="$HOME/.termux/start-loop.sh.bak"      # ★ boot 폴더 안에 두지 않는다 — 재부팅하면 그 안의 파일이 다 돌아 옛 --execute 로 뜬다(2026-12-29 실제로 그랬다)
+if [ -f "$B" ]; then      # 재부팅 뒤에도 같은 상태로 뜨게(원본은 $BAK)
+  if [ -f "$B.bak" ]; then mv -f "$B.bak" "$BAK"; else cp "$B" "$BAK"; fi      # 예전 설치가 boot 안에 남긴 백업은 밖으로 옮긴다
   if [ -z "$RUN" ]; then
     sed -i -E '/run-loop\.sh/s/ +--execute//g' "$B"
   else
