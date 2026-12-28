@@ -9,7 +9,7 @@
 - 시가총액 = 관찰일에 이미 끝난 마지막 정규장 종가 × 그때까지 공시된 표지 주식 수. 표지 값이 없으면 가중평균(말을 남긴다).
 - 고객 선급금·계약부채·이연매출·수주잔고(RPO)는 서로 합치지 않는다. 유동만 있으면 유동이라고 적는다.
 - status: VERIFIED 원문(SEC 문서 화면)과 직접 대조함 · REPORTED 회사가 제출한 XBRL 값 그대로(원문 대조 안 함) · DERIVED 계산값 ·
-  ESTIMATED 추정(이번엔 없음) · NOT_DISCLOSED 공개하지 않음을 원문에서 확인 · NOT_AVAILABLE 표준 항목에 값이 없음(공개 여부는 모름) · CONFLICT 출처끼리 다름
+  ESTIMATED 대신 쓴 값(표지 주식 수가 없어 분기 가중평균을 쓴 회사와 그 시가총액) · NOT_DISCLOSED 공개하지 않음을 원문에서 확인 · NOT_AVAILABLE 표준 항목에 값이 없음(공개 여부는 모름) · CONFLICT 출처끼리 다름
 - 없는 값은 비운다. 0 은 회사가 0 이라고 낸 때만 0 이다.
 """
 import csv
@@ -126,7 +126,7 @@ def observe(m, obs, run):
         q, q0, y, y0 = quarter(F[T], E), quarter(F[T], P), year(F[T], E), year(F[T], P)
         put("revenue_q", q, T, "DERIVED" if q["calc"] else "REPORTED", "누적값의 차이" if q["calc"] else "")
         for p in U.last_quarters(obs):                                       # SEC 의 다른 자료 경로와 대조
-            f = net.cached("2026-12", f"frames/{T}-{p}", f"{net.SEC}api/xbrl/frames/us-gaap/{T}/USD/{p}.json")
+            f = net.cached(run, f"frames/{T}-{p}", f"{net.SEC}api/xbrl/frames/us-gaap/{T}/USD/{p}.json")
             f = {z["cik"]: z for z in (f or {"data": []})["data"]}.get(m["cik"])
             if f and f["end"] == E and abs(f["val"] - q["v"]) > .005 * abs(q["v"]):
                 o["revenue_q"].update(status="CONFLICT", note=f"frames 값 {f['val']}")
@@ -167,7 +167,7 @@ def observe(m, obs, run):
             else:
                 none(k, why([t for ts, _ in alts for t in ts], E))
     # 주식 수·가격
-    y = net.yahoo("2026-12", m["ticker"])
+    y = net.yahoo(run, m["ticker"])
     bars = [b for b in (y or {}).get("bars", []) if b[0] < obs]              # 관찰일 당일 장은 아직 안 끝났다
     sp = [s for s in (y or {}).get("splits", []) if s[0] < obs]
     dei = sorted({(None, x[1]) for x in F.get("dei", []) if x[2] > 0 and 0 <= U.days(x[1], obs) <= 200}, key=lambda k: k[1])
@@ -177,13 +177,13 @@ def observe(m, obs, run):
     w = fact(F[wt], wk[-1]) if wk else None
     x = d or w
     if x:
-        n, st, nt = x["v"] * U.split_factor(sp, x["end"] if d else x["pub"]), "REPORTED", "" if d else "표지 값 없음 — 분기 가중평균 주식 수"
+        n, st, nt = x["v"] * U.split_factor(sp, x["end"] if d else x["pub"]), "REPORTED" if d else "ESTIMATED", "" if d else "표지 값 없음 — 분기 가중평균 주식 수로 대신함"
         wn = w["v"] * U.split_factor(sp, w["pub"]) if w else None
         if d and w and not 1 / 1.5 <= n / wn <= 1.5:
             st, nt = "CONFLICT", f"분기 가중평균은 {wn:.0f}"
         put("shares_outstanding", x, "EntityCommonStockSharesOutstanding" if d else wt, st, nt, n)
         dil, dn = U.dilution(F4, obs, sp, (y or {}).get("first"))
-        put("shares_yoy", {**x, "v": None}, o["shares_outstanding"]["xbrl_tag"], "DERIVED", "1년으로 환산", dil) if dil is not None else none("shares_yoy", dn)
+        put("shares_yoy", {**x, "v": None}, o["shares_outstanding"]["xbrl_tag"], "DERIVED", "1년으로 환산" + ("" if d else " · 가중평균 주식 수끼리 비교"), dil) if dil is not None else none("shares_yoy", dn)
     else:
         none("shares_outstanding", "200일 이내 주식 수 없음")
         none("shares_yoy", "주식 수 없음")
@@ -192,12 +192,12 @@ def observe(m, obs, run):
     else:
         none("close_price", "가격 없음")
     if bars and x:
-        put("market_cap", {**x, "end": bars[-1][0], "pub": max(x["pub"], bars[-1][0])}, o["shares_outstanding"]["xbrl_tag"], "CONFLICT" if st == "CONFLICT" else "DERIVED",
-            f"종가 {bars[-1][0]} × 주식 수 {x['end']}" + (" · 주식 수 출처가 서로 다름" if st == "CONFLICT" else ""), n * bars[-1][1])
+        put("market_cap", {**x, "end": bars[-1][0], "pub": max(x["pub"], bars[-1][0])}, o["shares_outstanding"]["xbrl_tag"], "DERIVED" if st == "REPORTED" else st,
+            f"종가 {bars[-1][0]} × 주식 수 {x['end']}" + (" · 주식 수 출처가 서로 다름" if st == "CONFLICT" else "" if d else " · 가중평균 주식 수"), n * bars[-1][1])
         gp = o["gross_profit_ttm"]
         if gp["value"] and gp["value"] > 0:
             put("market_cap_to_gross_profit", {**x, "start": gp["period_start"], "end": bars[-1][0], "pub": max(x["pub"], bars[-1][0], gp["published_at"])}, gp["xbrl_tag"],
-                "CONFLICT" if "CONFLICT" in (st, gp["status"]) else "DERIVED", f"매출총이익 {gp['period_end']} 까지 1년", n * bars[-1][1] / gp["value"])
+                "CONFLICT" if "CONFLICT" in (st, gp["status"]) else "DERIVED" if d else "ESTIMATED", f"매출총이익 {gp['period_end']} 까지 1년", n * bars[-1][1] / gp["value"])
         else:
             none("market_cap_to_gross_profit", "매출총이익 없음" if gp["value"] is None else "매출총이익이 0 이하라 비율이 뜻이 없음")
     else:
@@ -228,7 +228,11 @@ def main(obs):
             c, v = o[k], VERIFIED.get(obs, {}).get(f"{m['ticker']}:{k}")
             if v is not None and c["value"] is not None:
                 same = abs(v - c["value"]) <= .001 * abs(v)
-                c["status"], c["note"] = ("VERIFIED", c["note"]) if same else ("CONFLICT", f"SEC 원문 화면 값 {v}")
+                if same:
+                    c["status"] = "VERIFIED"
+                else:                                                    # 대신 쓴 값은 원문과 다를 수 있으니 ESTIMATED 로 두고 원문 값을 적는다
+                    c["status"] = "ESTIMATED" if c["status"] == "ESTIMATED" else "CONFLICT"
+                    c["note"] = f"{c['note']} · SEC 원문 화면 값 {v}".strip(" ·")
             rows.append({"observation_date": obs, "cohort": COHORT, "group": m["group"], "matched_to": m["matched_to"], "cik": m["cik"], "ticker": m["ticker"], "area": AREA[k],
                          "metric": k, "unit": UNIT[k], "collected_at": now, "source_url": url(m, c), **{z: c.get(z) for z in ("period_start", "period_end", "published_at", "xbrl_tag", "accession", "status", "note")},
                          "value": None if c["value"] is None else round(c["value"], 6)})
