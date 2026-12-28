@@ -21,7 +21,8 @@ def ex_group(latest_v2: dict, groups: Dict[str, str], states: Dict[str, dict], n
     다른 날 점수를 오늘 목록에 섞지 않는다. 업종을 모르는 종목은 빼지 않는다(모르는 것은 금융이 아니다) — group 이 None 으로 남는다.
     """
     from . import candidates as C
-    evs, _ = C.select(latest_v2, "", states, now, n=10 ** 6)
+    # 관문은 후보를 낼 때 이미 통과했다(막힌 날은 as_of 가 달라 아래에서 빈 목록이 된다) — 비교 기준은 빈 것으로 넘긴다
+    evs, _ = C.select(latest_v2, "", states, now, n=10 ** 6, ref={"asOf": as_of, "basis": C.BASIS, "rows": []})
     if not evs or evs[0]["asOf"] != as_of:
         return []
     rows = [e for e in evs if groups.get(e["ticker"]) != group]

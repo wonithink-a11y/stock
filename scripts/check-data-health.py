@@ -34,6 +34,11 @@ def last_stock_flow(j):
     return max(rows[-1]["date"] for rows in j["byTicker"].values() if rows)
 
 
+def score_date(j):
+    """실행 시각이 아니라 가격일을 본다 — 매일 돌아도 가격이 멈춰 있을 수 있다. 전환 전 파일은 실행 시각으로."""
+    return j["priceBasis"]["asOf"]["KOSPI"] if "priceBasis" in j else j["updatedAt"]
+
+
 # 파일 · 화면 이름 · 자료 기준일 · 허용. 허용 'n거래일' = 기준일과 오늘 사이에 끼어 있어도 되는 국내 거래일 수, 'n일' = 달력 날 수
 FILES = [
     ("market_flows", "시장 수급(투자자별)", last_flow, "2거래일"),
@@ -56,7 +61,7 @@ FILES = [
     ("eps-ttm", "분기 이익", "updatedAt", "2거래일"),
     ("disclosures", "공시", "updatedAt", "2거래일"),
     ("news", "뉴스", "updatedAt", "2거래일"),
-    ("latest", "종목 점수", "updatedAt", "2거래일"),
+    ("latest", "종목 점수 가격(한국)", score_date, "2거래일"),
     ("events", "일정", "generatedAtKST", "2일"),
     ("binance-listings", "크립토 신규 상장", "updatedAt", "3일"),
     ("contract-liab", "계약부채", "updatedAt", "10일"),
@@ -109,6 +114,12 @@ def problems(load, today, sessions):
                 out[pid] = f"{label}: {d:%m-%d} 자료에서 멈춤({k}거래일 밀림)"
         elif (today - d).days > n:
             out[pid] = f"{label}: {d:%m-%d} 자료에서 멈춤({(today - d).days}일 지남)"
+    try:
+        held = [h for h in (load("latest").get("priceBasis") or {}).get("held", []) if h["market"] == "KR"]
+        if held:
+            out["price-held"] = "가격 확정 보류(점수·후보에서 빠짐): " + ", ".join(f"{h['name']} {h['reason']}" for h in held[:8])
+    except Exception:  # noqa: BLE001 — 파일을 못 읽는 것은 위에서 이미 알린다
+        pass
     try:
         ind = load("macro")["indicators"]
         for k in MACRO_NAMES.keys() - {i["key"] for i in ind}:   # 수집에 실패하면 항목째 사라진다

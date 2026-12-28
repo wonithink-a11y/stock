@@ -69,7 +69,8 @@ Claude 세션 수동 배치는 `model` 자리에 모델 id(예: `claude-fable-5-
   "finalScore": 71.4, "rawScore": 73.4, "riskPenalty": 2.0,
   "coverage": 89.5,
   "enginePolicies": { "criteria": "2.4", "riskPenalty": "RP-1.2", "trading": "TP-1.0" },
-  "inputSha256": "…latest-v2.json 의 sha256…"
+  "inputSha256": "…latest-v2.json 의 sha256…",
+  "priceBasis": "regular_session_close_v2"
 }
 ```
 
@@ -81,6 +82,7 @@ Claude 세션 수동 배치는 `model` 자리에 모델 id(예: `claude-fable-5-
 - `finalScore` 가 `null` 인 종목은 0 으로 치지 않고 적격에서 뺀다(절대 규칙 1 · 교훈 57).
 - `dataCutoff` 가 직전 거래일보다 오래됐으면 **그날은 후보를 쓰지 않고** 진단에 사유를 남긴다(낡은 점수로 후보를 내지 않는다 — 교훈 81).
 - `rank-h5.json` 은 쓰지 않는다(그 파일이 스스로 금지 ✔). 근거 묶음에 맥락으로만 싣는다.
+- **가격 확정 관문(임시, 2026-12-28 사용자 승인 · 10거래일 운영 뒤 확정)**: 한국 가격·재무 보류가 4종목 이상 / 직전에 통과한 실행의 상위 40 안에 보류 종목이 있음 / 보류로 업종 중간값이 움직여 상위 20 이 달라짐 / 점수 파일에 `regular_session_close_v2` 표시가 없음 → 그날 후보 0, 이유는 진단 `candidates.gateStop`. 통과한 날의 상위 40·점수·기준일은 `candidates.top40` 에 남긴다. `priceBasis` 가 없는 후보 기록은 옛 혼합 가격이다.
 - US: 1단계에서는 후보를 내지 않는다(`plan_trader` 가 KR 전용 ✔). 2단계에 `CR-US-1.0` 으로 주석·평가만.
 
 ### 3.2 근거 묶음 — S3-a (코드, 이벤트 아님)

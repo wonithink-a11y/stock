@@ -29,6 +29,8 @@ TYPES = {
     "OUTCOME_MEASURED": ("eval", "60", ("horizon", "entryDate", "exitDate", "entryPx", "exitPx", "ret", "benchmark",
                                         "benchRet", "excess", "costBp", "netExcess", "status")),
 }
+# 있어도 되는 payload 키. priceBasis 가 없는 기록 = 옛 혼합 가격(2026-12-28 이전 방식)
+OPTIONAL = {"CANDIDATE_SELECTED": {"priceBasis"}, "OUTCOME_MEASURED": {"priceBasis"}}
 LLM_TEAMS = ("thesis", "rebuttal")
 ENVELOPE = ("eventSchemaVersion", "eventId", "ticker", "market", "type", "occurredAt", "sortKey", "asOf", "sourceTeam",
             "source", "producer", "signalId", "evidenceIds", "contextOnly", "payload")
@@ -177,9 +179,12 @@ def validate(e: dict) -> None:
             isinstance(x, str) and ":" in x and x.split(":", 1)[0] in EVIDENCE_PREFIXES for x in ev):
         _fail(e, f"evidenceIds 는 비지 않은 배열이고 접두사는 {EVIDENCE_PREFIXES}")
     pl = e["payload"]
-    if not isinstance(pl, dict) or set(pl) != set(required):
+    extra = OPTIONAL.get(e["type"], set())
+    if not isinstance(pl, dict) or set(pl) - extra != set(required):
         _fail(e, f"payload 키 불일치: 빠짐 {sorted(set(required) - set(pl or {}))} · "
-                 f"선언 안 됨 {sorted(set(pl or {}) - set(required))}")
+                 f"선언 안 됨 {sorted(set(pl or {}) - set(required) - extra)}")
+    if "priceBasis" in pl and not (isinstance(pl["priceBasis"], str) and pl["priceBasis"]):
+        _fail(e, "payload.priceBasis 는 비지 않은 문자열")
     t = e["type"]
     if t == "CANDIDATE_SELECTED":
         if e["signalId"] != e["eventId"]:

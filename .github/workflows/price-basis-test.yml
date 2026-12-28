@@ -1,0 +1,48 @@
+name: price-basis-test
+
+# 시험 전용 — 가격 정의 regular_session_close_v2 를 GitHub 서버에서 실제로 수집해 본다.
+# 이 브랜치에 push 할 때만 돈다. 커밋·알림·시크릿 없음(contents: read), 결과는 아티팩트로만 받는다.
+# main 에 병합하기 전에 이 파일은 지운다.
+
+on:
+  push:
+    branches: [feat/regular-session-close-v2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: price-basis-test
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Regression
+        run: node scripts/test-price-basis.js
+      - name: Collect
+        run: node scripts/collect.js 2>&1 | tee collect.log
+        shell: bash
+      - name: Analyze (이 실행 안에서만)
+        run: node scripts/analyze.js 2>&1 | tee analyze.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: price-basis-${{ github.run_id }}
+          retention-days: 14
+          path: |
+            data/inputs.json
+            docs/data/latest.json
+            docs/data/latest-v2.json
+            docs/data/price-audit.json
+            collect.log
+            analyze.log

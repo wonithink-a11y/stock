@@ -67,7 +67,11 @@ def _starts(log):
 def cmd_candidates(a, now):
     raw = (DATA / "latest-v2.json").read_bytes()
     states = {f.stem: _json(f) for f in (ROOT / "data" / "state").glob("*.json")}
-    evs, diag = C.select(json.loads(raw), hashlib.sha256(raw).hexdigest(), states, now, commit=COMMIT)
+    past = [(_json(f) or {}).get("candidates") or {} for f in sorted((a.root / "diagnostics").glob("*.json"))]
+    ref = next((d["top40"] for d in reversed(past) if d.get("top40")), None)
+    legacy = frozenset(e["asOf"] for e in E.read(a.root / "events")
+                       if e["type"] == "CANDIDATE_SELECTED" and "priceBasis" not in e["payload"])
+    evs, diag = C.select(json.loads(raw), hashlib.sha256(raw).hexdigest(), states, now, commit=COMMIT, ref=ref, legacy_days=legacy)
     diag.update(E.append(evs, a.root / "events"), runAt=_at(now))
     if evs:                                                     # 기준선 사실은 뽑는 날 적는다 — 가격 파일이 250일뿐이라 판정 때 다시 못 만든다
         from . import judge as J
@@ -203,7 +207,8 @@ def cmd_outcomes(a, now):
     from . import outcomes as O
     log = E.read(a.root / "events")
     done, prices = {e["eventId"] for e in log}, _prices()
-    evs = [o for c in _starts(log) for o in O.measure(c, prices, _at(now), done, COMMIT)]
+    basis = (_json(DATA / "prices.json") or {}).get("priceBasis")
+    evs = [o for c in _starts(log) for o in O.measure(c, prices, _at(now), done, COMMIT, basis)]
     diag_update(a.root, now.strftime("%Y%m%d"), "outcomes", {"measured": len(evs), **E.append(evs, a.root / "events")})
 
 
@@ -270,7 +275,10 @@ def cmd_judge(a, now):
     diags = {f.stem: _json(f) for f in (a.root / "diagnostics").glob("*.json")}
     baselines = {f.stem: _json(f) for f in (a.root / "baseline").glob("*.json")}
     semis = {s["t"] for s in (_json(DATA / "sector-strength.json") or {}).get("stocks") or [] if s.get("g") == "반도체"}
-    print(json.dumps(J.run(E.read(a.root / "events"), diags, baselines, now.strftime("%Y-%m-%d"), semis), ensure_ascii=False, indent=1))
+    log, today = E.read(a.root / "events"), now.strftime("%Y-%m-%d")
+    # 옛 표본(price_basis_v1)과 새 표본을 합치지 않는다 — 판정도 따로 낸다
+    print(json.dumps({"price_basis_v1": J.run(log, diags, baselines, today, semis),
+                      C.BASIS: J.run(log, diags, baselines, today, semis, basis=C.BASIS)}, ensure_ascii=False, indent=1))
 
 
 CMDS = {"candidates": cmd_candidates, "agents": cmd_agents, "review": cmd_review, "monitor": cmd_monitor, "outcomes": cmd_outcomes,

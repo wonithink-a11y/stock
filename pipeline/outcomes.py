@@ -29,7 +29,8 @@ def _r6(v):
     return None if v is None else round(v, 6)
 
 
-def measure(cand: dict, prices: Dict[str, dict], at: str, done: set, commit: str = "") -> List[dict]:
+def measure(cand: dict, prices: Dict[str, dict], at: str, done: set, commit: str = "",
+            basis: Optional[str] = None) -> List[dict]:
     """한 사건의 만기 도래분 OUTCOME_MEASURED. done: 이미 로그에 있는 eventId(다시 재지 않는다)."""
     cal = (prices.get(CALENDAR_TICKER) or {}).get("d") or []
     after = [d for d in cal if d > cand["occurredAt"][:10].replace("-", "")]
@@ -55,6 +56,7 @@ def measure(cand: dict, prices: Dict[str, dict], at: str, done: set, commit: str
                           payload={"horizon": h, "entryDate": entry, "exitDate": exit_, "entryPx": e[0] if e else None,
                                    "exitPx": x[0] if x else None, "ret": _r6(ret), "benchmark": BENCHMARK,
                                    "benchRet": _r6(bret), "excess": _r6(ex), "costBp": COST_BP,
-                                   "netExcess": _r6(None if ex is None else ex - COST_BP / 1e4), "status": status}))
+                                   "netExcess": _r6(None if ex is None else ex - COST_BP / 1e4), "status": status,
+                                   **({"priceBasis": basis} if basis else {})}))
     return out
 

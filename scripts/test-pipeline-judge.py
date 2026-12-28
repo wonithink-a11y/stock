@@ -40,14 +40,15 @@ def days(n, start=date(2026, 11, 16)):
     return [(start + timedelta(days=i)).strftime("%Y%m%d") for i in range(n)]
 
 
-def event(i, day: date, flag, excess, status="ok", pv="v1"):
+def event(i, day: date, flag, excess, status="ok", pv="v1", basis=None):
     """사건 하나(후보·반증·h20). 종목이 전부 달라 모두 사건의 첫 날이다."""
     t, d = f"{i:06d}", day.strftime("%Y%m%d")
     at = lambda hh: f"{day.isoformat()}T{hh}:00:00+09:00"                                  # noqa: E731
     sid = E.cand_id(d, "CR-1.0", t)
     c = E.make("CANDIDATE_SELECTED", event_id=sid, ticker=t, market="KR", occurred_at=at(20), as_of=d, producer=CODE, signal_id=sid,
                evidence_ids=[f"score:{d}:{t}"], payload={"ruleVersion": "CR-1.0", "rank": 1, "of": 20, "eligible": 300, "finalScore": 80.0,
-                                                         "rawScore": 80.0, "riskPenalty": 0, "coverage": 90.0, "enginePolicies": {}, "inputSha256": "a"})
+                                                         "rawScore": 80.0, "riskPenalty": 0, "coverage": 90.0, "enginePolicies": {}, "inputSha256": "a",
+                                                         **({"priceBasis": basis} if basis else {})})
     out = [c]
     if flag:
         out.append(E.make("REBUTTAL_WRITTEN", event_id=E.rebut_id(sid, pv, "m"), ticker=t, market="KR", occurred_at=at(21), as_of=d,
@@ -153,6 +154,15 @@ def main():
     ok(c["events"] == 5 and c["status"] == {"halted": 1, "ok": 3, "pending": 1} and c["llmKeep"] == 1 and c["llmUnrecorded"] == 2
        and c["llmDrop"] == 0 and c["codeUnknown"] == 3, f"정지·대기는 평균 밖, 미기록·기준선 모름은 건수만: {c}")
     ok(J.run([], {}, {}, "2027-11-17", semis)["verdict"] == "INCONCLUSIVE" and J.run([], {}, {}, "2027-11-16", semis)["locked"], "G0 마감(2027-11-16) 뒤 INCONCLUSIVE")
+
+    # ---- 가격 정의가 다른 표본은 합치지 않는다(원래 표본의 시작일·건수는 그대로)
+    V2 = "regular_session_close_v2"
+    ok(J.run(log, diags, base, "2027-06-01", semis, basis=V2) == {"locked": True, "why": "이 가격 정의로 기록된 후보가 아직 없다", "g0": {"arm": ARM}}, "새 표본이 비어 있으면 잠김")
+    new = [e for i in range(3) for e in event(800001 + i, date(2027, 3, 1) + timedelta(days=i), "caution", -0.5, basis=V2)[0]]
+    both = log + new
+    ok(J.run(both, diags, base, "2028-03-01", semis) == J.run(log, diags, base, "2028-03-01", semis), "새 정의 사건이 섞여도 옛 표본의 판정은 바이트까지 같다")
+    n2 = J.run(both, diags, base, "2027-06-01", semis, basis=V2)
+    ok(n2["locked"] and n2["counts"]["events"] == 3 and n2["g0"]["sampleStart"] == "2027-03-01" and n2["need"]["days"][0] == 92, f"새 표본은 첫 새 후보일부터 따로 센다: {n2}")
 
     print(f"test-pipeline-judge: {'FAIL ' + str(failed) if failed else 'ok'}")
     sys.exit(1 if failed else 0)

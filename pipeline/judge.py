@@ -75,14 +75,14 @@ def g0(diags: Dict[str, dict]) -> dict:
 
 
 # ------------------------------------------------------------------ 표본·갈래
-def rows(log: List[dict], baselines: Dict[str, dict], arm, start: str) -> List[dict]:
-    """표본 사건마다 한 줄: 깃발(LLM·코드)과 h20. start 이후에 기록된 사건만."""
+def rows(log: List[dict], baselines: Dict[str, dict], arm, start: str, basis: Optional[str] = None) -> List[dict]:
+    """표본 사건마다 한 줄: 깃발(LLM·코드)과 h20. start 이후에 기록된, 가격 정의가 basis 인 사건만(None = 옛 혼합 가격)."""
     starts, folded = E.episode_starts(log), E.fold(log)
     out = []
     for sid in sorted(starts):
         f = folded[sid]
         c = f["candidate"]
-        if c["occurredAt"][:10] < start:
+        if c["occurredAt"][:10] < start or c["payload"].get("priceBasis") != basis:
             continue
         rb = next((r for r in f["rebuttal"] if [r["producer"]["promptVersion"], r["producer"]["model"]] == list(arm)), None)
         o = f["outcomes"].get(20)
@@ -176,14 +176,24 @@ def verdict(s: dict) -> dict:
     return {"verdict": "ROBUST" if robust else "ECONOMIC", "signal": "있음", "economic": "통과"}
 
 
-def run(log: List[dict], diags: Dict[str, dict], baselines: Dict[str, dict], today: str, semis: set) -> dict:
-    """today: 'YYYY-MM-DD'. 조건 전에는 locked=True 와 건수만 — 평균은 계산하지 않는다."""
+def run(log: List[dict], diags: Dict[str, dict], baselines: Dict[str, dict], today: str, semis: set,
+        basis: Optional[str] = None) -> dict:
+    """today: 'YYYY-MM-DD'. 조건 전에는 locked=True 와 건수만 — 평균은 계산하지 않는다.
+
+    basis=None 이 사전등록된 원래 표본(옛 혼합 가격)이다. 새 가격 정의는 별도 표본으로, G0 통과 뒤
+    그 정의로 기록된 첫 후보일부터 센다(부속 등록 pipeline-rebuttal-forward-price-basis-v2-2026-12.md)."""
     g = g0(diags)
     if not g["arm"]:
         late = today > G0_DEADLINE
         return {"locked": not late, "g0": g, **({"verdict": "INCONCLUSIVE", "why": "운영 품질(G0) 미달"} if late else
                                                {"why": "G0 를 통과한 갈래가 아직 없다"})}
-    rs = rows(log, baselines, g["arm"], g["sampleStart"])
+    if basis:
+        first = min((e["occurredAt"][:10] for e in log if e["type"] == "CANDIDATE_SELECTED"
+                     and e["payload"].get("priceBasis") == basis), default=None)
+        if not first:
+            return {"locked": True, "why": "이 가격 정의로 기록된 후보가 아직 없다", "g0": {"arm": g["arm"]}}
+        g = {**g, "sampleStart": max(g["sampleStart"], first)}
+    rs = rows(log, baselines, g["arm"], g["sampleStart"], basis)
     c = counts(rs)
     days = (date.fromisoformat(today) - date.fromisoformat(g["sampleStart"])).days
     need = {"days": [days, MIN_DAYS], "llmDrop": [c["llmDrop"], MIN_DROP], "weeks": [c["weeks"], MIN_WEEKS]}

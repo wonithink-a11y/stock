@@ -1,8 +1,15 @@
 /**
- * collect.js (v3.4 - perRelative 자체 산출 + 미국 일봉 Yahoo 전환)
+ * collect.js (v4 - 가격 정의 regular_session_close_v2)
  *
  * 관심종목(한국+미국)의 시세·밸류에이션·기술지표·수급 데이터를 수집해
  * data/inputs.json 으로 저장합니다 (analyze.js의 입력).
+ *
+ * ── v3.4 → v4 변경점 (2026-12-28) ─────────────────────────────────
+ * 가격은 '정규장 종가가 확정된 날'의 것만 쓴다. 판정은 lib/priceBasis.js.
+ *  - 시작할 때 기준 지수(^KS11·^KQ11·^GSPC)로 시장별 기준 거래일을 정한다. 못 정하면 저장하지 않고 실패한다.
+ *  - 한국 시·고·저·종은 2026-09-14 부터 Yahoo(정규장), 거래량과 그 전 봉은 네이버.
+ *  - 기준일 봉이 없거나 값·배율이 이상한 종목은 보류(결과에서 뺀다). 직전 실행 값·Stooq·재무 파일의 옛 PER 로 채우지 않는다.
+ *  - 한국 PER·PBR = 확정 종가 ÷ 네이버 EPS·BPS(네이버가 주는 PER 은 실시간 현재가 기준이라 쓰지 않는다).
  *
  * ── v3.3 → v3.4 변경점 ──────────────────────────────────────────
  * (0) perRelative 를 외부 소스에 의존하지 않고 스스로 만듭니다 [버그 수정] ★
@@ -22,7 +29,7 @@
  *     "Exceeded the daily hits limit" 본문을 HTTP 200 으로 돌려줍니다. 코드에는
  *     'CSV 파싱 실패'로만 보이고 200이라 재시도 조건에도 안 걸려, 미국 종목이
  *     prices.json 에 한 건도 들어오지 못했습니다(tickers=100 = 한국 종목 수).
- *     Yahoo chart API 는 무키·크럼 불필요. Stooq 는 폴백으로 남겨둡니다.
+ *     Yahoo chart API 는 무키·크럼 불필요. Stooq 는 폴백으로 남겨둡니다(v4 에서 제거).
  *
  * (2) 미국 PER/PBR 일일 재계산 [기능]
  *     scripts/fetch-fundamentals-us.py 가 월 1회 저장한 epsTtm(주당순이익 TTM)·
@@ -46,8 +53,8 @@
  *     analyze.js 가 이 candles 로 docs/data/prices.json 을 만듭니다.
  *
  * 데이터 소스:
- *  [한국 KR] 일봉/현재가: fchart.stock.naver.com | PER/PBR·동일업종PER·수급: m.stock.naver.com
- *  [미국 US] 일봉/현재가: Yahoo chart API (폴백 stooq.com) | PER/PBR: 종가 ÷ epsTtm/bvps
+ *  [한국 KR] 일봉: Yahoo(정규장 가격) + fchart.stock.naver.com(거래량·조정 기준) | EPS·BPS·동일업종PER·수급: m.stock.naver.com
+ *  [미국 US] 일봉: Yahoo chart API | PER/PBR: 종가 ÷ epsTtm/bvps
  *  [공통]    재무: config/fundamentals.json
  *            (KR = fetch-fundamentals-kr.js 분기, US = fetch-fundamentals-us.py 월 1회)
  *
@@ -57,6 +64,7 @@
 const fs = require('fs');
 const path = require('path');
 const { resolveSector } = require('../lib/sectorResolver');
+const PB = require('../lib/priceBasis');
 
 const ROOT = path.join(__dirname, '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -70,9 +78,6 @@ const YAHOO_UA = {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
   Accept: 'application/json',
 };
-
-// Yahoo 는 지수 심볼 표기가 달라 매핑이 필요합니다(^spx → ^GSPC).
-const US_SYMBOL_YAHOO = { '^spx': '^GSPC', '^SPX': '^GSPC', '^ndx': '^NDX', '^dji': '^DJI' };
 
 // ---------- 수집 파라미터 ----------
 const REQUEST_DELAY_MS = Number(process.env.COLLECT_DELAY_MS || 1500); // 종목 사이 간격
@@ -155,11 +160,9 @@ async function fetchDailyCandlesKR(symbol, count = 140) {
   return candles; // 과거 → 최신 순
 }
 
-// ---------- 일봉 수집: 미국 ----------
-// [v3.3] 1차 Yahoo chart API, 2차 Stooq.
+// ---------- 일봉 수집: Yahoo (미국 전부, 한국은 정규장 가격) ----------
 
-async function fetchDailyCandlesUSYahoo(ticker, count = 140) {
-  const sym = US_SYMBOL_YAHOO[ticker] || ticker;
+async function fetchDailyCandlesYahoo(sym, count = 140) {
   const range = count > 250 ? '2y' : '1y';
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=1d`;
   const json = await fetchWithRetry(url, (res) => res.json(), YAHOO_UA);
@@ -168,16 +171,14 @@ async function fetchDailyCandlesUSYahoo(ticker, count = 140) {
     const msg = (json && json.chart && json.chart.error && json.chart.error.description) || '응답 형식 이상';
     throw new Error(`Yahoo 일봉 실패: ${msg}`);
   }
+  if (r.meta.symbol !== sym) throw new Error(`Yahoo 가 다른 종목으로 답함: ${sym} → ${r.meta.symbol}`); // 교훈 81
   const q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {};
-  const pad = (n) => String(n).padStart(2, '0');
   const candles = [];
   for (let i = 0; i < r.timestamp.length; i++) {
     const c = q.close ? q.close[i] : null;
     if (c === null || c === undefined || Number.isNaN(c)) continue; // 거래정지·미확정 봉 제외
-    const d = new Date(r.timestamp[i] * 1000);
     candles.push({
-      // 미국장 개장시각(13:30/14:30 UTC)은 UTC 기준으로도 같은 날짜라 UTC 변환이 안전합니다.
-      date: `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`,
+      date: PB.localDate(new Date(r.timestamp[i] * 1000), r.meta.exchangeTimezoneName),
       open: q.open && q.open[i] != null ? q.open[i] : c,
       high: q.high && q.high[i] != null ? q.high[i] : c,
       low: q.low && q.low[i] != null ? q.low[i] : c,
@@ -185,46 +186,8 @@ async function fetchDailyCandlesUSYahoo(ticker, count = 140) {
       volume: q.volume && q.volume[i] != null ? q.volume[i] : 0,
     });
   }
-  if (candles.length === 0) throw new Error(`Yahoo 일봉 데이터 없음: ${ticker}`);
+  if (candles.length === 0) throw new Error(`Yahoo 일봉 데이터 없음: ${sym}`);
   return candles.slice(-count); // 과거 → 최신 순
-}
-
-async function fetchDailyCandlesUSStooq(ticker, count = 140) {
-  const symbol = ticker.startsWith('^') ? ticker : `${ticker.toLowerCase()}.us`;
-  const url = `https://stooq.com/q/d/l/?s=${encodeURIComponent(symbol)}&i=d`;
-  const csv = await fetchText(url);
-  // 한도 초과를 '파싱 실패'로 뭉개지 않고 원인을 그대로 남깁니다.
-  if (/exceeded|limit/i.test(csv.slice(0, 200))) throw new Error('Stooq 일일 다운로드 한도 초과(IP 차단)');
-  const lines = csv.trim().split('\n');
-  if (lines.length < 2 || !lines[0].startsWith('Date')) {
-    throw new Error(`CSV 파싱 실패: ${ticker} (본문 앞부분: ${csv.slice(0, 60).replace(/\s+/g, ' ')})`);
-  }
-  const candles = lines
-    .slice(1)
-    .map((line) => {
-      const [date, open, high, low, close, volume] = line.split(',');
-      return {
-        date: date.replace(/-/g, ''),
-        open: Number(open),
-        high: Number(high),
-        low: Number(low),
-        close: Number(close),
-        volume: Number(volume) || 0,
-      };
-    })
-    .filter((c) => !Number.isNaN(c.close));
-  if (candles.length === 0) throw new Error(`일봉 데이터 없음: ${ticker}`);
-  return candles.slice(-count); // 과거 → 최신 순
-}
-
-async function fetchDailyCandlesUS(ticker, count = 140) {
-  try {
-    return await fetchDailyCandlesUSYahoo(ticker, count);
-  } catch (e) {
-    console.warn(`  [경고] ${ticker} Yahoo 일봉 실패(${e.message}) → Stooq 폴백`);
-    noteFailure('candlesYahoo', ticker, e.message);
-    return await fetchDailyCandlesUSStooq(ticker, count);
-  }
 }
 
 // [v3] 저장용 compact 변환 (키를 1글자로 줄여 파일 크기 절약)
@@ -378,7 +341,7 @@ function findIndustryPer(node, depth = 0) {
 }
 
 async function fetchValuationInfoKR(code) {
-  const out = { per: null, pbr: null, industryPer: null, ok: false };
+  const out = { eps: null, bps: null, period: null, industryPer: null, ok: false };
   const toNum = (v) => parseFloat(String(v).replace(/[,배%\s]/g, ''));
   try {
     const data = await fetchJson(`https://m.stock.naver.com/api/stock/${code}/integration`);
@@ -386,8 +349,9 @@ async function fetchValuationInfoKR(code) {
     for (const info of infos) {
       const value = toNum(info.value);
       if (Number.isNaN(value)) continue;
-      if (info.code === 'per') out.per = value;
-      else if (info.code === 'pbr') out.pbr = value;
+      // per·pbr 값은 읽지 않는다 — 네이버가 실시간 현재가로 나눈 값이다(2026-12-28 확인)
+      if (info.code === 'eps') { out.eps = value; out.period = info.valueDesc || null; }
+      else if (info.code === 'bps') { out.bps = value; out.bpsPeriod = info.valueDesc || null; }
     }
     // [v3.4] 동일업종 PER 은 네이버 응답 구조가 버전마다 달라 특정 필드만 보면 놓칩니다.
     //  응답 전체를 훑어 '동일업종' 또는 industryPer 류 키를 가진 숫자를 찾습니다.
@@ -440,7 +404,7 @@ function netBuysToTrend(netBuys) {
   return 'neutral';
 }
 
-async function fetchSupplyDemandKR(code) {
+async function fetchSupplyDemandKR(code, asOf) {
   try {
     const data = await fetchJson(`https://m.stock.naver.com/api/stock/${code}/trend?pageSize=20&page=1`);
     const rows = Array.isArray(data) ? data : data.trends || data.result || [];
@@ -456,6 +420,7 @@ async function fetchSupplyDemandKR(code) {
         foreign: num(r.foreignerPureBuyQuant ?? r.frgn_qty),
         org: num(r.organPureBuyQuant ?? r.orgn_qty),
       }))
+      .filter((f) => f.date <= asOf) // 가격 기준일 뒤의 수급은 섞지 않는다
       .reverse();
     const recent5 = (k) => flows.slice(-5).map((f) => f[k]).filter((v) => v != null);
     return {
@@ -470,29 +435,19 @@ async function fetchSupplyDemandKR(code) {
   }
 }
 
-// ---------- 벤치마크 지수 ----------
+// ---------- 기준 지수: 시장별 기준 거래일 ----------
 
-async function fetchKospiClose() {
-  try {
-    const candles = await fetchDailyCandlesKR('KOSPI', 5);
-    return candles[candles.length - 1].close;
-  } catch (e) {
-    console.warn(`  [경고] KOSPI 지수 수집 실패: ${e.message}`);
-    noteFailure('index', 'KOSPI', e.message);
-    return null;
+/** 하나라도 못 정하면 예외 → main 이 실패로 끝나고 아무것도 저장하지 않는다. */
+async function fetchAsOf(now) {
+  const out = {};
+  for (const [board, sym] of Object.entries(PB.INDEX)) {
+    out[board] = PB.marketAsOf(board, await fetchDailyCandlesYahoo(sym, 20), now);
+    await sleep(INTRA_DELAY_MS);
   }
-}
-
-async function fetchSpxClose() {
-  try {
-    // '^spx' 는 US_SYMBOL_YAHOO 가 '^GSPC' 로 바꿔줍니다(Stooq 폴백에서는 '^spx' 그대로).
-    const candles = await fetchDailyCandlesUS('^spx', 5);
-    return candles[candles.length - 1].close;
-  } catch (e) {
-    console.warn(`  [경고] S&P500 지수 수집 실패: ${e.message}`);
-    noteFailure('index', 'SPX', e.message);
-    return null;
+  if (out.KOSPI.date !== out.KOSDAQ.date) {
+    throw new Error(`코스피(${out.KOSPI.date})와 코스닥(${out.KOSDAQ.date}) 지수의 기준일이 다르다`);
   }
+  return out;
 }
 
 // ---------- 환율 (국면 판단용) ----------
@@ -550,74 +505,73 @@ function resolveSectorFor(t, fund, market) {
 
 // ---------- 종목 1건 수집 ----------
 
-async function collectOne(t, fundamentals, prevByTicker) {
+/** ctx: { now, asOf, boards: 종목→KOSPI|KOSDAQ, quarters, adjustments } */
+async function collectOne(t, fundamentals, ctx) {
   const market = t.market || 'KR';
   const fund = fundamentals.byTicker[t.code] || {};
-  const prev = prevByTicker[t.code] || null;
+  const board = market === 'US' ? 'US' : ctx.boards[t.code] && ctx.boards[t.code].market;
+  const hold = (reason, detail) => {
+    console.warn(`  [보류] ${t.code} ${reason}: ${detail}`);
+    noteFailure(`held:${reason}`, t.code, detail);
+    const sectorType = resolveSectorFor(t, fund, market).sectorType;
+    return { ok: false, held: { ticker: t.code, name: t.name, market, sectorType, reason, detail } };
+  };
+  if (!PB.TZ[board]) return hold('market', '코스피·코스닥 구분을 모름(data/backfill/universe/a1a/current.jsonl)');
+  const asOf = ctx.asOf[board].date;
+  const today = PB.localDate(ctx.now, 'Asia/Seoul'); // 점수 산출일
 
-  let technical = {};
-  let candlesOk = false;
-  let candles = []; // [v3] 저장용 compact 일봉 시계열
+  let basis;
   try {
-    const rawCandles =
-      market === 'US'
-        ? await fetchDailyCandlesUS(t.code, CANDLE_FETCH)
-        : await fetchDailyCandlesKR(t.code, CANDLE_FETCH);
-    technical = computeTechnical(rawCandles);
-    candles = toCompactCandles(rawCandles); // [v3]
-    candlesOk = true;
-  } catch (e) {
-    console.warn(`  [경고] ${t.code} 일봉 수집 실패: ${e.message}`);
-    noteFailure('candles', t.code, e.message);
-    // 폴백: 직전 실행 결과의 기술지표·시계열을 그대로 사용 (하루 사이 크게 변하지 않음)
-    if (prev && prev.technical) {
-      technical = {
-        ...prev.technical,
-        currentPrice: prev.meta && prev.meta.currentPrice,
-        lastDate: prev.meta && prev.meta.lastDate,
-      };
-      console.warn(`  [폴백] ${t.code} 직전 일봉 데이터 사용 (${technical.lastDate})`);
+    if (market === 'US') {
+      basis = PB.confirmUS(await fetchDailyCandlesYahoo(t.code, CANDLE_FETCH), asOf);
+    } else {
+      const naver = await fetchDailyCandlesKR(t.code, CANDLE_FETCH);
+      await sleep(INTRA_DELAY_MS);
+      const yahoo = await fetchDailyCandlesYahoo(t.code + PB.SUFFIX[board], CANDLE_FETCH);
+      basis = PB.confirmKR(naver, yahoo, asOf, ctx.adjustments[t.code]);
     }
-    if (prev && Array.isArray(prev.candles)) candles = prev.candles; // [v3] 시계열도 폴백
+  } catch (e) {
+    return hold('fetch', e.message);
   }
+  if (basis.status !== 'confirmed') return hold(basis.reason, basis.detail);
+  const technical = computeTechnical(basis.candles);
+  const candles = toCompactCandles(basis.candles); // [v3]
+  const price = technical.currentPrice;
 
-  let per = null;
-  let pbr = null;
-  let industryPer = null; // [v3.3] KR 네이버 동일업종 PER. 선언 없이 쓰이던 암묵적 전역을 지역변수로.
+  let eps;
+  let bps;
+  let finance; // 재무 시점(PIT) — 가격일과 따로 적는다
+  let industryPer = null; // [v3.3] KR 네이버 동일업종 PER
   let perRelative = null; // US 는 아래 US 분기에서, KR 은 if/else 뒤에서 채웁니다.
   let supplyDemand = { foreignTrend5d: null, institutionTrend5d: null };
 
   if (market === 'US') {
-    // [v3.3] 미국 PER/PBR 일일 재계산 (수동 입력 폐지)
-    //  per = 종가/epsTtm,  pbr = 종가/bvps,  perRelative = per/sectorPer
-    //  ↑ 세 분모는 fetch-fundamentals-us.py 가 월 1회 fundamentals.json 에 넣습니다.
-    //  적자(epsTtm<=0)면 PER 을 만들지 않습니다 — 음수 PER 은 lowerIsBetter 규칙에서
-    //  '가장 싼 주식'으로 오채점됩니다(결측이 오답보다 낫다).
-    const round2 = (v) => Math.round(v * 100) / 100;
-    const price = technical.currentPrice ?? null;
-    if (price && fund.epsTtm > 0) per = round2(price / fund.epsTtm);
-    if (price && fund.bvps > 0) pbr = round2(price / fund.bvps);
-    // 계산 불가 시 분기 스냅샷 값으로 폴백 (구버전 수동 입력값도 여기서 살아남습니다)
-    if (per === null) per = fund.per ?? null;
-    if (pbr === null) pbr = fund.pbr ?? null;
-    if (per !== null && fund.sectorPer > 0) perRelative = round2(per / fund.sectorPer);
-    // 수급: 미국은 KRX식 일별 수급 데이터가 없어 결측 유지 (criteria-us.json 에서 비중 0)
+    // [v3.3] 분모는 fetch-fundamentals-us.py 가 월 1회 넣은 값. 받은 날(_asOf)이 산출일보다 늦으면 미래 정보다.
+    eps = fund.epsTtm;
+    bps = fund.bvps;
+    const got = String(fund._asOf || '').replace(/-/g, '');
+    finance = { status: !got ? 'missing' : got > today ? 'violation' : 'observed', period: null, filed: null, observedAt: fund._asOf || null };
   } else {
     await sleep(INTRA_DELAY_MS);
-    const valuationInfo = await fetchValuationInfoKR(t.code);
-    per = valuationInfo.per;
-    pbr = valuationInfo.pbr;
-    industryPer = valuationInfo.industryPer;
-    if (!valuationInfo.ok && prev && prev.valuation) {
-      per = prev.valuation.per ?? null;
-      pbr = prev.valuation.pbr ?? null;
-    }
+    const v = await fetchValuationInfoKR(t.code);
+    if (!v.ok) return hold('fetch', 'EPS·BPS 수집 실패');
+    ({ eps, bps, industryPer } = v);
+    // 공시일 대조는 12월 결산만 — 다른 결산월은 DART 보고서 코드와 분기가 어긋난다
+    const quarters = ctx.boards[t.code].fiscalMonth === '12월' ? ctx.quarters[t.code] : null;
+    finance = { ...PB.financePit(v.period, quarters, today), observedAt: new Date().toISOString() };
+    if (v.bpsPeriod !== v.period) bps = null; // 서로 다른 분기의 값을 섞지 않는다
     await sleep(INTRA_DELAY_MS);
-    supplyDemand = await fetchSupplyDemandKR(t.code);
+    supplyDemand = await fetchSupplyDemandKR(t.code, asOf);
   }
+  if (finance.status === 'violation') return hold('finance', `재무 시점 ${finance.period || finance.observedAt} · 공시 ${finance.filed} 이 산출일 ${today} 뒤`);
+  const usable = finance.status === 'filed' || finance.status === 'observed';
+  finance = { ...finance, eps: eps ?? null, bps: bps ?? null };
+  const per = usable ? PB.ratio(price, eps) : null; // 적자·결측은 null(음수 PER 은 '가장 싼 주식'으로 읽힌다)
+  const pbr = usable ? PB.ratio(price, bps) : null;
+  if (market === 'US' && per !== null && fund.sectorPer > 0) perRelative = Math.round((per / fund.sectorPer) * 100) / 100;
 
   // PER 업종평균 대비 배율.
-  //  KR: 동일업종 PER을 받았으면 개별PER/업종PER, 없으면 재무파일 값 폴백
+  //  KR: 동일업종 PER을 받았으면 개별PER/업종PER. 재무 파일의 옛 perRelative 는 옛 가격이 든 값이라 쓰지 않는다.
   //  US: 위 US 분기에서 섹터 PER 중위값으로 이미 계산했으므로 덮어쓰지 않습니다.
   //  둘 다 없으면 main() 의 2패스(같은 업종 PER 중위값)가 채웁니다.
   let perRelativeSource = perRelative !== null ? 'sectorPer(US)' : null;
@@ -625,16 +579,14 @@ async function collectOne(t, fundamentals, prevByTicker) {
     if (typeof per === 'number' && per > 0 && typeof industryPer === 'number' && industryPer > 0) {
       perRelative = Math.round((per / industryPer) * 1000) / 1000;
       perRelativeSource = 'naverIndustryPer';
-    } else if (fund.perRelative != null) {
-      perRelative = fund.perRelative;
-      perRelativeSource = 'fundamentals';
     }
   }
 
   const sector = resolveSectorFor(t, fund, market);
 
   return {
-    ok: candlesOk,
+    ok: true,
+    audit: basis.audit,
     stock: {
       ticker: t.code,
       name: t.name,
@@ -653,12 +605,13 @@ async function collectOne(t, fundamentals, prevByTicker) {
       },
       valuation: {
         perRelative,
-        perRelativeSource, // [v3.4] naverIndustryPer | sectorPer(US) | sectorMedian | fundamentals | null
+        perRelativeSource, // [v3.4] naverIndustryPer | sectorPer(US) | sectorMedian | null
         industryPer,
         pbr,
         per,
         epsGrowthRate: fund.epsGrowthRate,
         currentPrice: technical.currentPrice,
+        finance, // {status, period, filed, observedAt, eps, bps} — 과거 점수를 재현할 때 이 값을 쓴다
       },
       technical: {
         maSignal: technical.maSignal,
@@ -680,6 +633,10 @@ async function collectOne(t, fundamentals, prevByTicker) {
         lastDate: technical.lastDate ?? null,
         groups: t.groups || [],
         market,
+        board,
+        priceProvider: basis.provider,
+        priceStatus: basis.status,
+        fetchedAt: new Date().toISOString(),
       },
     },
   };
@@ -694,7 +651,7 @@ async function collectOne(t, fundamentals, prevByTicker) {
  * 표본 3종목 미만인 그룹은 '업종 평균'이라 부를 수 없어 산출하지 않습니다(결측 유지).
  * 적자 종목(PER 없음)은 분모 계산에서 자연히 빠집니다 — 이것이 이 지표의 알려진 한계입니다.
  */
-function fillPerRelativeBySectorMedian(stocks) {
+function fillPerRelativeBySectorMedian(stocks, heldPers = []) {
   const groups = {};
   for (const s of stocks) {
     const per = s.valuation && s.valuation.per;
@@ -704,14 +661,21 @@ function fillPerRelativeBySectorMedian(stocks) {
     }
   }
 
-  const medians = {};
-  for (const [key, arr] of Object.entries(groups)) {
-    if (arr.length < 3) continue;
+  const medianOf = (arr) => {
+    if (arr.length < 3) return undefined;
     const v = arr.slice().sort((a, b) => a - b);
     const n = v.length;
     const med = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
-    medians[key] = Math.round(med * 100) / 100;
+    return Math.round(med * 100) / 100;
+  };
+  const medians = {};
+  for (const [key, arr] of Object.entries(groups)) if (medianOf(arr) !== undefined) medians[key] = medianOf(arr);
+  // 보류 종목이 빠져 중간값이 움직이면 남은 종목 점수도 바뀐다. 직전 확정 PER 을 넣은 중간값으로도 재 둔다(점수에는 안 쓴다).
+  const withHeld = { ...medians };
+  for (const key of new Set(heldPers.map((h) => h.key))) {
+    withHeld[key] = medianOf([...(groups[key] || []), ...heldPers.filter((h) => h.key === key).map((h) => h.per)]);
   }
+  const alt = {}; // 종목 → 보류 종목까지 넣었을 때의 perRelative (달라지는 것만)
 
   let filled = 0;
   for (const s of stocks) {
@@ -723,9 +687,29 @@ function fillPerRelativeBySectorMedian(stocks) {
       s.valuation.perRelative = Math.round((per / med) * 1000) / 1000;
       s.valuation.perRelativeSource = 'sectorMedian';
       filled++;
+      if (withHeld[key] > 0 && withHeld[key] !== med) alt[s.ticker] = Math.round((per / withHeld[key]) * 1000) / 1000;
     }
   }
-  return { medians, filled };
+  return { medians, filled, alt };
+}
+
+/** 보류 종목의 직전 기록 PER — 업종 중간값이 얼마나 움직였는지 재는 데만 쓴다. */
+function lastPers(held) {
+  const dir = path.join(ROOT, 'docs', 'data', 'history');
+  if (!held.length || !fs.existsSync(dir)) return [];
+  const out = [];
+  const want = new Map(held.map((h) => [h.ticker, h]));
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort().reverse().slice(0, 10)) {
+    if (!want.size) break;
+    for (const s of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf-8')).stocks) {
+      const h = want.get(s.ticker);
+      if (!h) continue;
+      want.delete(s.ticker);
+      const per = s.stockData.valuation.per;
+      if (per > 0) out.push({ key: `${h.market}|${h.sectorType || 'general'}`, per });
+    }
+  }
+  return out;
 }
 
 // ---------- 메인 ----------
@@ -736,19 +720,22 @@ async function main() {
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
 
-  let prevByTicker = {};
-  try {
-    if (fs.existsSync(INPUTS_PATH)) {
-      const prev = JSON.parse(fs.readFileSync(INPUTS_PATH, 'utf-8'));
-      prevByTicker = Object.fromEntries((prev.stocks || []).map((s) => [s.ticker, s]));
-    }
-  } catch (e) {
-    console.warn(`[경고] 직전 inputs.json 로드 실패(폴백 비활성): ${e.message}`);
-  }
+  const now = new Date(); // 기준 시각은 한 번만 정한다 — 수집이 자정을 넘겨도 모든 종목이 같은 기준
+  const asOf = await fetchAsOf(now);
+  console.log(`기준 거래일: 한국 ${asOf.KOSPI.date} · 미국 ${asOf.US.date} (${PB.BASIS_ID})`);
+  const ctx = {
+    now,
+    asOf,
+    boards: Object.fromEntries(
+      fs.readFileSync(path.join(ROOT, 'data', 'backfill', 'universe', 'a1a', 'current.jsonl'), 'utf-8')
+        .split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((a) => [a.ticker, { market: a.market, fiscalMonth: a.fiscalMonth }])
+    ),
+    quarters: JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'eps-ttm', 'quarters.json'), 'utf-8')),
+    adjustments: JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'price-adjustments.json'), 'utf-8')).byTicker,
+  };
 
   const tickers = watchlist.tickers || [];
-  const stocks = [];
-  const retryQueue = [];
+  const got = []; // 관심종목 순서 그대로: {stock, audit} 또는 {held}
 
   console.log(
     `수집 시작: ${tickers.length}종목 (딜레이 ${REQUEST_DELAY_MS}ms, 재시도 ${MAX_RETRIES}회, 일봉저장 ${CANDLE_KEEP}일)`
@@ -758,33 +745,32 @@ async function main() {
   for (let i = 0; i < tickers.length; i++) {
     const t = tickers[i];
     console.log(`[${i + 1}/${tickers.length}] ${t.name} (${t.code}, ${t.market || 'KR'})`);
-    const r = await collectOne(t, fundamentals, prevByTicker);
-    stocks.push(r.stock);
-    if (!r.ok) retryQueue.push({ index: stocks.length - 1, ticker: t });
+    got.push(await collectOne(t, fundamentals, ctx));
     if (i < tickers.length - 1) await sleep(REQUEST_DELAY_MS);
   }
 
-  if (retryQueue.length > 0) {
-    console.log(`\n2차 재시도: ${retryQueue.length}종목 (일봉 실패분)`);
+  const retry = got.map((r, i) => (r.held ? i : -1)).filter((i) => i >= 0);
+  if (retry.length > 0) {
+    console.log(`\n2차 재시도: ${retry.length}종목 (보류분)`);
     await sleep(3000);
-    for (const { index, ticker } of retryQueue) {
-      console.log(`  재시도: ${ticker.name} (${ticker.code})`);
-      const r = await collectOne(ticker, fundamentals, prevByTicker);
-      if (r.ok) {
-        stocks[index] = r.stock;
-        console.log(`  ✓ ${ticker.code} 복구`);
-      }
+    for (const i of retry) {
+      const r = await collectOne(tickers[i], fundamentals, ctx);
+      if (r.ok) console.log(`  ✓ ${tickers[i].code} 복구`);
+      got[i] = r;
       await sleep(REQUEST_DELAY_MS * 2);
     }
   }
+  const stocks = got.filter((r) => r.stock).map((r) => r.stock);
+  const held = got.filter((r) => r.held).map((r) => r.held);
+  for (const m of ['KR', 'US']) {
+    const all = tickers.filter((t) => (t.market || 'KR') === m).length;
+    const n = held.filter((h) => h.market === m).length;
+    if (n > 0 && n >= all * PB.HELD_ABORT_RATIO) throw new Error(`${m} 보류 ${n}/${all}종목 — 제공처 장애로 보고 저장하지 않는다`);
+  }
 
   // [v3.4] perRelative 2패스 — 1패스에서 못 채운 종목을 업종 PER 중위값으로 보완
-  const perRel = fillPerRelativeBySectorMedian(stocks);
+  const perRel = fillPerRelativeBySectorMedian(stocks, lastPers(held));
 
-  const kospiClose = await fetchKospiClose();
-  await sleep(INTRA_DELAY_MS);
-  const spxClose = await fetchSpxClose();
-  await sleep(INTRA_DELAY_MS);
   const fx = await fetchUsdKrw();
 
   const elapsed = Math.round((Date.now() - startedAt) / 1000);
@@ -813,15 +799,24 @@ async function main() {
 
   const output = {
     collectedAt: new Date().toISOString(),
-    kospiClose,
-    spxClose,
+    priceBasis: {
+      id: PB.BASIS_ID,
+      runAt: now.toISOString(),
+      asOf: { KOSPI: asOf.KOSPI.date, KOSDAQ: asOf.KOSDAQ.date, US: asOf.US.date },
+      confirmed: stocks.length,
+      held,
+    },
+    perRelativeAlt: perRel.alt,
+    priceAudit: Object.fromEntries(got.filter((r) => r.audit && r.audit.length).map((r) => [r.stock.ticker, r.audit])),
+    kospiClose: asOf.KOSPI.close,
+    spxClose: asOf.US.close,
     fx,
     stocks,
     _diagnostics: {
       elapsedSec: elapsed,
       requested: tickers.length,
       collected: stocks.length,
-      candleFailures: retryQueue.length,
+      held: held.length,
       withCandles, // [v3] 시계열이 채워진 종목 수
       byMarket, // [v3.3] 시장별 일봉·PER 채움 현황
       perRelativeSource: perRelSource, // [v3.4] perRelative 를 무엇으로 만들었는지
@@ -854,7 +849,9 @@ async function main() {
   }
 }
 
-main().catch((e) => {
+module.exports = { collectOne, fetchAsOf, fillPerRelativeBySectorMedian, fetchDailyCandlesYahoo };
+
+if (require.main === module) main().catch((e) => {
   console.error('수집 실패:', e);
   process.exit(1);
 });
