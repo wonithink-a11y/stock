@@ -35,6 +35,8 @@ Validated against
               화면 추천 표시 없음, 손절·목표 배수 재탐색 금지, findings/growth-exit-explore-results-2026-12.md.
             ★ 임원 장내매수(12-25, E): 단독 60일 비슷한 종목 대비 +2.9%p 탐색 통과, 그러나 중앙값 음·2025~ 코스피 대비 −7.9%p. 같은 표본 재절단 금지,
               forward 확인 진행 중(7c01d7a9 · 월간 점검 #50, 2028-07 무렵 1회 판정), findings/insider-owner-explore-results-2026-12.md.
+            ★ 위험 상태(12-28, E): 3년 연속 영업적자의 장기 정지·폐지 비율 7.68% vs 같은 수의 변동성 상위 6.98%(p .22) REJECT — 위험 칸은 자료 표시로만,
+              같은 표본 재절단 금지, findings/risk-state-explore-results-2026-12.md.
             ★ 옵션 만기 주(12-12, E): 9칸 REJECT. 코스닥 둘째 목요일 강세는 사후 관찰 → forward 60개월(#45), findings/option-expiry-week-explore-results-2026-12.md.
   다음      연구 라인 대부분 종결. 회계·가치·품질 축도 RP-2.0 S·E 로 열림(누적 K 큼). 정식 시작은 스킬 `preregistered-research`.
             파이프라인(발굴~매도): P1~P5·P7 가동(11-16) — `pipeline/` + `pipeline.yml`(평일 20:40 KST, 후보 20 → 새 사건에 Gemini 논리·반증 →
