@@ -124,7 +124,7 @@ reason: >-
 | 사전등록 · 보충 | `0a2a446a` · 보충 SHA-256 `c2c3f82ba8cd37ed216c6aa940e3987f10903d2aca5c2d4b5e5008b5a38b28ac` |
 | 평가 코드 | `7f45f3756e1670b02c948769593470b582545865`(PR 293 병합, 2026-12-28 09:31:13) |
 | 실행 | 2026-12-28 09:31:36 ~ 09:32:54 KST, 1회, 종료 코드 0 |
-| 결과 | `reports/2026-12-risk-state-eval/result.json` SHA-256 `f358322daadaf2282d88c9171f4fd11778d9bdf238fd8871fc3eab642a086bc3` |
+| 결과 | `reports/2026-12-risk-state-eval/result.json` SHA-256 `f358322daadaf2282d88c9171f4fd11778d9bdf238fd8871fc3eab642a086bc3`(실행 때 PC 에 저장된 CRLF 파일) · 저장소에는 줄바꿈만 LF 로 바뀌어 `dd7a71b525f20cfb70c1fa22b9055c31868dff7e01ea4e5d17bfb3e50facddb9` |
 | 로그 | `reports/2026-12-risk-state-eval/run.log` |
 | 씨앗 · 횟수 | 20261227 · 1,000,000 |
 | 환경 | Python 3.13.14 · NumPy 2.5.1 · pandas 2.3.3 · pyarrow 25.0.0 · Windows-11-10.0.26300-SP0 |
