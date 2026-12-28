@@ -13,6 +13,7 @@ import io
 import contextlib
 import json
 import math
+import os
 import sys
 import tempfile
 from datetime import datetime
@@ -22,7 +23,44 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from autotrader import notify, web                                            # noqa: E402
+# ---- 격리: 이 시험은 실제 키·.env·바깥 서버를 쓰지 않는다. 2026-12-28 에 run-due 시험이 저장소 .env 의 모의계좌 키와
+# 텔레그램으로 접속하던 것을 찾았다. 새는 길이 다시 생기면 연결 전에 끊고 시험을 실패시킨다.
+FAKE = {"KIS_VTS_APP_KEY": "FAKE-APP-KEY", "KIS_VTS_APP_SECRET": "FAKE-APP-SECRET", "KIS_VTS_ACCOUNT_NO": "00000000-99",
+        "TELEGRAM_BOT_TOKEN": "000000:FAKE-BOT-TOKEN", "TELEGRAM_TRADE_CHAT_ID": "FAKE-CHAT"}
+LEAKS, OURS = [], set()                                     # 막은 시도 · 이 시험이 직접 연 포트
+for _k in [k for k in os.environ if k.upper().startswith(("KIS_", "TELEGRAM_", "UPBIT_", "BITHUMB_", "AUTOTRADER_")) or k.upper().endswith("_PROXY")]:
+    del os.environ[_k]
+os.environ.update(FAKE)
+_listen = socket.socket.listen
+
+
+def _own_listen(sock, *a):
+    _listen(sock, *a)
+    OURS.add(sock.getsockname()[1])
+
+
+def _seal(event, args):
+    """파이썬 감사 훅 — 연결·이름 조회·파일 열기를 하기 직전에 불린다."""
+    what = None
+    if event in ("socket.connect", "socket.sendto") and isinstance(args[1], tuple) and not (args[1][0] in ("127.0.0.1", "::1") and args[1][1] in OURS):
+        what = f"연결 {args[1][0]}:{args[1][1]}"
+    elif event == "socket.getaddrinfo" and args[0] not in (None, "", "localhost", "127.0.0.1", "::1", "0.0.0.0"):
+        what = f"이름 조회 {args[0]}"
+    elif event == "open" and isinstance(args[0], (str, os.PathLike)):
+        f = Path(os.path.abspath(args[0]))
+        if f.name == ".env" or (ROOT / "autotrader" in f.parents and (f.suffix == ".json" or "state" in f.parts) and "profiles.example" not in f.parts):
+            what = f"실제 설정 {f.name}"
+    elif event == "subprocess.Popen":
+        what = "다른 프로그램 실행"
+    if what:
+        LEAKS.append(what)
+        raise PermissionError(f"시험 격리: {what} 을(를) 막았다")
+
+
+socket.socket.listen = _own_listen
+sys.addaudithook(_seal)
+
+from autotrader import cli, config, notify, web                               # noqa: E402
 from autotrader import web_auth as A                                          # noqa: E402
 from autotrader.broker import FakeBroker                                      # noqa: E402
 from autotrader.config import due_slots, expand_run_at, load_profile, normalize_config, validate_config   # noqa: E402
@@ -31,6 +69,33 @@ from autotrader.models import Position                                        # 
 from autotrader.plans import (MAX_EXIT_TRIES, build_plan, fills_by_plan, load_plans, outcome, save_plans,   # noqa: E402
                               size_qty, step, summarize)
 from autotrader.strategy import load_strategy                                 # noqa: E402
+
+config._read_env_file = lambda p, env: None                 # .env 는 열지 않는다. 키는 위의 가짜뿐
+
+
+def _no_service():
+    raise OSError("시험에는 이 PC 의 계좌·시세 서비스가 없다")
+
+
+web._fetch_accounts = web._fetch_intraday = _no_service
+
+
+def check_sealed():
+    """격리가 확인되지 않으면 한 건도 돌리지 않는다."""
+    if cli.load_env() != FAKE:
+        sys.exit("중단: 시험용 가짜 키가 아닌 인증정보가 보인다 — 시험을 돌리지 않았다")      # 값은 찍지 않는다
+    # 문서용 주소·없는 경로로 차단이 살아 있는지 본다(차단이 고장 나도 실제 것에 닿지 않는다)
+    for bad in (lambda: socket.create_connection(("192.0.2.1", 443), timeout=1), lambda: socket.create_connection(("127.0.0.1", 9), timeout=1),
+                lambda: socket.getaddrinfo("example.invalid", 443), lambda: open(ROOT / "scripts" / "없는폴더" / ".env", encoding="utf-8")):
+        try:
+            bad()
+        except PermissionError:
+            continue
+        except OSError:
+            pass
+        sys.exit("중단: 외부 연결·.env 차단이 동작하지 않는다 — 시험을 돌리지 않았다")
+    LEAKS.clear()
+
 
 FAILS, COUNT = [], [0]
 
@@ -110,6 +175,7 @@ def phone_switch_tests():
             pass
     with socket.socket() as x:
         x.bind(("127.0.0.1", 0)); port = x.getsockname()[1]
+    OURS.add(port)                                          # 서버를 열기 전·닫은 뒤에도 이 포트로 확인한다
     addr = [""]
     with contextlib.redirect_stdout(io.StringIO()):
         threading.Thread(target=web.listen_tailnet, args=(Ok, port, 0.05, lambda: addr[0]), daemon=True).start()
@@ -317,10 +383,8 @@ def gate_tests(p, now):
         finally:
             PT.ROOT = keep
             stockcard._cache.clear()
-    lp = ROOT / "autotrader" / "profiles" / "plans.json"         # 이 PC 전용(gitignore) — 다른 기계에는 없다
-    if lp.exists():
-        live = json.loads(lp.read_text(encoding="utf-8"))
-        ck("이 PC 의 계획 프로필은 모의이고 설정 오류가 없다", live["mode"] == "paper" and validate_config(live) == [])
+    ex = json.loads((ROOT / "autotrader" / "profiles.example" / "plans.json").read_text(encoding="utf-8"))      # 이 PC 의 실제 프로필은 읽지 않는다
+    ck("예시 계획 프로필은 모의이고 설정 오류가 없다", ex["mode"] == "paper" and validate_config(ex) == [])
     gsrc = "".join((ROOT / "autotrader" / f).read_text(encoding="utf-8") for f in ("engine.py", "risk.py"))
     ck("다른 전략이 쓰는 엔진·위험 검사는 이 관문을 모른다", "gates" not in gsrc)
 
@@ -487,6 +551,7 @@ def main():
 
     card_tests(now)
     switch_tests(now)
+    ck(f"격리: 외부 연결·.env·실제 설정에 닿으려는 시도 0건{sorted(set(LEAKS)) or ''}", not LEAKS)
     print(f"\n{COUNT[0] - len(FAILS)}/{COUNT[0]} 통과")
     if FAILS:
         print("실패:", *FAILS, sep="\n  ")
@@ -778,7 +843,6 @@ def card_tests(now):
 def switch_tests(now):
     """전략 스위치 — 상태 표시(서버 허용 × 프로필 주문)·실전은 버튼 없음·타이머 heartbeat."""
     from datetime import timedelta
-    from autotrader import cli
     from autotrader.config import web_set_auto
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
@@ -809,7 +873,22 @@ def switch_tests(now):
         ck("웹 켜기 → 다음 로드에서 '주문' 상태", load_profile(main_p, "pl")["auto"] == "execute")
         class A_:
             config, execute = str(main_p), False
-        cli.cmd_run_due(A_())
+        # 회차는 시계에 달렸다 — 언제 돌려도 실행까지 가게 고정하고, 증권사와 텔레그램은 가짜로 받는다
+        fakes, sent, out = [], [], io.StringIO()
+        keep = cli.make_broker, notify.send_telegram, cli.due_slots
+
+        def fake_broker(cfg, env, execute):
+            fakes.append((FakeBroker(cash={"KR": 1e7, "US": 1e4}, quotes={"005930": 70500, "TQQQ": 50}), env, execute))
+            return fakes[-1][0]
+        cli.make_broker, notify.send_telegram, cli.due_slots = fake_broker, lambda *a, **k: sent.append(a), lambda *a: ["시험"]
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                cli.cmd_run_due(A_())
+        finally:
+            cli.make_broker, notify.send_telegram, cli.due_slots = keep
+        ck("run-due: 가짜 증권사·가짜 키로만 돌고 주문은 잠겨 있다", fakes and all(e == FAKE and not x and not b.placed for b, e, x in fakes))
+        ck("run-due: 텔레그램은 가짜 방으로만 간다", sent and all(a[:2] == (FAKE["TELEGRAM_BOT_TOKEN"], "FAKE-CHAT") for a in sent))
+        ck("run-due: 화면 출력·알림 글에 키·계좌번호가 없다", out.getvalue() and not any(v in out.getvalue() + "".join(a[2] for a in sent) for v in FAKE.values()))
         hb = json.loads((sdir / "run_due.json").read_text(encoding="utf-8"))
         ck("run-due 가 heartbeat 를 남긴다(--execute 여부)", hb["execute"] is False and hb["at"])
         # ---- 새 탭 화면: 로그인 필수, 주문 탭은 재확인 뒤에만
@@ -842,4 +921,5 @@ def switch_tests(now):
 
 
 if __name__ == "__main__":
+    check_sealed()
     main()
