@@ -23,7 +23,7 @@ from typing import Optional
 
 from .config import (ConfigError, GateError, REPO_ROOT, due_slots, gate_problems, key_names, kill_file,
                      list_profiles, load_config, load_env, load_profile, profiles_dir, state_dir, take_run_request)
-from .engine import KST, Ledger, run_once
+from .engine import Busy, KST, Ledger, order_lock, run_once, settle, unresolved
 from .kis import make_broker as _kis_broker
 from .strategy import load_strategy
 
@@ -130,24 +130,29 @@ def cmd_run_due(args) -> int:
                 except Exception as te:                 # noqa: BLE001
                     print(f"[{name}] 텔레그램 실패: {te}", file=sys.stderr)
             continue
-        sfile = state_dir(cfg) / "schedule.json"
-        done = json.loads(sfile.read_text(encoding="utf-8")) if sfile.exists() else []
-        slots = due_slots(cfg, now, done)
-        asked = take_run_request(cfg, now)              # 웹의 "지금 실행" — 소비하고 나서 돈다
-        if not slots and not asked:
-            continue
-        if slots:
-            sfile.parent.mkdir(parents=True, exist_ok=True)
-            sfile.write_text(json.dumps((done + slots)[-50:]), encoding="utf-8")    # 실행 전에 기록 — 도중에 죽어도 같은 회차를 다시 안 돈다
-        execute = args.execute and cfg["auto"] == "execute"
-        why = f"예약 {slots[-1]}" if slots else f"웹 요청 {asked[11:16]}"
-        print(f"[{name}] {now.isoformat()[:19]} {why} · {'주문' if execute else 'dry-run'}", flush=True)
         try:
-            code, rep = _run(cfg, env, execute)
-        except Exception as e:                          # noqa: BLE001 — 한 프로필의 실패가 다른 프로필을 막지 않는다
-            print(f"[{name}] 실행 오류: {type(e).__name__}: {e}", file=sys.stderr)
-            code, rep = 1, {"strategy": cfg["strategy"], "mode": cfg["mode"], "execute": execute,
-                            "status": "crash", "errors": [f"{type(e).__name__}: {e}"]}
+            with order_lock(state_dir(cfg)):            # 회차를 쓰기 전에 잡는다 — 겹쳐서 못 돌면 회차가 남아 다음 점검에서 돈다
+                sfile = state_dir(cfg) / "schedule.json"
+                done = json.loads(sfile.read_text(encoding="utf-8")) if sfile.exists() else []
+                slots = due_slots(cfg, now, done)
+                asked = take_run_request(cfg, now)              # 웹의 "지금 실행" — 소비하고 나서 돈다
+                if not slots and not asked:
+                    continue
+                if slots:
+                    sfile.parent.mkdir(parents=True, exist_ok=True)
+                    sfile.write_text(json.dumps((done + slots)[-50:]), encoding="utf-8")    # 실행 전에 기록 — 도중에 죽어도 같은 회차를 다시 안 돈다
+                execute = args.execute and cfg["auto"] == "execute"
+                why = f"예약 {slots[-1]}" if slots else f"웹 요청 {asked[11:16]}"
+                print(f"[{name}] {now.isoformat()[:19]} {why} · {'주문' if execute else 'dry-run'}", flush=True)
+                try:
+                    code, rep = _run(cfg, env, execute)
+                except Exception as e:                          # noqa: BLE001 — 한 프로필의 실패가 다른 프로필을 막지 않는다
+                    print(f"[{name}] 실행 오류: {type(e).__name__}: {e}", file=sys.stderr)
+                    code, rep = 1, {"strategy": cfg["strategy"], "mode": cfg["mode"], "execute": execute,
+                                    "status": "crash", "errors": [f"{type(e).__name__}: {e}"]}
+        except Busy:
+            print(f"[{name}] 다른 실행이 주문하는 중 — 다음 점검에서 다시 확인", flush=True)
+            continue
         worst = max(worst, code)
         if (rep is None or rep.get("placed") or rep.get("errors") or rep.get("notes") or asked) \
                 and env.get("TELEGRAM_BOT_TOKEN") and trade_chat(env):
@@ -258,6 +263,28 @@ def cmd_status(args) -> int:
         print("  ", r.get("ts", "")[:19], r.get("kind"), r.get("market"), r.get("symbol"), r.get("side"),
               r.get("qty"), r.get("orderNo") or r.get("error", ""))
     return 0
+
+
+def cmd_resolve(args) -> int:
+    """결과를 모르는 주문 보기·풀기. 증권사 앱에서 직접 확인한 뒤에만 푼다. 주문은 내지 않는다."""
+    cfg = _cfg(args)
+    left = unresolved(Ledger(state_dir(cfg)).rows())
+    if not args.intent:
+        print(f"결과를 모르는 주문 {len(left)}건" + ("" if not left else " — 증권사 앱에서 확인한 뒤 resolve <번호> --none 또는 --order-no <주문번호>"))
+        for r in left:
+            print("  ", r["intent"], r["ts"][:19], r["market"], r["symbol"], r["side"], r["qty"], r.get("reason") or "")
+        return 0
+    if args.none == bool(args.order_no):
+        print("--none(접수 안 됨)과 --order-no(접수됨) 중 하나를 고른다", file=sys.stderr)
+        return 2
+    try:
+        print(settle(cfg, make_broker(cfg, load_env(), False), args.intent, args.order_no, datetime.now(KST)))
+        return 0
+    except Busy as e:
+        print(e.problems[0], file=sys.stderr)
+    except Exception as e:                              # noqa: BLE001 — 증권사를 못 읽으면 풀지 않는다
+        print(f"풀지 않았다: {e}", file=sys.stderr)
+    return 1
 
 
 def cmd_kill(args) -> int:
@@ -539,6 +566,10 @@ def main(argv=None) -> int:
         sub.add_parser(name)
     fs = sub.add_parser("fills-sync", help="체결 원장 되살리기·진단(조회 전용) — --profile 필요")
     fs.add_argument("--days", type=int, default=60, help="며칠 전 주문까지 다시 조회할지(최대 90)")
+    rs = sub.add_parser("resolve", help="결과를 모르는 주문 보기·풀기(주문 없음)")
+    rs.add_argument("intent", nargs="?", help="알림에 적힌 번호. 없으면 목록")
+    rs.add_argument("--none", action="store_true", help="증권사 앱에서 확인했더니 접수된 적 없다")
+    rs.add_argument("--order-no", help="증권사 앱에서 찾은 주문번호")
     sv = sub.add_parser("serve")
     sv.add_argument("--host", default="127.0.0.1", help="기본 127.0.0.1 — 앞단 HTTPS 프록시 뒤에서만 쓴다")
     sv.add_argument("--port", type=int, default=8787)
@@ -560,7 +591,7 @@ def main(argv=None) -> int:
           "serve": cmd_serve, "web-setup": cmd_web_setup, "run-due": cmd_run_due,
           "profiles": cmd_profiles, "new-profile": cmd_new_profile, "notify-logins": cmd_notify, "telegram-chat-id": cmd_chat_id,
           "passkey-reset": cmd_passkey_reset, "passkey-enroll": cmd_passkey_enroll, "logout-all": cmd_logout_all,
-          "channels-fetch": cmd_channels_fetch, "upbit-probe": cmd_upbit_probe, "fills-sync": cmd_fills_sync}[args.cmd]
+          "channels-fetch": cmd_channels_fetch, "upbit-probe": cmd_upbit_probe, "fills-sync": cmd_fills_sync, "resolve": cmd_resolve}[args.cmd]
     try:
         return fn(args)
     except ConfigError as e:

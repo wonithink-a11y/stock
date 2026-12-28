@@ -22,6 +22,7 @@ from typing import Dict, List, Optional, Tuple
 
 from autotrader import stockcard
 from autotrader.config import REPO_ROOT
+from autotrader.engine import Ledger, unresolved
 from autotrader.models import Intent
 from autotrader.strategy import Context, Strategy
 
@@ -67,12 +68,16 @@ def account(rows: List[dict], book: Optional[dict], settled: set, today: str) ->
     at, back = str(sync.get("at") or ""), int(sync.get("lookbackDays") or 0)
     since = (date.fromisoformat(at[:10]) - timedelta(days=back)).isoformat() if at else "9999"
     out = {"own": {}, "flow": 0.0, "hold": 0.0, "unsure": set(), "settled": set(settled)}
+    for r in unresolved(rows):                              # 보냈는지 모르는 주문 — 엔진이 증권사 내역과 맞출 때까지 그 돈은 쓴 것으로 본다
+        out["unsure"].add(r["symbol"])
+        out["hold"] += float(r.get("value") or 0) if r["side"] == "BUY" else 0
     for r in rows:
         if r.get("kind") != "order" or not r.get("executed"):
             continue
         no, s, day, f = r.get("orderNo"), r["symbol"], str(r.get("day")), fills.get(r.get("orderNo") or "") or {}
         q, px, want = int(float(f.get("qty") or 0)), float(f.get("price") or 0), int(r.get("qty") or 0)
-        if no and (q >= want or (not sync.get("errors") and at[:16] >= f"{day}T{SETTLED}" and day >= since)):
+        # 나중에 되찾은 주문은 되찾은 뒤의 체결 조회라야 안다 — 그 전 조회에 없는 것을 '0주 체결'로 읽으면 또 산다
+        if no and (q >= want or (not sync.get("errors") and at[:16] >= f"{day}T{SETTLED}" and at >= str(r.get("recovered") or "") and day >= since)):
             out["settled"].add(no)
         if no not in out["settled"]:
             if day != today:
@@ -146,7 +151,7 @@ class RuleBasket(Strategy):
         st["why"] = "체결 기록을 준비하는 중입니다" if book is None else "종목표를 아직 받지 못했습니다" if cyc is None else ""
         if st["why"]:                                       # 체결 원장이 생기기 전에 낸 주문은 원장이 세지 않는다 — 스냅샷이 먼저다
             return []
-        rows = [json.loads(x) for x in (sdir / "ledger.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] if (sdir / "ledger.jsonl").exists() else []
+        rows = Ledger(sdir).rows()
         acc = account(rows, book, set(st.get("settled") or []), today)
         own, st["settled"] = acc["own"], sorted(acc["settled"])
         day, names = cyc
@@ -162,8 +167,8 @@ class RuleBasket(Strategy):
                 if own:
                     note("late", f"{day} 종목표가 {ENTER_DAYS}일 넘게 늦어 교체하지 않았다")
         names = st.get("names")
-        sent = {r.get("symbol") for r in rows if r.get("day") == today}
-        st["own"] = sorted(set(own) | sent)
+        sent = {r.get("symbol") for r in rows if r.get("day") == today and r.get("kind") not in ("void", "hold")}
+        st["own"] = sorted(set(own) | sent | acc["unsure"])
         if not names:
             return []
 
@@ -208,7 +213,6 @@ class RuleBasket(Strategy):
 def view(cfg: dict, names: Dict[str, str], now: datetime) -> dict:
     """폰 '규칙' 카드 하나. 계좌번호·예수금은 넣지 않는다."""
     from autotrader.config import kill_file, state_dir
-    from autotrader.engine import Ledger
     sdir, rule, capital = state_dir(cfg), cfg["params"]["rule"], float(cfg["params"]["capital"])
     st, rows, book = read_json(sdir / "strategy_rule_basket.json") or {}, Ledger(sdir).rows(), read_json(sdir / "fills.json")
     today = now.strftime("%Y-%m-%d")

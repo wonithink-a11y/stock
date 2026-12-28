@@ -852,7 +852,7 @@ def render_details(v: dict, csrf: str, base: str = "", strict: bool = False, tit
         f'<tr><td>{E(str(r.get("ts", ""))[5:16].replace("T", " "))}</td><td>{_sym(r.get("symbol"), names)}</td>'
         f'<td>{"매수" if r.get("side") == "BUY" else ("매도" if r.get("side") == "SELL" else E(str(r.get("side"))))}</td>'
         f'<td class="n">{E(str(r.get("qty")))}</td><td class="{"bad" if r.get("kind") == "error" else "mut"}">{E(str(r.get("kind")))}</td></tr>'
-        for r in reversed(v["ledger"][-30:]))
+        for r in [r for r in v["ledger"] if r.get("kind") in ("order", "error")][:-31:-1])
     last = v["runs"][-1] if v["runs"] else None
     lastblk = ""
     if last:

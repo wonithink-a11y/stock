@@ -217,7 +217,7 @@ def main():
         ck("기본(dry-run)은 주문을 내지 않는다", fb.placed == [] and len(r["planned"]) == 1 and r["execute"] is False)
         r = run_once(cfg, fb, st, execute=True, env=PAPER_ENV, repo_root=Path(td), now=now)
         ck("--execute 는 주문을 낸다", len(fb.placed) == 1 and len(r["placed"]) == 1)
-        ck("원장에 주문이 남는다", len(Ledger(Path(td) / "state").rows()) == 1 and Ledger(Path(td) / "state").order_nos() == {fb.placed[0]["orderNo"]})
+        ck("원장에 보내기 전 기록과 주문이 남는다", [x["kind"] for x in Ledger(Path(td) / "state").rows()] == ["intent", "order"] and Ledger(Path(td) / "state").order_nos() == {fb.placed[0]["orderNo"]})
         # 일일 한도 누적: max_daily 1,000,000, 이미 2주(140,000) 썼다
         big_buy = Fixed([kr("005930", "BUY", 4)])                    # 280,000 = 주문당 한도 300,000 이내
         for i in range(3):
@@ -283,7 +283,7 @@ def main():
                      repo_root=Path(td), now=now)
         ck("주문 실패는 재시도 없이 그 실행을 중단한다", r["status"] == "order-error" and fb.placed == []
            and any("중단" in s["reason"] for s in r["skipped"]))
-        ck("실패는 원장에 error 로만 남고 한도에 안 잡힌다", [x["kind"] for x in Ledger(Path(td) / "state").rows()] == ["error"]
+        ck("실패는 주문으로 남지 않고 한도에 안 잡힌다", [x["kind"] for x in Ledger(Path(td) / "state").rows()] == ["intent", "error"]
            and Ledger(Path(td) / "state").spent_today("KR", "2026-09-21") == 0)
 
         class Boom(Strategy):

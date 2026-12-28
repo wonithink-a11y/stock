@@ -13,6 +13,11 @@ from .models import Intent, OpenOrder, Position
 class Broker:
     name = "base"
     mode = "paper"
+    tracks_orders = False                              # orders() 로 주문내역을 줄 수 있나 — True 면 엔진이 결과 모르는 주문을 되찾는다
+
+    def orders(self, market: str, start: str, end: str) -> List[dict]:
+        """기간의 **모든** 주문(미체결·거절 포함): fills 의 칸 + ordQty(주문 수량, 못 읽으면 0) · at(접수 시각 KST YYYYMMDDHHMMSS, 모르면 "")."""
+        raise NotImplementedError
 
     def positions(self, market: str) -> List[Position]:
         raise NotImplementedError
@@ -49,6 +54,7 @@ class Broker:
 class FakeBroker(Broker):
     """메모리 브로커 — 회귀 테스트용. 호출을 전부 기록한다."""
     name = "fake"
+    tracks_orders = True
 
     def __init__(self, positions: Optional[Dict[str, List[Position]]] = None,
                  cash: Optional[Dict[str, float]] = None,
@@ -76,6 +82,10 @@ class FakeBroker(Broker):
 
     def open_orders(self, market):
         return [o for o in self._open if o.market == market]
+
+    def orders(self, market, start, end):
+        return [{"orderNo": p["orderNo"], "symbol": p["symbol"], "side": p["side"], "ordQty": p["qty"], "qty": 0,
+                 "price": 0.0, "day": start, "at": ""} for p in self.placed if p["market"] == market]
 
     def fills(self, market, start, end):
         return [dict(f) for f in self.fill_rows if f.get("market", market) == market]
