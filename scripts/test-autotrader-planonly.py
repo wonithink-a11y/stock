@@ -3,7 +3,8 @@
 
 핀하는 것: 잠그면 계획 계산·조회는 되고 주문 요청(POST)은 0건 — 매수·손절 매도·취소, KIS 국내·해외·업비트·빗썸, 예약·직접 실행 ·
 같은 조건에서 잠금만 풀면 주문이 나간다(시험이 헛돌지 않는다는 증거) · 폰·웹·설정 수정으로 안 풀린다 · 도중에 잠겨도 불명 주문을 안 남긴다 ·
-설치 스크립트: 먼저 잠그고, 자동 시작·반복 실행에서 --execute 를 빼고, 잠긴 채 옵션 없이 돌리면 주문을 안 켠다.
+상태값과 화면: 조건만 맞은 것은
+대기·보유 그대로 두고 '…조건 충족(주문 안 함)', 실제 주문·부분 체결은 전과 같다 · 설치 스크립트: 먼저 잠그고, 자동 시작·반복 실행에서 --execute 를 빼고, 잠긴 채 옵션 없이 돌리면 주문을 안 켠다.
 
     python scripts/test-autotrader-planonly.py
 """
@@ -31,7 +32,7 @@ def _seal(event, args):
 
 
 sys.addaudithook(_seal)
-from autotrader import bithumb, cli, config, engine, kis, phone, upbit        # noqa: E402
+from autotrader import bithumb, cli, config, engine, kis, phone, upbit, web   # noqa: E402
 from autotrader.config import load_profile, state_dir, web_set_auto           # noqa: E402
 from autotrader.models import Intent, OpenOrder                               # noqa: E402
 from autotrader.plans import load_plans, save_plans                           # noqa: E402
@@ -54,7 +55,7 @@ class Clock(datetime):
         return cls.at
 
 
-cli.datetime = engine.datetime = kis.datetime = Clock
+cli.datetime = engine.datetime = kis.datetime = web.datetime = Clock
 ENV = {"KIS_VTS_APP_KEY": "FAKE-KEY", "KIS_VTS_APP_SECRET": "FAKE-SECRET", "KIS_VTS_ACCOUNT_NO": "00000000-99"}
 cli.load_env = lambda: dict(ENV)
 CALLS, MKT = [], {"px": 100, "qty": 0}
@@ -190,8 +191,98 @@ with tempfile.TemporaryDirectory() as td:
     ck("잠금을 확인할 수 없으면 잠긴 것으로 본다", config.plan_only())
     config.os.lstat, config.PLAN_ONLY = real, keep
 
-    # ---- 주문을 보내기 직전에 잠긴 경우
+    # ---- 상태값과 화면: 조건만 맞은 것과 실제 주문을 가른다
+    T0, D1 = datetime(2027, 1, 4, 10, 0, tzinfo=KST), "2027-01-04"
+    BUY_KO, SELL_KO = "진입 조건 충족(주문 안 함)", "청산 조건 충족(주문 안 함)"
+
+    def see(at=T0, px=None, qty=None):
+        """그 시각에 예약 실행 한 번(상태는 매번 파일에서 다시 읽는다) → (저장된 상태, 폰·웹 표시, 이번에 새로 계획한 방향)."""
+        Clock.at = at
+        MKT.update({k: v for k, v in (("px", px), ("qty", qty)) if v is not None})
+        _, r, _ = go("run-due", "--execute")
+        s = json.loads((sd / "strategy_plan_trader.json").read_text(encoding="utf-8"))["plans"]["p1"]
+        return s, shown(at), [x["side"] for x in r["planned"]]
+
+    def shown(at):
+        v = phone.status(main_p, at)
+        ko = (v["plans"] + v["done"])[0]["ko"]
+        html = web.render_plans(prof(), sd, "t").decode("utf-8")
+        words = {k for k in (BUY_KO, SELL_KO, "진입 주문", "청산 주문") if k in html}
+        return ko if words <= {ko} and (ko in html) else f"폰 {ko} / 웹 {words}"
+
+    lock.write_text("x", encoding="utf-8")
+    min5 = lambda n: T0 + timedelta(minutes=5 * n)                            # noqa: E731
+    next_day = T0 + timedelta(days=1)
+    reset()
+    s, ko, side = see()
+    ck("진입 조건: 상태는 대기, 주문 흔적 없음, 화면은 '주문 안 함'", s["status"] == "wait" and not {"entryDay", "preQty", "entryRef"} & set(s) and ko == BUY_KO
+       and side == ["BUY"] and s["met"] == {"side": "BUY", "day": D1, "at": "10:00", "why": "진입", "px": 100.0})
+    s, ko, side = see(min5(1), px=150)
+    ck("진입 조건: 같은 날에는 한 번만 세고 표시는 남는다(재시작 뒤에도)", side == [] and ko == BUY_KO and s["met"]["at"] == "10:00")
+    s, ko, side = see(next_day)
+    ck("다음 날 조건이 안 맞으면 '대기'", ko == "대기" and s["status"] == "wait")
+    see(next_day + timedelta(minutes=5), px=100)
+    save_plans(sd, [{**PLAN, "cancel": True}])
+    ck("조건이 맞은 당일에도 계획을 취소할 수 있다", see(next_day + timedelta(minutes=10))[1] == "취소")
+
+    reset(px=70, qty=3, st=dict(HELD))
+    s, ko, side = see()
+    ck("손절 조건: 상태는 보유 그대로, 청산 시도로 세지 않는다", s["status"] == "held" and s["heldQty"] == 3 and not {"exitTries", "exitDay", "preExitQty", "sellQty", "realized"} & set(s)
+       and ko == SELL_KO and side == ["SELL"] and s["met"]["why"] == "손절")
+    for i in range(1, 6):
+        s, ko, side = see(min5(i))
+    ck("손절 조건: 여러 번 점검해도 그대로", s["status"] == "held" and s["heldQty"] == 3 and ko == SELL_KO and side == [])
+    reset(px=250, qty=3, st=dict(HELD))
+    save_plans(sd, [{**PLAN, "exit": "half_trend"}])
+    s, ko, _ = see()
+    ck("목표 절반: 판 것으로 적지 않는다", s["met"]["why"] == "목표 절반" and ko == SELL_KO and not {"half", "halfDay"} & set(s) and s["heldQty"] == 3)
+    s, ko, side = see(min5(1), px=70)
+    ck("같은 날 다른 청산 조건이 맞으면 새로 적는다", s["met"]["why"] == "손절" and s["met"]["at"] == "10:05" and side == ["SELL"])
+
+    # 잠그기 전에 실제로 낸 주문
+    ENT = {"status": "entering", "entryDay": D1, "preQty": 0, "entryRef": 100}
+    reset(st=dict(ENT))
+    s, ko, _ = see()
+    ck("실제 진입 주문(미체결)은 '진입 주문' 그대로", ko == "진입 주문" and s == ENT)
+    s, ko, _ = see(min5(1), qty=1)
+    ck("실제 진입의 부분 체결은 '보유' 1주", ko == "보유" and s["status"] == "held" and s["heldQty"] == 1)
+    EXIT = {**HELD, "status": "exiting", "exitTries": {D1: 1}, "exitDay": D1, "exitReason": "손절", "exitRef": 70, "preExitQty": 3, "sellQty": 3}
+    reset(px=70, qty=3, st=dict(EXIT))
+    s, ko, side = see()
+    ck("실제 청산 주문(미체결)은 '청산 주문' 그대로", ko == "청산 주문" and s == EXIT and side == [])
+    s, ko, _ = see(min5(1), qty=1)
+    ck("실제 청산의 부분 체결도 그날은 '청산 주문' 그대로", ko == "청산 주문" and s == EXIT)
+    for i in range(3):
+        s, ko, _ = see(next_day + timedelta(minutes=5 * i))
+    ck("다음 날: 팔린 2주만 한 번 반영하고, 남은 1주는 '주문 안 함'", s["status"] == "held" and s["heldQty"] == 1 and s["realized"] == -60 and ko == SELL_KO)
+    reset(px=70, qty=0, st=dict(EXIT))
+    s, ko, _ = see()
+    ck("실제 청산이 다 체결되면 '종료'", ko == "종료" and s["realized"] == -90)
+
+    # 노출 한도: 오늘 조건이 맞은 계획도 산 것으로 치고 재지만, 화면의 노출은 실제 값
+    body = {**ex, "auto": "execute", "params": {**ex["params"], "capital": 1000, "gates": {"max_exposure_pct": 40}}}
+    (pd / "plans.json").write_text(json.dumps(body), encoding="utf-8")
+    reset(px=100, qty=0)
+    see()
+    save_plans(sd, [PLAN, {**PLAN, "id": "p2", "symbol": "000660"}])
+    see(min5(1))
+    v = json.loads((sd / "strategy_plan_trader.json").read_text(encoding="utf-8"))
+    ck("계획만에서도 총 노출 한도를 지킨 계획만 나온다", v["plans"]["p2"].get("blocked") and "met" not in v["plans"]["p2"]
+       and "blocked" not in v["plans"]["p1"] and v["gate"]["exposurePct"] == 0)
+    put("execute")
+
+    # 잠금이 없으면 전과 같다
+    reset()
+    see()
     lock.unlink()
+    ck("잠금이 없으면 화면은 전과 같은 말만 쓴다", shown(T0) == "대기")
+    s, ko, _ = see(min5(1))
+    ck("푼 뒤 주문이 나가면 '진입 주문'", ko == "진입 주문" and s["status"] == "entering" and len(posts()) == 1)
+    s, ko, _ = see(min5(2), px=70, qty=3)
+    ck("잠금이 없으면 청산도 전과 같다", ko == "청산 주문" and s["status"] == "exiting" and s["exitTries"] == {D1: 1} and len(posts()) == 2)
+    Clock.at = T0
+
+    # ---- 주문을 보내기 직전에 잠긴 경우
     reset()
     place = kis.KisBroker.place
     kis.KisBroker.place = lambda self, it, dry_run=True: (lock.write_text("x", encoding="utf-8"), place(self, it, dry_run))[1]

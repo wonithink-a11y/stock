@@ -21,9 +21,9 @@ from pathlib import Path
 from typing import List, Optional
 
 from autotrader import gates, stockcard
-from autotrader.config import REPO_ROOT
+from autotrader.config import REPO_ROOT, plan_only
 from autotrader.models import Intent
-from autotrader.plans import TREND_MA, load_plans, reason_tag, step
+from autotrader.plans import TREND_MA, exit_pending, load_plans, met_today, not_sent, reason_tag, step
 from autotrader.strategy import Context, Strategy
 
 OPEN, CLOSE = dtime(9, 5), dtime(15, 15)
@@ -56,13 +56,15 @@ class PlanTrader(Strategy):
         plans = [p for p in load_plans(ctx.state_dir) if p.get("market", "KR") == "KR"]
         # 가진 것부터 — 팔고 난 뒤의 노출·낙폭으로 새 매수를 잰다
         plans.sort(key=lambda p: (st.get(p["id"]) or {}).get("status", "wait") == "wait")
-        px, seen = {}, {}
+        px, seen, locked = {}, {}, plan_only()          # 계획만 — 주문이 안 나가므로 '진입 주문'·'청산 주문'으로 적지 않는다
 
         def gate(p, last):
             if not g:
                 return None
             if not seen:                                # 첫 매수 후보에서 한 번만 잰다
                 seen.update(self._measure(ctx, g, plans, st, px, capital))
+                if locked and seen["exposure"] is not None:      # 오늘 조건이 맞은 다른 계획도 산 것으로 치고 한도를 잰다(화면의 노출은 실제 값)
+                    seen["exposure"] += sum(int(q["qty"]) * m["px"] for q in plans for m in [met_today(st.get(q["id"]) or {}, today)] if m and m["side"] == "BUY")
             add = int(p["qty"]) * last
             why = gates.block_reason(g, capital, seen["exposure"], add, seen["dd"], seen["vol"])
             if why is None and seen["exposure"] is not None:
@@ -84,12 +86,19 @@ class PlanTrader(Strategy):
             px[p["symbol"]] = last
             held = pos[p["symbol"]].qty if p["symbol"] in pos else 0
             old = copy.deepcopy(s)
+            if locked and s["status"] == "wait" and met_today(s, today) and not p.get("cancel"):      # 진입은 하루 한 번만 센다(주문할 때와 같다)
+                continue
             act = step(p, s, held, last, today, gate, lambda q, since: trend_broken(q["symbol"], since, ctx.now.date()) is True)
             if act:
                 side, qty, why = act
+                if locked and side == "SELL" and exit_pending(old, held, today):
+                    st[p["id"]] = old
+                    continue
                 it = Intent(p["symbol"], side, qty, market="KR", order_type="market", reason=reason_tag(p["id"], why))
                 if ctx.held_back(it):                   # 못 낼 주문이면 냈다고 적지 않는다 — 하루 청산 횟수를 다 써서 풀린 뒤 손절이 막힌다
                     st[p["id"]] = old
+                    continue
+                if locked and not not_sent(s, old, side, why, last, ctx.now):
                     continue
                 out.append(it)
         if g and not seen:

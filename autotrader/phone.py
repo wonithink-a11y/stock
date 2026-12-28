@@ -16,11 +16,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from .config import ConfigError, kill_file, list_profiles, load_config, load_profile, state_dir, web_set_auto
+from .config import ConfigError, kill_file, list_profiles, load_config, load_profile, plan_only, state_dir, web_set_auto
 from .engine import KST, Ledger
 from .names import names_for
-from .plans import (CLOSED, REJECT_REASONS, STATUS_KO, WATCH_ENDED, append_approval, build_plan, fills_by_plan, load_approvals, load_plans,
-                    origin_for, outcome, save_plans, watching)
+from .plans import (CLOSED, REJECT_REASONS, WATCH_ENDED, append_approval, build_plan, fills_by_plan, load_approvals, load_plans,
+                    origin_for, outcome, save_plans, status_ko, watching)
 from .plans_ready import NAME
 from .pnl import load_book
 from .web import PLAN_FIELDS, _load_json, server_state
@@ -235,7 +235,7 @@ def status(config_path, now: datetime) -> dict:
     for p in reversed(load_plans(sdir)):
         s = st.get(p["id"]) or {}
         k = s.get("status", "wait")
-        row = {"id": p["id"], "sym": p["symbol"], "name": names.get(p["symbol"], ""), "status": k, "ko": STATUS_KO.get(k, k)}
+        row = {"id": p["id"], "sym": p["symbol"], "name": names.get(p["symbol"], ""), "status": k, "ko": status_ko(s, now.strftime("%Y-%m-%d"), plan_only())}
         if k in CLOSED:
             done.append({**row, "why": s.get("exitReason") or "", "R": outcome(p, fb.get(p["id"], {}))["R"]})
         else:

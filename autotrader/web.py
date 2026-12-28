@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from .config import (ConfigError, NOTIONAL_BIG_RAISE, NOTIONAL_MAX, NOTIONAL_MIN, amount_label, check_notional, check_weights, current_notional,
                      crypto_market, current_weights, kill_file, list_profiles, parse_weights, web_set_weights, weight_names,
-                     load_profile, needs_big_raise_phrase, notional_history, parse_notional, state_dir, web_request_run,
+                     load_profile, needs_big_raise_phrase, notional_history, parse_notional, plan_only, state_dir, web_request_run,
                      web_set_auto, web_set_notional)
 from .engine import Ledger
 from .names import names_for
@@ -1218,8 +1218,8 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
                  card: Optional[dict] = None, vals: Optional[dict] = None, notes=None,
                  view: Optional[dict] = None, sig: str = "", memo: Optional[dict] = None, server: Tuple[bool, str] = (False, "")) -> bytes:
     """직접매매 계획 카드(plan_trader 프로필) — 오늘 후보·입력 폼·진행 중·종료(R 배수)·통계. 재확인(지문) 뒤에만 불린다."""
-    from .plans import (CLOSED, MIN_SAMPLE, MIN_TAG_SAMPLE, STATUS_KO, fills_by_plan, load_approvals, load_plans, outcome,
-                        reward_risk, summarize, watching)
+    from .plans import (CLOSED, MIN_SAMPLE, MIN_TAG_SAMPLE, fills_by_plan, load_approvals, load_plans, outcome,
+                        reward_risk, status_ko, summarize, watching)
     from .pnl import load_book
     name = str(c.get("profile", ""))
     plans = load_plans(sdir)
@@ -1234,12 +1234,13 @@ def render_plans(c: dict, sdir: Path, csrf: str, base: str = "", msg: str = "", 
                 f'<input type="hidden" name="id" value="{E(pid)}"><button class="ghost" style="padding:6px;margin:2px 0">{label}</button></form>')
 
     act, done, rs, tags = [], [], [], {}
+    today, locked = datetime.now(KST).strftime("%Y-%m-%d"), plan_only()
     for p in reversed(plans):
         s = st.get(p["id"]) or {"status": "wait"}
         status = s.get("status", "wait")
         rr = reward_risk((p["entryLow"] + p["entryHigh"]) / 2, p["stop"], p["target"])
         head = (f'<td>{_sym(p["symbol"], names)}<small class="mut">{E(p.get("tag") or "")}</small></td>'
-                f'<td style="white-space:nowrap">{E(STATUS_KO.get(status, status))}{"<br><small class=mut>절반 팜</small>" if s.get("halfDay") and status not in CLOSED else ""}</td>')
+                f'<td style="white-space:nowrap">{E(status_ko(s, today, locked))}{"<br><small class=mut>절반 팜</small>" if s.get("halfDay") and status not in CLOSED else ""}</td>')
         if status in CLOSED:
             o = outcome(p, fb.get(p["id"], {}))
             if o["R"] is not None:
