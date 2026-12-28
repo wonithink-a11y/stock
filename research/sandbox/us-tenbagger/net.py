@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 CACHE = Path(__file__).resolve().parent / ".cache"
-UA = {"User-Agent": "generic-client"}
+UA = {"User-Agent": "generic-client", "Accept-Encoding": "gzip"}
 SEC = "https://data.sec.gov/"
 _lock, _next = threading.Lock(), {}
 
@@ -26,7 +26,8 @@ def _get(url, host, per_sec):
         time.sleep(max(0, t - time.time()))
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-                return json.loads(r.read())
+                b = r.read()
+                return json.loads(gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b)
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None

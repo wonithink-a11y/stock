@@ -5,6 +5,7 @@
   python research/sandbox/us-tenbagger/us_tenbagger.py --selftest
 처음 받을 때 20~30분(SEC 초당 7건 이하). 받은 자료는 .cache/ 에 두고 커밋하지 않는다.
 """
+import csv
 import datetime as dt
 import json
 import math
@@ -313,12 +314,27 @@ def select():
     fr = [net.frame(run, "us-gaap", t, "USD", p) for t in REV for p in last_quarters(base)]
     ciks = sorted(set().union(*fr))
     log = [("SEC 에 최근 세 분기 매출을 낸 회사", len(ciks))]
+    led = {}                                                     # 회사별 탈락 사유 — 모든 회사가 정확히 한 줄을 갖는다
+
+    def drop(c, stage, reason, **v):
+        led[c] = {"stage": stage, "reason": reason, **v}
     subs = {c: s for c, s in zip(ciks, net.many(lambda c: net.submission(run, c), ciks)) if s}
     lst = {c: s for c, s in subs.items() if any(x in ("Nasdaq", "NYSE") for x in s["exchanges"])}
     log.append(("Nasdaq/NYSE 상장", len(lst)))
+    for c in ciks:
+        if c not in lst:
+            drop(c, "0 상장", "Nasdaq/NYSE 아님(장외·상장 안 함·회사 정보 없음)")
+    for c, x in lst.items():
+        if not x["sic"] or "6000" <= x["sic"] <= "6799":
+            drop(c, "0 업종", "금융·부동산·스팩" if x["sic"] else "업종 코드 없음")
     lst = {c: s for c, s in lst.items() if s["sic"] and not "6000" <= s["sic"] <= "6799"}
     log.append(("금융·부동산·스팩 제외(업종 없음 포함)", len(lst)))
     qs = dict(zip(lst, net.many(lambda c: quote(run, lst[c]), list(lst), 5)))
+    for c, (t, y) in qs.items():
+        if not y:
+            drop(c, "0 가격", "Yahoo 보통주 가격 없음")
+        elif y["bars"][-1][0] != base:
+            drop(c, "0 가격", f"마지막 봉 {y['bars'][-1][0]} — 기준일 아님")
     qs = {c: q for c, q in qs.items() if q[1] and q[1]["bars"][-1][0] == base}
     log.append(("Yahoo 가격이 기준일까지 있는 보통주", len(qs)))
     # 재무를 받기 전에 크기가 확실히 벗어난 회사만 덜어 낸다(여유 30~50%) — 정확한 판정은 아래에서 다시 한다
@@ -327,34 +343,34 @@ def select():
         for p in ps:
             for c, v in net.frame(run, tax, tag, "shares", p).items():
                 sh.setdefault(c, []).append(v)
-    rough, small, large = {}, 0, 0
+    rough = {}
     for c, (t, y) in qs.items():
         px, v = y["bars"][-1][1], [x for x in sh.get(c, []) if x > 0]
         recent_split = any(days(d, base) <= 270 for d, _ in y["splits"])
         if v and not recent_split and max(v) * px < CAP[0] * .7:
-            small += 1
+            drop(c, "1", "시가총액 3억 달러 미만", cap=max(v) * px)
         elif v and not recent_split and min(v) * px > CAP[1] * 1.5:
-            large += 1
+            drop(c, "1", "시가총액 50억 달러 초과", cap=min(v) * px)
         else:
             rough[c] = (t, y)
     F = dict(zip(rough, net.many(lambda c: get_facts(run, c, base), list(rough))))
-    rows, why = [], Counter({"시가총액 3억 달러 미만": small, "시가총액 50억 달러 초과": large})
+    rows = []
     for c, (t, y) in rough.items():
         px, s = y["bars"][-1][1], lst[c]
         n, note = shares(F[c], base, y["splits"])
         r = revenue(F[c], base)
         if not n:
-            why["주식 수 자료 없음"] += 1
+            drop(c, "1", "주식 수 자료 없음")
         elif n * px < CAP[0]:
-            why["시가총액 3억 달러 미만"] += 1
+            drop(c, "1", "시가총액 3억 달러 미만", cap=n * px)
         elif n * px > CAP[1]:
-            why["시가총액 50억 달러 초과"] += 1
+            drop(c, "1", "시가총액 50억 달러 초과", cap=n * px)
         elif not r:
-            why["매출을 두 해 비교할 수 없거나 낡음"] += 1
+            drop(c, "1", "매출을 두 해 비교할 수 없거나 낡음", cap=n * px)
         elif r["ttm"] < MIN_REV:
-            why["1년 매출 3천만 달러 미만"] += 1
+            drop(c, "1", "1년 매출 3천만 달러 미만", cap=n * px, ttm=r["ttm"], end=r["end"])
         elif adv(y) < MIN_ADV:
-            why["거래대금 100만 달러 미만"] += 1
+            drop(c, "1", "거래대금 100만 달러 미만", cap=n * px, adv=adv(y))
         else:
             rows.append({"cik": c, "ticker": t, "name": s["name"], "sic": s["sic"], "industry": s["sicDescription"], "country": s["country"],
                          "price": px, "cap": n * px, "shares": n, "share_note": note, "adv": adv(y), **r})
@@ -363,22 +379,21 @@ def select():
     for r in rows:
         r["ps"] = r["cap"] / r["ttm"]
         r["psg"] = r["ps"] / (min(r["g1"], 1) * 100) if r["g1"] > 0 else None
-    why2 = Counter()
     peers = [r for r in rows if r["g1"] >= .25 and r["gq"] >= .20]
     s2 = []
     for r in rows:
         if r["g1"] < .25:
-            why2["최근 1년 +25% 미만"] += 1
+            drop(r["cik"], "2", "최근 1년 +25% 미만", cap=r["cap"], ttm=r["ttm"], end=r["end"], g1=r["g1"], gq=r["gq"], g2=r["g2"])
         elif r["gq"] < .20:
-            why2["최신 분기 +20% 미만"] += 1
+            drop(r["cik"], "2", "최신 분기 +20% 미만", cap=r["cap"], ttm=r["ttm"], end=r["end"], g1=r["g1"], gq=r["gq"], g2=r["g2"])
         elif r["g2"] is None:
-            why2["그 전 1년 자료 없음"] += 1
+            drop(r["cik"], "2", "그 전 1년 자료 없음", cap=r["cap"], ttm=r["ttm"], end=r["end"], g1=r["g1"], gq=r["gq"], g2=r["g2"])
         elif r["g2"] < .25:
-            why2["그 전 1년 +25% 미만"] += 1
+            drop(r["cik"], "2", "그 전 1년 +25% 미만", cap=r["cap"], ttm=r["ttm"], end=r["end"], g1=r["g1"], gq=r["gq"], g2=r["g2"])
         else:
             s2.append(r)
     log.append(("2단계 성장 통과", len(s2)))
-    why3, live = Counter(), []
+    live = []
     for r in s2:
         c, y = r["cik"], rough[r["cik"]][1]
         r["listed"] = listed_on(run, lst[c], y)
@@ -392,9 +407,9 @@ def select():
         r["fails"] = [k for k, v in r["checks"].items() if v is False]
         r["unknown"] = [k for k, v in r["checks"].items() if v is None]
         if r["runway"] is not None and r["runway"] < 12:
-            why3["현금 12개월 미만"] += 1
+            drop(c, "4", "현금 12개월 미만", cap=r["cap"], ttm=r["ttm"], end=r["end"], g1=r["g1"], gq=r["gq"], g2=r["g2"], runway=r["runway"], dil=r["dil"])
         elif r["dil"] is not None and r["dil"] > .20:
-            why3["주식 수 +20% 초과"] += 1
+            drop(c, "4", "주식 수 +20% 초과", cap=r["cap"], ttm=r["ttm"], end=r["end"], g1=r["g1"], gq=r["gq"], g2=r["g2"], runway=r["runway"], dil=r["dil"])
         else:
             live.append(r)
     log.append(("4단계 즉시 탈락(현금 12개월 미만·주식 수 +20% 초과) 뒤", len(live)))
@@ -428,8 +443,20 @@ def select():
         by = {s["cik"]: s for s in stage1}
         ctrl += [{"for": r["ticker"], "cik": c, "ticker": by[c]["ticker"], "name": by[c]["name"], "sic": by[c]["sic"], "cap": by[c]["cap"], "shares": by[c]["shares"]} for c in got]
     doc = {"rules": "RULES-v1", "base": base, "selectedAt": now.isoformat(timespec="seconds"), "etf": ["IWM", "IWO"], "log": log,
-           "out": {"1단계": dict(why), "2단계": dict(why2), "4단계 즉시 탈락": dict(why3)}, "checks": per, "candidates": sel, "controls": ctrl,
+           "out": {n: dict(Counter(v["reason"] for v in led.values() if v["stage"] == k)) for k, n in (("1", "1단계"), ("2", "2단계"), ("4", "4단계 즉시 탈락"))}, "checks": per, "candidates": sel, "controls": ctrl,
            "reserve": [r["ticker"] for r in ok if r not in sel]}
+    for x in live:
+        tag = "최종 후보" if x in sel else "자격은 되나 갈래·업종 상한에 밀림" if x in ok else "미달·미확인이 허용 한도를 넘음"
+        led[x["cik"]] = {"stage": "선정" if x in sel else "3~5", "reason": tag, **{k: x[k] for k in ("cap", "ttm", "end", "g1", "gq", "g2", "gm", "opm", "opm_prev", "runway", "dil", "price_pct")},
+                         "fails": "|".join(CHECKS[k] for k in x["fails"]), "unknown": "|".join(CHECKS[k] for k in x["unknown"])}
+    assert set(led) == set(ciks), "사유 없는 회사가 있다"
+    cols = ["cik", "ticker", "name", "sic", "stage", "reason", "cap", "ttm", "end", "g1", "gq", "g2", "gm", "opm", "opm_prev", "runway", "dil", "price_pct", "fails", "unknown"]
+    with (HERE / f"screen-{base[:7]}.csv").open("w", encoding="utf-8", newline="") as h:
+        w = csv.DictWriter(h, cols, lineterminator="\n")
+        w.writeheader()
+        for c in ciks:
+            x = subs.get(c) or {}
+            w.writerow({"cik": c, "ticker": (x.get("tickers") or [""])[0], "name": x.get("name"), "sic": x.get("sic"), **clean(led[c])})
     out.write_text(json.dumps(clean(doc), ensure_ascii=False, indent=1), encoding="utf-8")
     out.with_suffix(".md").write_text(render(clean(doc)), encoding="utf-8")
     for k, n in log:
