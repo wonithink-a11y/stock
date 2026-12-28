@@ -34,12 +34,22 @@ jobs:
       - name: Analyze (이 실행 안에서만)
         run: node scripts/analyze.js 2>&1 | tee analyze.log
         shell: bash
+      - name: Summary (첫 줄은 항상 미완료 표시)
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "미국 종목 독립 종가 대조 미완료 — 이 결과는 미국 종가의 정확성을 보증하지 않는다."
+            grep -hE "기준 거래일|완료:|재무 공시일|\[보류\]" collect.log || echo "수집 결과 없음"
+          } > summary.txt
+          cat summary.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: price-basis-${{ github.run_id }}
           retention-days: 14
           path: |
+            summary.txt
             data/inputs.json
             docs/data/latest.json
             docs/data/latest-v2.json

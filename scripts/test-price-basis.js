@@ -83,16 +83,35 @@ eq(PB.confirmKR(nav, yah.map((c) => ({ ...c, open: c.open * 1.01, high: c.high *
 const A = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'price-adjustments.json'), 'utf-8')).byTicker;
 for (const [t, es] of Object.entries(A)) for (const e of es) ok(/^[0-9A-Z]{6}$/.test(t) && /^\d{8}$/.test(e.date) && e.krx > 0 && e.yahoo > 0 && e.note, `조정 목록 ${t}`);
 
-// 재무 시점(PIT)
-const q = { '2026|11014': { f: '20261116' }, '2026|11012': { f: '20260814' } };
-eq(PB.financePit('2026.09.', q, '20261228'), { status: 'filed', period: '2026.09', filed: '20261116' });
-eq(PB.financePit('2026.09.', q, '20261115').status, 'violation', '공시 전날에 쓰면 미래 정보');
-eq(PB.financePit('2026.09.', q, '20261116').status, 'filed', '공시 당일부터');
-eq(PB.financePit('2026.12.', q, '20261228').status, 'violation', '끝나지 않은 분기(추정치)');
-eq(PB.financePit('2026.06.', q, '20261228').status, 'stale', '더 새 보고서가 나왔는데 옛 분기 값');
-eq(PB.financePit('2026.06.', q, '20261110').status, 'filed', '새 보고서가 나오기 전에는 옛 분기가 최신');
-eq(PB.financePit('2026.09.', { '2026|11014': { none: '20261222', why: 'no_eps_row' } }, '20261228').status, 'observed', '공시일 기록이 없으면 받은 시각이 근거');
-eq(PB.financePit(null, q, '20261228').status, 'missing');
+// 재무 공시 상태: 가격일과 접수일을 비교한다(점수 계산일이 아니다)
+{
+const V = ['20261116000123'];
+const rp = (v, price, through = '20261228', got = '20261228') => PB.reportPit(v, price, through, got).status;
+eq(PB.reportPit(V, '20261224', '20261228', '20261228'), { status: 'filed', filed: '20261116' });
+eq([rp(V, '20261115'), rp(V, '20261116'), rp(V, '20261117')], ['future', 'filed', 'filed'], '접수 전날 불가 · 당일부터 가능');
+eq([rp([], '20261224'), rp(undefined, '20261224')], ['unverified', 'unverified'], '접수 기록이 없으면 받은 시각으로 대신하지 않는다');
+eq([rp(V, '20261224', '20261223'), rp(V, '20261224', null)], ['unverified', 'unverified'], '접수 목록을 가격일까지 확인하지 못함');
+const A = ['20260316000001', '20261215000002']; // 원본 3-16, 정정 12-15
+eq([rp(A, '20261214', '20261228', '20261115'), rp(A, '20261214', '20261228', '20261228')], ['filed', 'future'], '정정 접수 전: 정정 전에 받은 값만 쓸 수 있다');
+eq([rp(A, '20261224', '20261228', '20261115'), rp(A, '20261224', '20261228', '20261228')], ['stale', 'filed'], '정정 접수 뒤: 정정 뒤에 받은 값만 쓸 수 있다');
+eq(PB.reportPit(A, '20261224', '20261228', '20261228').filed, '20261215', '정정이 있으면 정정 접수일을 적는다');
+// 네이버 분기
+const R = { '2025.12': A, '2026.06': ['20260814000001'], '2026.09': V };
+const qp = (p, price) => PB.quarterPit(p, R, price, '20261228', '20261228').status;
+eq(PB.quarterPit('2026.09.', R, '20261224', '20261228', '20261228'), { status: 'filed', filed: '20261116', period: '2026.09' });
+eq([qp('2026.12.', '20261224'), qp('2026.06.', '20261224'), qp('2026.06.', '20261110'), qp(null, '20261224')], ['unverified', 'stale', 'filed', 'missing'], '추정치 분기 · 옛 분기 · 새 보고서 전 · 기간 없음');
+// 항목별: EPS·BPS 가 확인돼도 사업보고서 항목은 따로 판정한다
+const F = { _source: 'DART 2025 사업보고서', roe: 10, roeHistory5y: [1, 2, 3, 4, 5], debtRatio: null };
+let an = PB.annualPit(F, R, '20261224', '20261228', '20261115');
+eq([an.roe.status, an.roeHistory5y.status, 'debtRatio' in an], ['stale', 'stale', false], '값이 없는 항목은 판정하지 않는다');
+an = PB.annualPit(F, R, '20261201', '20261228', '20261115');
+eq([an.roe.status, an.roeHistory5y.status, an.roeHistory5y.period], ['filed', 'unverified', '2022.12'], '5년 ROE 는 3년 전 보고서도 확인돼야 한다');
+eq(PB.annualPit({ ...F, roeHistory5y: [3, 4, 5] }, R, '20261201', '20261228', '20261115').roeHistory5y.status, 'filed', '3년치는 최근 보고서 하나');
+eq(PB.annualPit({ roe: 10 }, R, '20261201', '20261228', '20261115').roe.status, 'unverified', '출처가 없으면 미확인');
+// 미국: SEC 값과 맞은 항목만
+const U = PB.usPit({ epsTtm: 5, bvps: 10, roe: 3, sectorPer: null }, { epsTtm: { v: 5, filed: '20261101', period: '2026-09-30' }, bvps: { v: 9, filed: '20261101' }, roe: { v: 3, filed: '20261226' } }, '20261224');
+eq(Object.fromEntries(Object.entries(U).map(([k, x]) => [k, x.status])), { epsTtm: 'filed', bvps: 'unverified', roe: 'future' }, '값이 바뀌면 옛 대조는 무효');
+}
 // 16 PER·PBR
 eq([PB.ratio(183700, 31809), PB.ratio(100, 0), PB.ratio(100, -5), PB.ratio(100, null), PB.ratio(null, 5)], [5.78, null, null, null, null]);
 

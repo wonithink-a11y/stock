@@ -25,6 +25,10 @@ def _flags(result: dict) -> set:
     return {f if isinstance(f, str) else str((f or {}).get("code")) for f in (result.get("flags") or [])}
 
 
+def _finance(r: dict) -> dict:
+    return (r.get("price") or {}).get("finance") or {}
+
+
 def gate(held: List[dict], ref: Optional[dict], rows: List[tuple], with_held: Dict[str, float], n: int) -> List[str]:
     """보류 때문에 순위를 믿을 수 없는 이유들(없으면 빈 목록). rows: 적격 종목 (점수, ticker) 를 순위대로.
 
@@ -65,7 +69,9 @@ def select(latest_v2: dict, input_sha256: str, states: Dict[str, dict], now: dat
     diag["asOf"] = as_of
     pb = latest_v2.get("priceBasis") or {}
     diag["priceBasis"] = pb.get("id")
-    held = [h for h in pb.get("held") or [] if h.get("market") == "KR"]
+    # 재무 공시일이 미확인인 종목도 보류와 같이 센다 — 순위에서 빠지고 업종 중간값도 움직인다
+    held = [h for h in pb.get("held") or [] if h.get("market") == "KR"] + [
+        {"ticker": (r.get("result") or {}).get("ticker"), "sectorType": None, "reason": "finance"} for r in kr if _finance(r).get("verified") is not True]
     diag["held"] = [{"ticker": h["ticker"], "sector": h.get("sectorType"), "reason": h["reason"]} for h in held]
     stop = (["점수 파일에 확정 가격 정의 표시가 없다"] if pb.get("id") != BASIS
             else [f"기준일 {as_of} 은 옛 가격 정의로 이미 기록됐다"] if as_of in legacy_days else [])
@@ -86,6 +92,7 @@ def select(latest_v2: dict, input_sha256: str, states: Dict[str, dict], now: dat
         fs = res.get("finalScore")
         why = ("ticker" if not (isinstance(t, str) and E.TICKER["KR"].match(t))
                else "stale" if str(meta.get("dataCutoff")) != as_of
+               else "finance-unverified" if _finance(r).get("verified") is not True   # 가격 확정과 별개의 계약
                else "null-score" if not E._num(fs)                      # 모르는 것은 0 이 아니다
                else "trade-not-allowed" if res.get("tradeAllowed") is not True
                else "trading-state" if res.get("tradingState") != "NORMAL"

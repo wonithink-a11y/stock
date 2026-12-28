@@ -365,7 +365,8 @@ async function main() {
 
       const prevEntry = fund.byTicker[t.code] || {};
       // perRelative 등 수동 입력값은 보존, DART 산출값만 덮어쓰기
-      fund.byTicker[t.code] = { ...prevEntry, ...m, _source: `DART ${usedYear} 사업보고서` };
+      fund.byTicker[t.code] = { ...prevEntry, ...m, _source: `DART ${usedYear} 사업보고서`,
+        _asOf: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) }; // 받은 날(KST) — 이 뒤에 접수된 정정은 값에 없다
       delete fund.byTicker[t.code]._note;
 
       const scored = ['roe', 'roeHistory5y', 'debtRatio', 'currentRatio',

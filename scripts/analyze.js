@@ -200,9 +200,9 @@ function main() {
     .filter(Boolean);
   saveJson(path.join(OUT_DIR, 'portfolio.json'), { updatedAt: inputs.collectedAt, marketRegime: regime.grade, holdings });
 
-  // 4. 추천 이력: B등급(65점) 이상 신규 기록 + 전체 성과 갱신
+  // 4. 추천 이력: B등급(65점) 이상 신규 기록 + 전체 성과 갱신. 공시일이 확인되지 않은 재무가 든 점수는 기록하지 않는다.
   for (const r of results) {
-    if (r.totalScore !== null && r.totalScore >= 65 && r.dataCoverage.sufficient && r.currentPrice) {
+    if (r.totalScore !== null && r.totalScore >= 65 && r.dataCoverage.sufficient && r.currentPrice && r.finance.verified) {
       recordRecommendation(
         { ticker: r.ticker, name: r.name, priceAtRecommendation: r.currentPrice, score: r.totalScore, grade: r.grade, note: r.market,
           priceDate: r.lastDate, priceBasis: priceBasis.id },

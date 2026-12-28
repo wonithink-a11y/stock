@@ -508,7 +508,7 @@ function resolveSectorFor(t, fund, market) {
 /** ctx: { now, asOf, boards: 종목→KOSPI|KOSDAQ, quarters, adjustments } */
 async function collectOne(t, fundamentals, ctx) {
   const market = t.market || 'KR';
-  const fund = fundamentals.byTicker[t.code] || {};
+  let fund = fundamentals.byTicker[t.code] || {};
   const board = market === 'US' ? 'US' : ctx.boards[t.code] && ctx.boards[t.code].market;
   const hold = (reason, detail) => {
     console.warn(`  [보류] ${t.code} ${reason}: ${detail}`);
@@ -540,7 +540,8 @@ async function collectOne(t, fundamentals, ctx) {
 
   let eps;
   let bps;
-  let finance; // 재무 시점(PIT) — 가격일과 따로 적는다
+  let items; // 재무 항목별 공시 상태(PIT) — 가격 상태와 따로 적는다
+  let observedAt;
   let industryPer = null; // [v3.3] KR 네이버 동일업종 PER
   let perRelative = null; // US 는 아래 US 분기에서, KR 은 if/else 뒤에서 채웁니다.
   let supplyDemand = { foreignTrend5d: null, institutionTrend5d: null };
@@ -549,44 +550,51 @@ async function collectOne(t, fundamentals, ctx) {
     // [v3.3] 분모는 fetch-fundamentals-us.py 가 월 1회 넣은 값. 받은 날(_asOf)이 산출일보다 늦으면 미래 정보다.
     eps = fund.epsTtm;
     bps = fund.bvps;
-    const got = String(fund._asOf || '').replace(/-/g, '');
-    finance = { status: !got ? 'missing' : got > today ? 'violation' : 'observed', period: null, filed: null, observedAt: fund._asOf || null };
+    items = PB.usPit(fund, (ctx.filings.us[t.code] || {}).items, asOf);
+    observedAt = fund._asOf || null;
   } else {
     await sleep(INTRA_DELAY_MS);
     const v = await fetchValuationInfoKR(t.code);
     if (!v.ok) return hold('fetch', 'EPS·BPS 수집 실패');
     ({ eps, bps, industryPer } = v);
-    // 공시일 대조는 12월 결산만 — 다른 결산월은 DART 보고서 코드와 분기가 어긋난다
-    const quarters = ctx.boards[t.code].fiscalMonth === '12월' ? ctx.quarters[t.code] : null;
-    finance = { ...PB.financePit(v.period, quarters, today), observedAt: new Date().toISOString() };
+    observedAt = new Date().toISOString();
+    const reports = ctx.filings.kr[t.code];
+    const through = ctx.filings.krCheckedThrough;
+    const q = PB.quarterPit(v.period, reports, asOf, through, today);
     if (v.bpsPeriod !== v.period) bps = null; // 서로 다른 분기의 값을 섞지 않는다
+    const gotAnnual = (fund._asOf || ctx.filings.krValueAsOf[t.code] || ctx.filings.krValueAsOf.default).replace(/-/g, '');
+    items = { ...(eps != null && { eps: q }), ...(bps != null && { bps: q }), ...PB.annualPit(fund, reports, asOf, through, gotAnnual) };
     await sleep(INTRA_DELAY_MS);
     supplyDemand = await fetchSupplyDemandKR(t.code, asOf);
   }
-  if (finance.status === 'violation') return hold('finance', `재무 시점 ${finance.period || finance.observedAt} · 공시 ${finance.filed} 이 산출일 ${today} 뒤`);
-  const usable = finance.status === 'filed' || finance.status === 'observed';
-  finance = { ...finance, eps: eps ?? null, bps: bps ?? null };
-  const per = usable ? PB.ratio(price, eps) : null; // 적자·결측은 null(음수 PER 은 '가장 싼 주식'으로 읽힌다)
-  const pbr = usable ? PB.ratio(price, bps) : null;
+  // 한국은 공시일이 확인된 항목만 점수에 넣는다. 미국은 가격일 뒤 공시만 빼고, 미확인은 표시만 한다(추천 이력에는 안 남긴다).
+  const unverified = Object.keys(items).filter((k) => items[k].status !== 'filed');
+  const blocked = unverified.filter((k) => market === 'KR' || items[k].status === 'future');
+  const usable = (...ks) => !ks.some((k) => blocked.includes(k));
+  const finance = { verified: unverified.length === 0, unverified, observedAt, eps: eps ?? null, bps: bps ?? null,
+    items: Object.fromEntries(Object.entries(items).map(([k, i]) => [k, [i.status, i.period, i.filed].filter(Boolean).join(' ')])) };
+  if (blocked.length) {
+    finance.raw = Object.fromEntries(blocked.filter((k) => fund[k] != null).map((k) => [k, fund[k]])); // 뺀 값의 원본
+    fund = { ...fund, ...Object.fromEntries(blocked.map((k) => [k, null])) };
+  }
+  const per = usable('eps', 'epsTtm') ? PB.ratio(price, eps) : null; // 적자·결측은 null(음수 PER 은 '가장 싼 주식'으로 읽힌다)
+  const pbr = usable('bps', 'bvps') ? PB.ratio(price, bps) : null;
+  // 뺀 PER — 업종 중간값이 얼마나 움직였는지 재는 데만 쓴다
+  const droppedPer = usable('eps') ? null : PB.ratio(price, eps);
   if (market === 'US' && per !== null && fund.sectorPer > 0) perRelative = Math.round((per / fund.sectorPer) * 100) / 100;
 
   // PER 업종평균 대비 배율.
-  //  KR: 동일업종 PER을 받았으면 개별PER/업종PER. 재무 파일의 옛 perRelative 는 옛 가격이 든 값이라 쓰지 않는다.
-  //  US: 위 US 분기에서 섹터 PER 중위값으로 이미 계산했으므로 덮어쓰지 않습니다.
-  //  둘 다 없으면 main() 의 2패스(같은 업종 PER 중위값)가 채웁니다.
-  let perRelativeSource = perRelative !== null ? 'sectorPer(US)' : null;
-  if (perRelative === null) {
-    if (typeof per === 'number' && per > 0 && typeof industryPer === 'number' && industryPer > 0) {
-      perRelative = Math.round((per / industryPer) * 1000) / 1000;
-      perRelativeSource = 'naverIndustryPer';
-    }
-  }
+  //  KR: main() 의 2패스(같은 업종의 확정 PER 중위값)가 채웁니다. 네이버 동일업종 PER 은 어느 날 가격·어느 보고서로 만든
+  //      값인지 알 수 없어 점수에 쓰지 않고 industryPer 로 기록만 합니다. 재무 파일의 옛 perRelative 도 쓰지 않습니다.
+  //  US: 위 US 분기에서 섹터 PER 중위값으로 이미 계산했습니다.
+  const perRelativeSource = perRelative !== null ? 'sectorPer(US)' : null;
 
   const sector = resolveSectorFor(t, fund, market);
 
   return {
     ok: true,
     audit: basis.audit,
+    droppedPer,
     stock: {
       ticker: t.code,
       name: t.name,
@@ -605,13 +613,13 @@ async function collectOne(t, fundamentals, ctx) {
       },
       valuation: {
         perRelative,
-        perRelativeSource, // [v3.4] naverIndustryPer | sectorPer(US) | sectorMedian | null
+        perRelativeSource, // [v3.4] sectorPer(US) | sectorMedian | null
         industryPer,
         pbr,
         per,
         epsGrowthRate: fund.epsGrowthRate,
         currentPrice: technical.currentPrice,
-        finance, // {status, period, filed, observedAt, eps, bps} — 과거 점수를 재현할 때 이 값을 쓴다
+        finance, // {verified, unverified, items: {항목: '상태 기간 접수일'}, eps, bps} — 과거 점수를 재현할 때 이 값을 쓴다
       },
       technical: {
         maSignal: technical.maSignal,
@@ -728,11 +736,15 @@ async function main() {
     asOf,
     boards: Object.fromEntries(
       fs.readFileSync(path.join(ROOT, 'data', 'backfill', 'universe', 'a1a', 'current.jsonl'), 'utf-8')
-        .split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((a) => [a.ticker, { market: a.market, fiscalMonth: a.fiscalMonth }])
+        .split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((a) => [a.ticker, { market: a.market }])
     ),
-    quarters: JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'eps-ttm', 'quarters.json'), 'utf-8')),
+    filings: JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'filing-dates.json'), 'utf-8')),
     adjustments: JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'price-adjustments.json'), 'utf-8')).byTicker,
   };
+
+  if (!(ctx.filings.krCheckedThrough >= asOf.KOSPI.date)) { // 전 종목 재무가 미확인이 된다 — 재무 없는 점수를 저장하지 않는다
+    throw new Error(`DART 접수 목록이 ${ctx.filings.krCheckedThrough} 까지만 확인됨(가격일 ${asOf.KOSPI.date}) — scripts/build-filing-dates.py --only kr 를 먼저 돌린다`);
+  }
 
   const tickers = watchlist.tickers || [];
   const got = []; // 관심종목 순서 그대로: {stock, audit} 또는 {held}
@@ -769,7 +781,8 @@ async function main() {
   }
 
   // [v3.4] perRelative 2패스 — 1패스에서 못 채운 종목을 업종 PER 중위값으로 보완
-  const perRel = fillPerRelativeBySectorMedian(stocks, lastPers(held));
+  const dropped = got.filter((r) => r.droppedPer).map((r) => ({ key: `${r.stock.market}|${r.stock.fundamental.sectorType || 'general'}`, per: r.droppedPer }));
+  const perRel = fillPerRelativeBySectorMedian(stocks, [...lastPers(held), ...dropped]);
 
   const fx = await fetchUsdKrw();
 
@@ -830,6 +843,8 @@ async function main() {
   fs.writeFileSync(INPUTS_PATH, JSON.stringify(output, null, 2), 'utf-8');
 
   console.log(`\n완료: ${stocks.length}개 종목 → data/inputs.json (${elapsed}초)`);
+  const unv = (m) => stocks.filter((s) => s.market === m && !s.valuation.finance.verified).length;
+  console.log(`재무 공시일 미확인 항목이 있는 종목: 한국 ${unv('KR')} · 미국 ${unv('US')}`);
   console.log(`일봉 시계열: ${withCandles}/${stocks.length}종목 저장`);
   for (const [mk, v] of Object.entries(byMarket)) {
     console.log(`  ${mk}: ${v.total}종목 / 일봉 ${v.candles} / PER ${v.per} / perRelative ${v.perRelative}`);

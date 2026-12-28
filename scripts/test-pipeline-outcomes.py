@@ -120,7 +120,7 @@ def main():
     # ---- 보기 전용 '금융 제외' 보조 목록
     from datetime import datetime, timedelta, timezone
     now = datetime(2026, 11, 16, 20, 45, tzinfo=timezone(timedelta(hours=9)))
-    rows = [{"market": "KR", "meta": {"dataCutoff": "20261116", "policies": {}},
+    rows = [{"market": "KR", "meta": {"dataCutoff": "20261116", "policies": {}}, "price": {"finance": {"verified": True}},
              "result": {"ticker": f"{i:06d}", "rawScore": 100 - i, "riskPenalty": 0, "finalScore": 100 - i, "tradeAllowed": True,
                         "tradingState": "NORMAL", "flags": [], "confidence": {"coverage": 90.0}}} for i in range(1, 31)]
     groups = {f"{i:06d}": ("금융" if i in (1, 2, 3) else "기계·장비") for i in range(1, 29)}      # 29·30번은 업종 모름

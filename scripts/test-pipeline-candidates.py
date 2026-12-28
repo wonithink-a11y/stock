@@ -33,7 +33,8 @@ def row(ticker, score, market="KR", cutoff="20261116", **kw):
     res = {"ticker": ticker, "rawScore": score, "riskPenalty": 0, "finalScore": score, "tradeAllowed": True,
            "tradingState": "NORMAL", "flags": [], "confidence": {"coverage": 90.0}}
     res.update(kw)
-    return {"market": market, "meta": {"dataCutoff": cutoff, "policies": {"criteria": "2.4"}}, "result": res}
+    return {"market": market, "meta": {"dataCutoff": cutoff, "policies": {"criteria": "2.4"}}, "result": res,
+            "price": {"finance": {"verified": True}}}
 
 
 def main():
@@ -96,6 +97,14 @@ def main():
     ok("업종 중간값" in stop(out3[:1], ref, {"000020": 10.0}), "보류 1종목이라도 연쇄로 상위 20 이 바뀌면 중단")
     ok(stop(out3[:1], ref, {"000008": 91.7}) == "", "연쇄가 있어도 상위 20 이 그대로면 통과")
     ok("이미 기록" in stop([], ref, legacy_days=frozenset({"20261116"})), "옛 정의로 기록된 기준일에 새 정의를 섞지 않는다")
+    # 재무 공시일 관문: 미확인 종목은 후보가 되지 못하고, 보류와 같은 기준으로 센다
+    def fin(ts, ref=ref, drop=False):
+        rs = [{**x, "price": {} if drop else {"finance": {"verified": False}}} if x["result"]["ticker"] in ts else x for x in rows]
+        return C.select({"results": rs, "priceBasis": pb}, "s", states, NOW, ref=ref)
+    e, g = fin({"000030"})
+    ok(len(e) == 20 and g["excluded"]["finance-unverified"] == 1 and g["held"] == [{"ticker": "000030", "sector": None, "reason": "finance"}], "상위권 밖 1종목 → 그 종목만 제외")
+    ok("000008" in " ".join(fin({"000008"})[1]["gateStop"]) and "4종목" in " ".join(fin({"000027", "000028", "000029", "000030"})[1]["gateStop"]), "직전 상위 40 안 · 4종목 → 중단")
+    ok(fin({x["result"]["ticker"] for x in rows}, drop=True)[0] == [], "재무 상태가 없는 점수 파일 → 후보 0")
     old, dold = C.select({"results": rows}, "s", states, NOW)
     ok(old == [] and dold["gateStop"] and not dold["staleScoreSkip"], "가격 정의 표시가 없는 점수 파일 → 후보 0")
 
