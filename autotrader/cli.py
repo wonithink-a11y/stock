@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Optional
 
 from .config import (ConfigError, GateError, REPO_ROOT, due_slots, gate_problems, key_names, kill_file,
-                     list_profiles, load_config, load_env, load_profile, profiles_dir, state_dir, take_run_request)
+                     list_profiles, load_config, load_env, load_profile, plan_only, profiles_dir, state_dir, take_run_request)
 from .engine import Busy, KST, Ledger, order_lock, run_once, settle, unresolved
 from .kis import make_broker as _kis_broker
 from .strategy import load_strategy
@@ -111,7 +111,7 @@ def cmd_run_due(args) -> int:
     try:                                                # 웹의 '서버 주문 허용' 표시 — 타이머가 --execute 로 도는지·살아 있는지
         hb = state_dir(main_cfg) / "run_due.json"
         hb.parent.mkdir(parents=True, exist_ok=True)
-        hb.write_text(json.dumps({"at": now.isoformat(), "execute": bool(args.execute)}), encoding="utf-8")
+        hb.write_text(json.dumps({"at": now.isoformat(), "execute": bool(args.execute) and not plan_only()}), encoding="utf-8")
     except OSError as e:
         print(f"heartbeat 기록 실패: {e}", file=sys.stderr)
     for name in list_profiles(args.config):

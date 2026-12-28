@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from .broker import Broker
-from .config import REPO_ROOT, key_names
+from .config import REPO_ROOT, key_names, refuse_if_plan_only
 from .models import Intent, OpenOrder, Position
 
 KST = timezone(timedelta(hours=9))
@@ -221,6 +221,7 @@ class BithumbBroker(Broker):
             return {"dryRun": True, **req}
         if not self.orders_enabled:
             raise RuntimeError("주문 잠금 상태(--execute 가 아닌 실행) — 빗썸 주문을 보내지 않는다")
+        refuse_if_plan_only()
         cid = req.get("client_order_id")
         if cid and self._exists(cid):
             raise RuntimeError(f"같은 client_order_id({cid}) 주문이 이미 있다 — 중복 전송을 막았다")
@@ -234,6 +235,7 @@ class BithumbBroker(Broker):
             return {"dryRun": True, "orderNo": order.order_no}
         if not self.orders_enabled:
             raise RuntimeError("주문 잠금 상태 — 취소를 보내지 않는다")
+        refuse_if_plan_only()
         self.client.cancel_order(order.order_no)
         return {"dryRun": False, "orderNo": order.order_no}
 

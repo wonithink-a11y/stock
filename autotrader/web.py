@@ -1766,8 +1766,8 @@ class WebApp:
         elif op in ("auto-on", "auto-off"):              # 계획 저장과 같은 권한(재확인 5분). 모의만 — 실계좌 켜기는 패스키 경로뿐이다
             if c.get("mode") != "paper" or (op == "auto-on" and not server_state(self.sdir, self._now())[0]):
                 return self._not_found()
-            web_set_auto(c, "execute" if op == "auto-on" else "off", self._now())
-            msg = "자동매매를 켰습니다 — 다음 점검(5분, 장중)부터" if op == "auto-on" else "자동매매를 껐습니다 — 다음 점검부터 사고파는 주문이 모두 안 나갑니다"
+            msg = web_set_auto(c, "execute" if op == "auto-on" else "off", self._now()) or (
+                "자동매매를 켰습니다 — 다음 점검(5분, 장중)부터" if op == "auto-on" else "자동매매를 껐습니다 — 다음 점검부터 사고파는 주문이 모두 안 나갑니다")
         elif op in ("cancel", "close"):
             hit = [p for p in plans if p["id"] == field("id")]
             if not hit:
