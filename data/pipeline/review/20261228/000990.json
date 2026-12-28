@@ -1,0 +1,40 @@
+{
+ "version": "RV-1.0",
+ "signalId": "cand:20261228:CR-1.0:000990",
+ "ticker": "000990",
+ "name": "DB하이텍",
+ "asOf": "20261228",
+ "writtenAt": "2026-12-29T06:42:10+09:00",
+ "model": "gemini-3.5-flash-lite",
+ "thesisEventId": "thesis:cand:20261228:CR-1.0:000990:v1:gemini-3.5-flash-lite",
+ "rebuttalEventId": "rebut:cand:20261228:CR-1.0:000990:v1:gemini-3.5-flash-lite",
+ "contextOnly": true,
+ "quarter": "2026년 3분기 주당순이익 670원(공시 20261113), 1년 전 같은 기간 2,237원. 70% 감소.",
+ "scenarios": [
+  {
+   "id": "P1",
+   "kind": "business",
+   "story": "주요 종속기업인 DB월드가 영위하는 골프장 산업에서 해외여행 활성화로 이용객 성장세가 둔화되는 추세가 이어졌다면, 실적 부진 우려가 커지면서 주가 하락으로 이어졌을 것이다.",
+   "claim": "주요 종속기업인 DB월드가 영위하는 골프장 산업은 앤데믹 이후 대체재인 해외여행이 활성화되면서 골프장 이용객의 성장세가 둔화되고 있는 어려움 속에서 수도권과 가까운 입지, 품질 높은 코스 관리, 우수한 고객 서비스를 통해 고객에게 다양한 경험과 만족을 제공하고 있습니다.",
+   "quote": "주요 종속기업인 DB월드가 영위하는 골프장 산업은 앤데믹 이후 대체재인 해외여행이 활성화되면서 골프장 이용객의 성장세가 둔화되고 있는 어려움 속에서 수도권과 가까운 입지, 품질 높은 코스 관리, 우수한 고객 서비스를 통해 고객에게 다양한 경험과 만족을 제공하고 있습니다.",
+   "evidenceId": "decode:000990:20261113001333#17",
+   "watch": "골프장 이용객 방문 추이 및 관련 종속기업의 실적 발표를 주시한다."
+  },
+  {
+   "id": "P2",
+   "kind": "finance",
+   "story": "Ceria Slurry 단가의 주요 원재료인 Ce-Carbonate 국제가가 인상되면서 원가 부담이 가중되었다면, 수익성 악화로 이어져 주가 하락을 불러왔을 것이다.",
+   "claim": "- Chemical : Ceria Slurry 단가의 주요 원재료인 Ce-Carbonate 45~50%의 26년 3분기 국제가는 26년 2분기 $2,288 대비 $2,313으로 인상되었습니다.",
+   "quote": "- Chemical : Ceria Slurry 단가의 주요 원재료인 Ce-Carbonate 45~50%의 26년 3분기 국제가는 26년 2분기 $2,288 대비 $2,313으로 인상되었습니다.",
+   "evidenceId": "decode:000990:20261113001333#07",
+   "watch": "주요 원재료 국제 가격 변동 추이와 분기별 원가율 변화를 확인한다."
+  }
+ ],
+ "findings": [],
+ "verification": {
+  "scenariosTotal": 2,
+  "dropped": [],
+  "inspected": 6,
+  "findingsIgnored": 0
+ }
+}
