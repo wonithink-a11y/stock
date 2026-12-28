@@ -1,0 +1,22 @@
+sector,metric,source,url,access,key,cycle,history_from,latest_seen,published_at,pit,checked_on,note
+공통,선수금(계약부채)·수주잔고(RPO)·연구개발비,SEC XBRL frames,https://data.sec.gov/api/xbrl/frames/,확인,불필요,분기,미확인,2026-09-30 분기,공시 접수일(companyfacts 의 filed),좋음,2026-12-28,2026-3분기 회사 수: 선수금 유동 1550 · RPO 685 · 연구개발비 1622. 안 내는 회사가 많아 미확인으로 둔다
+공통,공시 본문에 특정 낱말을 쓴 문서 수,SEC 전문검색,https://efts.sec.gov/LATEST/search-index,확인,불필요,매일,미확인(2025-10 까지 확인),2026-12-24,공시 접수일,좋음,2026-12-28,가끔 HTTP 500 — 다시 부르면 됨. 낱말은 미리 고정해야 한다
+공통,업종별 매출 가속 회사 비율,우리 선별표 screen-YYYY-MM.csv,../screen-2026-12.csv,확인,불필요,묶음마다(4·6·9·12월),2026-12,2026-12-24,공시 접수일,좋음,2026-12-28,새 수집 없음. 1단계 통과 874개 기준
+공통,기관 보유 변화,SEC 13F(저장소에 이미 있음),docs/data/us-13f.json,확인,불필요,분기,미확인,미확인,분기 말 뒤 최대 45일 지연,보통,2026-12-28,관심종목·집중 운용사만 있어 후보 19개를 다 덮지 않는다
+공통,임원·대주주 매매 내용(Form 4),SEC 공시 본문,https://www.sec.gov/Archives/,막힘,연락처 있는 User-Agent 필요,매일,미확인,미확인,접수일,좋음,2026-12-28,일반 이름으로는 403. 건수만 submissions 로 셀 수 있고 매수·매도 구분은 못 한다
+공통,IPO 건수·공모 규모,SEC 통계 페이지,https://www.sec.gov/data-research/statistics-data-visualizations/initial-public-offerings-ipos,막힘,연락처 있는 User-Agent 필요,미확인,미확인,미확인,미확인,미확인,2026-12-28,일반 이름으로는 403
+공통,수주·생산·물가 지표,FRED CSV,https://fred.stlouisfed.org/graph/fredgraph.csv,이 PC 에서 실패,불필요,월,미확인,미확인,CSV 에는 발표일이 없음(ALFRED 필요),나쁨,2026-12-28,시간 초과·끊김. 저장소의 GitHub Actions 는 같은 주소로 2026-12-25 정상 수집(macro.json)
+공통,산업별 GDP·투입산출,BEA API,https://apps.bea.gov/api/data,키 필요,가입 필요(무료 여부 공식 확인 전),분기,미확인,미확인,미확인,미확인,2026-12-28,키 없이는 503·빈 응답
+AI 인프라,"데이터센터 건설비(민간, 계절조정 연율)",Census 건설지출,https://www.census.gov/construction/c30/xlsx/privsatime.xlsx,확인,불필요,월(약 1개월 지연),1993-01 (데이터센터 칸의 시작은 미확인),2026-10 잠정,파일에 발표일 표기,보통 — 지난 값이 고쳐짐(p·r 표시). 받을 때마다 원본 보관,2026-12-28,파일 하나에 데이터센터·전력·제조시설이 같이 있다
+AI 인프라,10-Q 에 data center 를 쓴 문서 수,SEC 전문검색,https://efts.sec.gov/LATEST/search-index,확인,불필요,분기,미확인,2026-12-24,공시 접수일,좋음,2026-12-28,유행어를 재는 것이지 매출이 아니다
+바이오·의료,기업 임상 2·3상 첫 게시 건수,ClinicalTrials.gov API v2,https://clinicaltrials.gov/api/v2/studies,확인,불필요,매일,미확인(2024 까지 확인),2026-11,첫 게시일(StudyFirstPostDate),좋음,2026-12-28,회사 이름으로도 조회된다
+바이오·의료,신약 승인 이력,openFDA drugsfda,https://api.fda.gov/drug/drugsfda.json,확인,불필요,주(추정),미확인,2026-12-22 갱신,승인일,좋음,2026-12-28,29537건. 회사 이름 표기가 달라 손으로 이어야 한다
+바이오·의료,의료기기 허가(510k·PMA),openFDA device,https://api.fda.gov/device/510k.json,확인,불필요,주(추정),미확인,2026-12-14 갱신,결정일,좋음,2026-12-28,177032건
+바이오·의료,정부 중소기업 연구비(SBIR/STTR 1단계),NIH RePORTER,https://api.reporter.nih.gov/v2/projects/search,확인,불필요,주(추정),미확인,회계 2026,지급 통지일(필드 확인 전),미확인,2026-12-28,회계 2026 R43·R44 1106건
+산업 자동화·로봇,기계 신규수주·핵심 자본재 수주,Census M3 API,https://api.census.gov/data/timeseries/eits/m3,키 필요,가입 필요(무료 여부 공식 확인 전),월,미확인,미확인,미확인,나쁨(수정됨),2026-12-28,키가 없으면 Missing Key. FRED 의 A33SNO·NEWORDER 가 대신이나 Actions 에서만
+산업 자동화·로봇,제조시설 건설비,Census 건설지출,https://www.census.gov/construction/c30/xlsx/privsatime.xlsx,확인,불필요,월(약 1개월 지연),1993-01,2026-10 잠정,파일에 발표일 표기,보통 — 원본 보관,2026-12-28,로봇 수요 자체가 아니라 공장 투자다
+우주·방산,항공우주 제조 정부 계약액(NAICS 3364),USAspending API,https://api.usaspending.gov/api/v2/search/spending_over_time/,확인,불필요,매일,회계 2008,회계 2026,계약 행위일(나중에 추가 입력됨),보통 — 늦게 들어오는 계약이 있어 받은 날을 같이 적는다,2026-12-28,회사 이름으로도 조회된다. 대형 계약 하나가 연도를 바꾼다
+우주·방산,특허,PatentsView · USPTO ODP,https://api.uspto.gov/,막힘,USPTO 키 필요(무료 여부 공식 확인 전),미확인,미확인,미확인,출원 공개일,미확인,2026-12-28,옛 PatentsView API 는 웹페이지만 돌려주고 새 주소는 연결 안 됨. ODP 는 401
+에너지 전환,전력시설 건설비,Census 건설지출,https://www.census.gov/construction/c30/xlsx/privsatime.xlsx,확인,불필요,월(약 1개월 지연),1993-01,2026-10 잠정,파일에 발표일 표기,보통 — 원본 보관,2026-12-28,석유·가스가 섞여 있다
+에너지 전환,전력 판매량·발전량,EIA API v2,https://api.eia.gov/v2/,키 필요,가입 필요(무료 여부 공식 확인 전),월,미확인,미확인,미확인,미확인,2026-12-28,키가 없으면 API_KEY_MISSING
+에너지 전환,전기장비 정부 계약액(NAICS 3359),USAspending API,https://api.usaspending.gov/api/v2/search/spending_over_time/,확인,불필요,매일,미확인,회계 2026,계약 행위일(나중에 추가 입력됨),보통,2026-12-28,12억 달러 규모로 작아 업종 흐름을 대표하지 못한다
