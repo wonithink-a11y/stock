@@ -80,6 +80,40 @@ for s in [s for s in S if s["stage"] in ("2", "4", "3~5", "선정")]:
         diff += 1
         print(f"      1년 합 차이: {s['ticker']} 계산 {f(s['ttm']) / 1e6:.1f} vs frames {hit / 1e6:.1f} 백만 달러 [{s['stage']}]")
 ok("1년 매출 합이 frames 와 일치(0.5% 안)", diff <= .02 * (same + diff), f"일치 {same}, 차이 {diff}, 대조 불가 {na}")
+# 라-2. 재무를 다시 고쳐 낸 회사: 4분기(연간 − 9개월)를 같은 때 나온 공시끼리 빼면 성장 통과가 바뀌는가(민감도 — 규칙은 그대로)
+plain = U.quarters
+
+
+def same_vintage(rows):
+    d, q, by = U.dedupe(rows), plain(rows), {}
+    for a, b in d:
+        if a:
+            by.setdefault(a, []).append(b)
+    direct = {b for a, b in d if a and 75 <= U.days(a, b) <= 120}
+    for a, es in by.items():
+        es.sort()
+        for e0, e1 in zip(es, es[1:]):
+            if 75 <= U.days(e0, e1) <= 120 and e1 not in direct:
+                first = d[(a, e1)][1]
+                v1 = [r[2] for r in rows if (r[0], r[1], r[3]) == (a, e1, first)]
+                v0 = [r[2] for r in sorted(rows, key=lambda r: r[3]) if (r[0], r[1]) == (a, e0) and r[3] <= first]
+                if v0:
+                    q[e1] = v1[-1] - v0[-1]
+    return q
+
+
+grow = lambda r: bool(r) and r["g1"] >= .25 and r["gq"] >= .20 and (r["g2"] or -1) >= .25  # noqa: E731
+moved, flip = 0, []
+for s in [s for s in S if s["stage"] in ("2", "4", "3~5", "선정")]:
+    F = U.get_facts(m, int(s["cik"]), base)
+    r0 = U.revenue(F, base)
+    U.quarters = same_vintage
+    r1 = U.revenue(F, base)
+    U.quarters = plain
+    moved += r1 is None or abs(r1["ttm"] / r0["ttm"] - 1) > .005
+    if grow(r0) != grow(r1):
+        flip.append(f"{s['ticker']}[{s['stage']}]")
+print(f"      4분기 계산 민감도: 1년 합이 0.5% 넘게 달라지는 회사 {moved}, 성장 통과가 바뀌는 회사 {flip}")
 # 마·바. 후보와 비교군: 분할, 주식 수
 for x in D["candidates"] + D["controls"]:
     t, y = U.quote(m, net.submission(m, x["cik"]))

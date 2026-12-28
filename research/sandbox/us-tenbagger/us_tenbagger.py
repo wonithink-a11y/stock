@@ -450,7 +450,7 @@ def select():
         led[x["cik"]] = {"stage": "선정" if x in sel else "3~5", "reason": tag, **{k: x[k] for k in ("cap", "ttm", "end", "g1", "gq", "g2", "gm", "opm", "opm_prev", "runway", "dil", "price_pct")},
                          "fails": "|".join(CHECKS[k] for k in x["fails"]), "unknown": "|".join(CHECKS[k] for k in x["unknown"])}
     assert set(led) == set(ciks), "사유 없는 회사가 있다"
-    cols = ["cik", "ticker", "name", "sic", "stage", "reason", "cap", "ttm", "end", "g1", "gq", "g2", "gm", "opm", "opm_prev", "runway", "dil", "price_pct", "fails", "unknown"]
+    cols = ["cik", "ticker", "name", "sic", "stage", "reason", "cap", "adv", "ttm", "end", "g1", "gq", "g2", "gm", "opm", "opm_prev", "runway", "dil", "price_pct", "fails", "unknown"]
     with (HERE / f"screen-{base[:7]}.csv").open("w", encoding="utf-8", newline="") as h:
         w = csv.DictWriter(h, cols, lineterminator="\n")
         w.writeheader()
@@ -536,13 +536,13 @@ def render(d):
     L += ["", "즉시 탈락 뒤 남은 회사의 기준별 결과:", "", "| 기준 | 통과 | 미달 | 미확인 |", "|---|---:|---:|---:|"]
     L += [f"| {CHECKS[k]} | {v.get('통과', 0)} | {v.get('미달', 0)} | {v.get('미확인', 0)} |" for k, v in d["checks"].items()]
     L += ["", "## 후보", "",
-          "| # | 기호 | 회사 | 갈래 | 시총(억$) | 매출 1년 | 그 전 1년 | 최신 분기 | 매출총이익률 | 영업이익률(1년 전) | 현금 버팀 | 주식 수 증가 | 시총/매출 | 미달 | 미확인 |",
-          "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|"]
+          "| # | 기호 | 회사 | 갈래 | 시총(억$) | 매출 1년 | 그 전 1년 | 최신 분기 | 매출총이익률 | 영업이익률(1년 전) | 현금 버팀 | 주식 수 증가 | 시총/매출 | 미달 | 미확인 | 자료 |",
+          "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|"]
     for i, r in enumerate(d["candidates"], 1):
         L.append(f"| {i} | {r['ticker']} | {r['name']} | {r['branch']} | {r['cap'] / 1e8:.1f} | {P(r['g1'])} | {P(r['g2'])} | {P(r['gq'])} | {P(r['gm'])} | "
                  f"{P(r['opm'])} ({P(r['opm_prev'])}) | {M(r['runway'])} | {P(r['dil'], 1)} | {r['ps']:.1f} | "
-                 f"{', '.join(CHECKS[k] for k in r['fails']) or '없음'} | {', '.join(CHECKS[k] for k in r['unknown']) or '없음'} |")
-    L += ["", "## 후보별 메모", ""]
+                 f"{', '.join(CHECKS[k] for k in r['fails']) or '없음'} | {', '.join(CHECKS[k] for k in r['unknown']) or '없음'} | {'유보' if r['unknown'] else '완비'} |")
+    L += ["", "자료 '유보' = 여섯 기준 중 못 구한 값이 있는 회사. 값을 지어내지 않았고, 그 기준은 통과로 치지 않았다.", "", "## 후보별 메모", ""]
     for i, r in enumerate(d["candidates"], 1):
         gm = f"매출총이익률 {(r['gm'] - .05) * 100:.0f}% 아래" if r["gm"] is not None else "매출총이익률이 공시되면 50%(소프트웨어 70%) 미달"
         L += [f"### {i}. {r['ticker']} — {r['name']}",
