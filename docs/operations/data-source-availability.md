@@ -139,7 +139,8 @@ pykrx 공매도 함수를 실제 호출(정찰종목 005930·000660, A4와 동�
 
 A4 가 멈춘 영향: `foreign_flow5d_v1`·`factor_earnings_yield_v1` 두 모의 슬리브의 종목 갱신 정지(`refresh-selections` 가 매달 일부
 실패로 알리는 것은 정상이다), A5 채점의 수급 축에 새 달 자료 없음.
+월간 점검 #28(기타법인 순매수 ETC10)은 새 신호월이 대기로만 남는다 — 코드가 A4 자료 없는 달을 기록하지 않는다.
 
 남은 KRX 경로(예약 없음, 수동으로도 돌리지 않는다): `short-selling-a8`·`build-etf-etn-supply-demand`·`expand-universe`·`probe-*krx*` 워크플로,
-월간 점검의 업종지수 20개(`run_sideways_regime_forward.py --collect`).
+업종지수 20개(`run_sideways_regime_forward.py --collect` — 월간 점검에서 뺐고, 이 지수로만 계산하는 횡보 국면 M 관찰은 중단).
 이미 공개 저장소에 있는 KRX 원자료(수급 632MB·공매도 69MB)를 어떻게 할지는 정하지 않았다. 네이버 이용 조건도 확인하지 않았다.
