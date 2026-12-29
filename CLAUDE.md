@@ -40,6 +40,7 @@ Validated against
             ★ ETF 상승 단계 감지(12-29, E): 6신호×3보유 BH 1,422 통과 0 REJECT — 같은 표본 재절단 금지, findings/etf-stage-explore-results-2026-12.md.
             ★ 몇 배 오른 종목의 출발점(12-30, E, 3년 보유): 영상 방식(크게 빠짐·성장·현금·증자 적음)·문헌 방식 등 10칸 REJECT(K 1,440). 고점 −50% 매수는
               월 −56bp, 문헌 방식은 −70% 손실만 7.2→1.1% 로 줄고 5배 비율은 그대로. 같은 표본 재절단 금지, findings/multibagger-3y-explore-results-2026-12.md.
+              변수 확장 42칸(1·3년, 적자 축소·흑자 전환·투자 유치·모형)도 REJECT(K 1,482), 투자 유치 회사는 크게 잃는 비율이 더 큼 — findings/multibagger-wide-explore-results-2026-12.md.
             ★ 옵션 만기 주(12-12, E): 9칸 REJECT. 코스닥 둘째 목요일 강세는 사후 관찰 → forward 60개월(#45), findings/option-expiry-week-explore-results-2026-12.md.
   다음      연구 라인 대부분 종결. 회계·가치·품질 축도 RP-2.0 S·E 로 열림(누적 K 큼). 정식 시작은 스킬 `preregistered-research`.
             파이프라인(발굴~매도): P1~P5·P7 가동(11-16) — `pipeline/` + `pipeline.yml`(평일 20:40 KST, 후보 20 → 새 사건에 Gemini 논리·반증 →

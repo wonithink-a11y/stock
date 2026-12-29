@@ -8,8 +8,8 @@
 |---|---:|
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
-| 기각 | 192 |
-| 사전등록 문서(결과는 별도 파일) | 286 |
+| 기각 | 193 |
+| 사전등록 문서(결과는 별도 파일) | 287 |
 | 정보·탐색 | 60 |
 | 미분류 | 252 |
 
@@ -117,10 +117,11 @@
 | 2026-08-26 | HOLD | kr | [pbr-combined-invvol-weighting-2026-08.md](pbr-combined-invvol-weighting-2026-08.md) | 역변동성 가중이 동일비중 대비 CAGR -0.19%p·MDD 소폭 개선·Sharpe +0.0002로 사실상 무승부 - 단일 실행·단일 창 결과라 유효/무효 어느 쪽도 결론 보류 |
 | 2026-08-23 | HOLD | kr | [pbr-sizing-macro-continuous-2026-08.md](pbr-sizing-macro-continuous-2026-08.md) | 미국10Y 연속 비중축소가 이진 필터 대비 MDD·Calmar 개선이나 Sharpe 개선이 오차범위(+0.0047) - 채택할 만큼 명확한 개선은 아니어서 연구 후보로 남기고 production 결… |
 
-## 기각 (192)
+## 기각 (193)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-30 | REJECT | kr | [multibagger-wide-explore-results-2026-12.md](multibagger-wide-explore-results-2026-12.md) | 신호: 없음(BH 미달) · 경제성: 미달. 요청 조건(버틸 현금 + 적자 축소·흑자 전환 + 고점 −30%)은 1년 3배 도달이 9.3%(전체 4.4%)지만 9개 해 중 4개만 이겼고 월 +53b… |
 | 2026-12-30 | REJECT | kr | [multibagger-3y-explore-results-2026-12.md](multibagger-3y-explore-results-2026-12.md) | 신호: 없음(BH 미달) · 경제성: 미달. 영상 방식(크게 빠짐 + 매출 성장 + 현금 + 증자 적음)은 해마다 2~23종목뿐이고 월 +47bp 지만 t 0.81, 3년 중앙값 −26.8%. 크게… |
 | 2026-12-29 | REJECT | kr | [etf-stage-explore-results-2026-12.md](etf-stage-explore-results-2026-12.md) | 신호: 없음(BH 1,422 통과 0/18) · 경제성: 미달. 조용한 유입(S1)·추세 전환(S2)·유입 동반 전환(S12)은 한국에서 0 근처이고 S1 은 미국에서 음(−). 가장 나은 칸은 '… |
 | 2026-12-28 | REJECT | kr | [risk-state-explore-results-2026-12.md](risk-state-explore-results-2026-12.md) | 신호: 없음 · 경제성: 해당 없음(수익 시험이 아님) — 3년 연속 영업적자 종목의 7.68%가 1년 안에 장기 정지·상장폐지를 겪었지만, 변동성만 보고 고른 같은 수의 종목도 6.98%였다. 차… |
@@ -314,10 +315,11 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (286)
+## 사전등록 문서(결과는 별도 파일) (287)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-30 | PREREGISTERED | kr | [multibagger-wide-explore-prereg-2026-12.md](multibagger-wide-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 앞 시험(10칸 REJECT)에서 안 본 변수 — 적자 축소·흑자 전환·투자 유치·현금 비중·업종 흐름 등 — 가운데 1년·3년 뒤 크게 오르는 종목을 더… |
 | 2026-12-30 | PREREGISTERED | kr | [multibagger-3y-explore-prereg-2026-12.md](multibagger-3y-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 많이 빠진 중소형 성장주를 현금·증자로 거르면(영상 방식) 3년 뒤 몇 배 오르는 종목이 더 많고 평균 수익도 높은가. 문헌 방식(작고 싸고 돈 벌고 증자… |
 | 2026-12-29 | PREREGISTERED | kr | [etf-stage-explore-prereg-2026-12.md](etf-stage-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 전달 제안(2026-12-29) — "ETF 가 크게 오르기 전에 자금 유입 → 추세 전환 → 정배열 → 강세 → 과열 단계로 초기 상승을 잡을 수… |
 | 2026-12-28 | PREREGISTERED | kr | [risk-state-explore-preregistration-supplement-2026-12.md](risk-state-explore-preregistration-supplement-2026-12.md) | 신호: (미측정) · 경제성: (해당 없음). 사전등록 1.0 에 빠진 정의 둘과 집계 오류 하나를 결과를 보기 전에 바로잡는다. |
