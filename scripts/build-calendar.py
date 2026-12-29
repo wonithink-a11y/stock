@@ -25,10 +25,9 @@ from datetime import date
 FROM = os.environ.get("CAL_FROM", "20140101")
 TO = os.environ.get("CAL_TO", date.today().strftime("%Y%m%d"))
 ANALYSIS_FROM = os.environ.get("CAL_ANALYSIS_FROM", "2016-01-01")
-KOSPI_INDEX = "1001"
-PROXY_TICKERS = ["005930", "000660"]   # 폴백용. 2014년 이전 상장 + 정지 이력 사실상 없음
+PROXY_TICKERS = ["005930", "000660"]   # 2014년 이전 상장 + 정지 이력 사실상 없음
 OUT = "data/backfill/calendar.json"
-# KRX 지수 경로로 만든 마지막 캘린더의 거래일(고정). 폴백이 못 주는 앞 구간을 채운다.
+# 옛 KRX 지수 경로로 만든 캘린더의 거래일(고정). 네이버가 못 주는 앞 구간을 채운다.
 SEED = "config/backfill/calendar-kr-seed.json"
 
 # 지표 lookback의 최댓값. criteria의 technical 파라미터가 늘어나면 여기도 올린다.
@@ -65,34 +64,18 @@ def _retry(fn, what):
     return None
 
 
-def _fetch_via_index():
-    """KOSPI 지수 일봉.
-    name_display=False 필수 — True면 pykrx가 지수명 테이블(전체지수기본정보)을 조회하는데,
-    그 조회가 실패하면 @dataframe_empty_handler가 빈 DF를 돌려주고
-    self.df.loc[ticker,'지수명']이 KeyError로 터진다. 지수명은 캘린더에 쓰지 않는다.
-    """
-    from pykrx import stock
-    days = set()
-    for y, f, t in _years():
-        df = _retry(lambda f=f, t=t: stock.get_index_ohlcv_by_date(
-            f, t, KOSPI_INDEX, name_display=False), f"index {y}")
-        if df is None or df.empty:
-            continue
-        days.update(d.strftime("%Y-%m-%d") for d in df.index)
-    return days
-
-
 def _fetch_via_stocks():
-    """폴백 — 대형주 일봉의 합집합.
-    주식 엔드포인트는 지수 티커 테이블 경로를 타지 않는다. 두 종목의 합집합이라
-    한쪽이 거래정지된 날도 다른 쪽이 메운다.
+    """대형주 일봉의 합집합 — 한쪽이 거래정지된 날도 다른 쪽이 메운다.
+    adjusted=True 는 네이버 경로다. False 로 바꾸면 자동 수집이 금지된 KRX 로 간다
+    (2026-12-29 에 KRX 지수 경로를 뺀 이유).
     """
     from pykrx import stock
     days, per = set(), {}
     for tkr in PROXY_TICKERS:
         got = set()
         for y, f, t in _years():
-            df = _retry(lambda f=f, t=t, k=tkr: stock.get_market_ohlcv_by_date(f, t, k),
+            df = _retry(lambda f=f, t=t, k=tkr: stock.get_market_ohlcv_by_date(
+                f, t, k, adjusted=True),
                         f"{tkr} {y}")
             if df is None or df.empty:
                 continue
@@ -104,25 +87,16 @@ def _fetch_via_stocks():
 
 
 def fetch_trading_days():
-    """지수 → 대형주 순으로 시도한다. 어느 경로를 썼는지는 calendar.json의 source에 남긴다."""
-    try:
-        import pykrx
-        print(f"pykrx {getattr(pykrx, '__version__', 'unknown')}")
-    except Exception:
-        pass
-
-    for label, fn in (("pykrx:index_ohlcv:1001", _fetch_via_index),
-                      ("pykrx:market_ohlcv:" + "+".join(PROXY_TICKERS), _fetch_via_stocks)):
-        print(f"[수집] {label}")
-        days = fn()
-        # 연 240일 × 기간의 80% 미만이면 부분 실패다. 조용히 넘기면 forward return 오프셋이 통째로 어긋난다.
-        need = int((int(TO[:4]) - int(FROM[:4]) + 1) * 240 * 0.8)
-        if len(days) >= need:
-            print(f"    → {len(days)}일 확보 (기준 {need})")
-            return sorted(days), label
-        print(f"    → {len(days)}일뿐 (기준 {need}) — 다음 경로로 폴백")
-
-    raise RuntimeError("모든 수집 경로 실패 — 거래일을 복원할 수 없다")
+    """어느 경로를 썼는지는 calendar.json의 source에 남긴다."""
+    label = "pykrx:market_ohlcv:" + "+".join(PROXY_TICKERS)
+    print(f"[수집] {label}")
+    days = _fetch_via_stocks()
+    # 연 240일 × 기간의 80% 미만이면 부분 실패다. 조용히 넘기면 forward return 오프셋이 통째로 어긋난다.
+    need = int((int(TO[:4]) - int(FROM[:4]) + 1) * 240 * 0.8)
+    if len(days) < need:
+        raise RuntimeError(f"거래일 {len(days)}일뿐 (기준 {need}) — 거래일을 복원할 수 없다")
+    print(f"    → {len(days)}일 확보 (기준 {need})")
+    return sorted(days), label
 
 
 def build(days):
@@ -170,12 +144,16 @@ def validate(days, snapshots, month_first, warmup):
     chk(warmup >= REQUIRED_WARMUP,
         f"첫 스냅샷 이전 warm-up 거래일 {warmup} >= {REQUIRED_WARMUP}")
 
-    # 폴백 경로(대형주)는 KRX 롤링 3,000거래일만 줘서 시작일이 매일 밀린다. 거래일 수
+    # 대형주 경로는 최근 3,000거래일만 줘서 시작일이 매일 밀린다. 거래일 수
     # 기준만으로는 통과해 2.5주간 조용히 짧은 캘린더가 나갔다(2026-11-16~12-02, KRX 비번 만료).
     # 시작일이 FROM 근처(연초 휴장 감안 14일)가 아니면 A2a 가 '캘린더 밖 날짜'로 깨진다.
     limit = date(int(FROM[:4]), int(FROM[4:6]), int(FROM[6:])).toordinal() + 14
     chk(date(*map(int, days[0].split("-"))).toordinal() <= limit,
         f"캘린더 시작일 {days[0]} 이 FROM {FROM} + 14일 이내")
+    # 올해 조회만 실패하면 거래일 수 기준(80%)은 통과한다 — 끝 날짜도 같은 방식으로 본다.
+    end = date(int(TO[:4]), int(TO[4:6]), int(TO[6:])).toordinal() - 14
+    chk(date(*map(int, days[-1].split("-"))).toordinal() >= end,
+        f"캘린더 마지막일 {days[-1]} 이 TO {TO} - 14일 이내")
 
 
 def merge_seed(days, source):
