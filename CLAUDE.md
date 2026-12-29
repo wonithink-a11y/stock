@@ -337,7 +337,7 @@ manifest·`data/backfill/`은 대상에서 뺀다.
 ```
 바로 한다     저장소 데이터만 쓰는 순수 계산 백필·승격 — A5 채점 · exit-overlay ·
               docs/data/ 재빌드류 · deploy-pages · paper-trading-ui · 재배포
-              증분 수집 — A4 --start (KRX 무료·한도 없음, 15분)
+              증분 수집 — (A4 는 2026-12-29 중지. KRX 자동 수집 금지라 수동으로도 안 돌린다)
               정형 VM 운영 — git pull · 이미 등록된 systemd 유닛 재시작/1회 실행
 확인받는다    대량 수집 — A2b · A3b/c/d · 분봉 · A4 전량 재수집
                 (DART 4만콜·KIS 한도를 소진하면 그날 다른 작업까지 막힌다)

@@ -33,11 +33,10 @@ on:
         required: false
         default: ''
         type: string
-  schedule:
-    # 매월 2일 09:00 KST(00:00 UTC) - factor_earnings_yield_v1 등 A4 의존
-    # 페이퍼 트레이딩 전략의 월간 리밸런싱 전에 그 달 데이터가 준비되게 한다
-    # (config/policies/supplyDemand.v1.json의 incremental.cadenceNote 참고).
-    - cron: '0 0 2 * *'   # 00:00 UTC = 09:00 KST, 매월 2일
+  # ★ 예약 중지(2026-12-29, 사용자 결정) — data.krx.co.kr 이 자동화 수단에 의한 수집을
+  # 금지한다(docs/operations/data-source-availability.md 2026-12-29 절). 무료 공식 대체
+  # 경로가 없어 자료는 2026-12-24 에서 멈춘다. 수동 실행도 이용 조건이 풀리기 전엔 하지 않는다.
+  # 다시 켤 때: schedule: / - cron: '0 0 2 * *'   (매월 2일 09:00 KST)
 
 concurrency:
   group: backfill-supply-demand-a4
