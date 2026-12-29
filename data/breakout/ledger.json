@@ -2,7 +2,7 @@
  "version": "ZB-1.0",
  "asOf": {
   "us": "2026-12-28",
-  "kr": "2026-12-28"
+  "kr": "2026-12-29"
  },
  "records": [
   {
@@ -15,9 +15,20 @@
    "line": 192444.4444,
    "volx": 2.03,
    "stop": 188000.0,
-   "stopPct": 4.71,
-   "status": "waiting",
-   "top20": false
+   "stopPct": 5.05,
+   "status": "half",
+   "top20": false,
+   "entryDate": "2026-12-29",
+   "entry": 198000.0,
+   "target": 218000.0,
+   "legs": [
+    {
+     "date": "2026-12-29",
+     "px": 218000.0,
+     "w": 0.5
+    }
+   ],
+   "pct": 14.27
   },
   {
    "id": "ZB-1.0:kr:014820:2026-12-28",
@@ -30,8 +41,9 @@
    "volx": 3.65,
    "stop": 21350.0,
    "stopPct": 2.06,
-   "status": "waiting",
-   "top20": false
+   "status": "skipped",
+   "top20": false,
+   "closedDate": "2026-12-29"
   },
   {
    "id": "ZB-1.0:kr:068760:2026-12-28",
@@ -44,6 +56,67 @@
    "volx": 1.74,
    "stop": 40500.0,
    "stopPct": 4.93,
+   "status": "held",
+   "top20": false,
+   "entryDate": "2026-12-29",
+   "entry": 42600.0,
+   "target": 46800.0,
+   "legs": [],
+   "pct": 1.41
+  },
+  {
+   "id": "ZB-1.0:kr:009520:2026-12-29",
+   "market": "kr",
+   "symbol": "009520",
+   "name": "포스코엠텍",
+   "date": "2026-12-29",
+   "close": 12280.0,
+   "line": 12140.0,
+   "volx": 1.74,
+   "stop": 11790.0,
+   "stopPct": 3.99,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:009830:2026-12-29",
+   "market": "kr",
+   "symbol": "009830",
+   "name": "한화솔루션",
+   "date": "2026-12-29",
+   "close": 27350.0,
+   "line": 22709.0909,
+   "volx": 6.98,
+   "stop": 22600.0,
+   "stopPct": 17.37,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:214370:2026-12-29",
+   "market": "kr",
+   "symbol": "214370",
+   "name": "케어젠",
+   "date": "2026-12-29",
+   "close": 32900.0,
+   "line": 31485.0,
+   "volx": 1.67,
+   "stop": 29200.0,
+   "stopPct": 11.25,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:278280:2026-12-29",
+   "market": "kr",
+   "symbol": "278280",
+   "name": "천보",
+   "date": "2026-12-29",
+   "close": 27150.0,
+   "line": 26700.0,
+   "volx": 2.15,
+   "stop": 25100.0,
+   "stopPct": 7.55,
    "status": "waiting",
    "top20": false
   }
