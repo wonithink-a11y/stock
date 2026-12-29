@@ -21,7 +21,7 @@ CLAUDE.md 상태 블록(2026-10-25 기준) 에서 옮긴 표. 명령은 저장�
 | 14 | 업종 모멘텀 국면 | `run_sector_momentum_forward.py` | `reports/2026-10-sector-momentum-forward/` | 12개월(조기는 p<0.001만) · 24개월 최종 ≈2028-11 |
 | 15 | 결합 순위 h5 | `run_combined_rank_shadow.py` (패널 재구성 수 분) | `reports/2026-10-combined-rank-shadow/` | 마지막 성숙 신호일 ≥ 2027-10-13 |
 | 16 | 수익성 팩터 | `run_quality_forward.py` | `reports/2026-10-quality-forward/` | 12개월(≈2027-12) · 24개월 ≈2028-12 |
-| 17 | 횡보 국면 M | `run_sideways_regime_forward.py` (`--collect` 선행) | `reports/2026-10-sideways-regime-forward/` | 국면 달 outcome 24개 (≈2032) |
+| 17 | 횡보 국면 M **(중단 2026-12-29 — 건너뛴다)** | 없음. 재료인 업종지수 20개를 KRX 에서만 받아 왔고 자동 수집이 금지돼 새 기록을 만들 수 없다. 다른 출처로 바꾸면 사전등록과 다른 시험이다 | `reports/2026-10-sideways-regime-forward/` (signal 1건 보존, outcome 0) | 판정 없음(REJECT 아님). KRX 허락이나 같은 지수의 허용된 출처가 생기면 재개 검토 |
 | 18 | 장중 뉴스 1분 | `run_news_minute_forward.py --sync` 후 인자 없이 | `reports/2026-10-news-minute-forward/` | 갈래별 150건·6개월 |
 | 19 | 마감 30분 약세 | `run_close_weakness_forward.py --sync` 후 인자 없이 | `reports/2026-10-close-weakness-forward/` | 250 성숙일 (≈2027-10). 분봉은 VM 에만 쌓이니 월 1회 이상 |
 | 20 | 무한매수 하락일 2배 | `run_infbuy_dip_shadow.py` | `reports/2026-09-infbuy-dip-shadow/observations.jsonl` | 2028-09-29 |

@@ -26,7 +26,8 @@ forward 관측 약 20개를 한 번에 돌리는 절차다. 전부 **기록 전�
 | ETF OHLC | `python research/strategy-lab/collect_etf_ohlc_krx.py` | ETF 그림자, FB, 업종 ETF |
 | DART 공시 제목 | `python research/strategy-lab/collect_dart_event_titles.py --update` (≈3.4k콜, 한도 2만) | 업종 촉매, 뉴스 1분 |
 | 수출 | `python research/strategy-lab/collect_kcs_exports.py` | 업종 모멘텀 |
-| 업종지수 20개 | `python research/strategy-lab/run_sideways_regime_forward.py --collect` (KRX 로그인) | 횡보 국면 |
+
+★ 업종지수 20개(`run_sideways_regime_forward.py --collect`)는 **2026-12-29 수집 중단** — KRX 가 자동 수집을 금지한다(사용자 결정). 돌리지 않는다.
 
 DART 는 동시 2개 이하로만 돈다(IP 차단 사고 2026-10-19). 병렬로 몰아치지 않는다.
 
