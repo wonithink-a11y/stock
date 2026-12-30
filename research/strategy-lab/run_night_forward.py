@@ -197,8 +197,9 @@ def fb_panel(years_from=2026):
     return df.drop_duplicates(["date", "code"]).sort_values(["code", "date"]).reset_index(drop=True)
 
 
-def fb_rows(p, th=-0.005, liq=1e9):
-    """etf_nav_gap_explore.strategy() 의 필터 그대로. 반환 (신호 행, 날짜별 대조 평균)."""
+def fb_rows(p, th=-0.005, liq=1e9, exdate_fix=False):
+    """etf_nav_gap_explore.strategy() 의 필터 그대로. 반환 (신호 행, 날짜별 대조 평균).
+    exdate_fix=True 는 판정 때 참고값 전용(사전등록 FB 개정 1) — 분배락 제외를 NAV 가 빠진 당일로 본다."""
     nm = p["idx_name"].astype(str)
     p = p[nm.str.contains(eg.DOMESTIC) & ~nm.str.contains(eg.FOREIGN) & ~p["name"].astype(str).str.contains(eg.FOREIGN)]
     p = p[(p["close"] > 0) & (p["nav"] > 0) & (p["idx"] > 0)].sort_values(["code", "date"]).copy()
@@ -207,6 +208,8 @@ def fb_rows(p, th=-0.005, liq=1e9):
     p["dist_next"] = ((g["idx"].shift(-1) / p["idx"] - 1) - (g["nav"].shift(-1) / p["nav"] - 1)) > 0.002
     p["nxt_ex"] = (g["close"].shift(-1) / p["close"] - 1) - (g["idx"].shift(-1) / p["idx"] - 1)
     p["next_date"] = g["date"].shift(-1)
+    if exdate_fix:
+        p["dist_next"] = ((p["idx"] / g["idx"].shift(1) - 1) - (p["nav"] / g["nav"].shift(1) - 1)) > 0.002
     p = p[(p["val"] >= liq) & p["nxt_ex"].notna() & (p["nxt_ex"].abs() < 0.2)]
     sig = p[(p["gap"] <= th) & ~p["dist_next"]]
     ctrl = p[(p["gap"].abs() <= 0.002) & ~p["dist_next"]].groupby("date")["nxt_ex"].mean()
@@ -260,7 +263,17 @@ def fb_judge_compute(recs, n_boot=2000):
             "net_mean_bp": (m - FB_COST) * 1e4, "control_mean_bp": float(ctrl.mean() * 1e4) if len(ctrl) else None, "verdict": v}
 
 
-def fb_judge(report=REPORT, asof=None):
+def fb_sensitivity(p, asof):
+    """참고값(판정 불사용): 분배락 제외 날짜를 바로잡아 동결일~asof 를 다시 계산."""
+    sig, ctrl = fb_rows(p, exdate_fix=True)
+    sig = sig[(sig["date"] >= pd.Timestamp(FREEZE)) & (sig["next_date"] <= pd.Timestamp(asof))]
+    recs = [dict(date=st.d2s(d), nxt_ex=float(x), control_day_mean=ctrl.get(d)) for d, x in zip(sig["date"], sig["nxt_ex"])]
+    res = fb_judge_compute(recs)
+    res["verdict_if_used"] = res.pop("verdict")
+    return res
+
+
+def fb_judge(report=REPORT, asof=None, panel=None):
     recs = [r for r in st.read_jsonl(report / "fb.jsonl") if r["date"] >= FREEZE]
     jp = report / "fb-judgment.json"
     prev = json.load(open(jp, encoding="utf-8")) if jp.exists() else None
@@ -278,6 +291,10 @@ def fb_judge(report=REPORT, asof=None):
     if stage == 2 and res["verdict"] == "INCONCLUSIVE":
         res["verdict"] = "NOT_REPLICATED"
     res.update(stage=stage, asof=asof)
+    try:
+        res["sensitivity_exdate_fix"] = fb_sensitivity(fb_panel() if panel is None else panel, asof)
+    except Exception as ex:  # noqa: BLE001  참고값 실패가 판정을 막지 않는다
+        res["sensitivity_exdate_fix"] = dict(error=f"{type(ex).__name__}: {ex}")
     jp.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print("판정", res)
     return res
@@ -490,6 +507,24 @@ def selftest():
         n2 = fb_update(p, report=rep, verbose=False)
         check("FB 멱등", len(n1) == 2 and len(n2) == 0)
         check("FB 판정 시점 전 거부", fb_judge(report=rep) is None)
+    # FB 개정 1 — 분배락 전날(NAV 만 1% 먼저 빠진 날)은 현행에 남고 참고값에서 빠진다. 판정 값은 참고값과 무관
+    d = pd.bdate_range("2026-10-12", periods=301)
+    rng = np.random.default_rng(2)
+    gp = -0.01 + rng.normal(0, 0.0005, 301)
+    nav = np.where(np.arange(301) >= 150, 99.0, 100.0)
+    q = pd.DataFrame(dict(date=d, code="A", name="KODEX 200", idx_name="코스피 200", close=nav * (1 + gp), nav=nav, idx=1000.0, val=2e9))
+    cur, fix = ({st.d2s(x) for x in fb_rows(q, exdate_fix=b)[0]["date"]} for b in (False, True))
+    check("FB 참고값: 제외 날짜가 하루 뒤로", cur - fix == {st.d2s(d[150])} and fix - cur == {st.d2s(d[149])})
+    with tempfile.TemporaryDirectory() as td:
+        rep = Path(td)
+        fb_update(q, report=rep, verbose=False)
+        lines = st.read_jsonl(rep / "fb.jsonl")
+        r = fb_judge(report=rep, asof="2027-12-31", panel=q)
+        base = fb_judge_compute(lines)
+        check("FB 판정에 참고값 병기, 판정 값은 그대로", all(r[k] == base[k] for k in base) and r["sensitivity_exdate_fix"]["signals"] == len(fix))
+        (rep / "fb-judgment.json").unlink()
+        r2 = fb_judge(report=rep, asof="2027-12-31", panel=pd.DataFrame())
+        check("FB 참고값 실패해도 판정은 기록", r2["verdict"] == base["verdict"] and "error" in r2["sensitivity_exdate_fix"])
     rng = np.random.default_rng(1)
     recs = [dict(date=str(dd_), nxt_ex=float(x), control_day_mean=0.0) for dd_, x in zip(range(300), rng.normal(0.003, 0.002, 300))]
     check("FB 판정 계산: 뚜렷한 양 → ECONOMIC", fb_judge_compute(recs)["verdict"] == "ECONOMIC")
