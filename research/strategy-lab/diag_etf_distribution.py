@@ -2,8 +2,10 @@
 
     python research/strategy-lab/diag_etf_distribution.py [etf-ohlc 폴더]
 
-분배금 추정: 분배락일에는 NAV 가 기초지수보다 분배금만큼 더 빠진다. gap = 지수 수익 − NAV 수익.
-  추종형: gap > max(20bp, 그 ETF 평소 흔들림(MAD 환산 표준편차)의 6배) 이고 10% 미만인 날을 분배락으로 본다(세 가지 문턱을 같이 낸다).
+분배금 추정: NAV 가 기초지수보다 분배금만큼 더 빠진 날을 찾는다. gap = 지수 수익 − NAV 수익.
+  ★ KRX 의 NAV 는 분배락 **전 거래일**에 이미 분배금을 뺀 값이다. 시장 가격은 다음 거래일 시가에 떨어진다
+    → gap 이 난 날 T 의 분배금은 T 종가→T+1 시가 수익에 더한다(첫 판은 하루 앞에 붙여 틀렸다, 2026-12-31 정정).
+  추종형: gap > max(20bp, 그 ETF 평소 흔들림(MAD 환산 표준편차)의 6배) 이고 10% 미만인 날을 분배락 전 거래일로 본다(세 가지 문턱을 같이 낸다).
   액티브·지수값 없는 ETF 는 평소 흔들림이 커서 대부분 안 잡힌다 — 잡힌 비율을 함께 적는다.
 """
 import csv
@@ -80,8 +82,8 @@ print("\n검산 KODEX 200 추정 분배(2023~):", [(d.strftime("%Y-%m-%d"), roun
 for lo, mult in ((0.002, 6), (0.001, 5), (0.003, 10)):
     d = x.assign(dist=np.where((x.gap > np.maximum(lo, mult * x.sd)) & (x.gap < 0.1), x.gap, 0.0))
     m = {(t, i): v for t, i, v in zip(d.ticker, d.di, d.dist) if v}
-    nxt = pd.Series([m.get((t, i + 1), 0.0) for t, i in zip(u.ticker, u.di)], u.index)
-    now = pd.Series([m.get((t, i), 0.0) for t, i in zip(u.ticker, u.di)], u.index)
+    nxt = pd.Series([m.get((t, i), 0.0) for t, i in zip(u.ticker, u.di)], u.index)
+    now = pd.Series([m.get((t, i - 1), 0.0) for t, i in zip(u.ticker, u.di)], u.index)
     month = d[d.dist > 0].date.dt.month.value_counts().sort_index().to_dict()
     print(f"\n### 문턱 {lo:.1%}·{mult}배 — 추정 분배 {len(m)}건, ETF {len({t for t, _ in m})}개, 월별 {month}")
     summarize(u.on + nxt * 1e4, "분배금 더함(세전)", nxt)
