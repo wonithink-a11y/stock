@@ -56,7 +56,9 @@ def load_panel():
 
 
 def tr_returns(panel, code, cal):
-    """종가 수익 + 분배금 복원(기초지수 수익 − NAV 수익 > 0.2% 인 날 그 차이를 더함). cal 에 맞추고 상장 전은 NaN."""
+    """종가 수익 + 분배금 복원(기초지수 수익 − NAV 수익 > 0.2% 인 날 그 차이를 더함). cal 에 맞추고 상장 전은 NaN.
+    ★ KRX NAV 는 분배락 전 거래일에 이미 빠져 분배금이 하루 일찍 붙는다. 총수익은 같지만 하루·밤사이 연구에는 쓰지 않는다
+    (docs/control/ETF분배락-하루차이-점검-2026-12-31.md — 과거 결과 재현을 위해 계산은 그대로 둔다)."""
     c = panel[panel["code"] == code].set_index("date").sort_index()
     c = c[c["close"] > 0]
     pr = c["close"].pct_change()
