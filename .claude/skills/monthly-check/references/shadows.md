@@ -16,7 +16,7 @@ CLAUDE.md 상태 블록(2026-10-25 기준) 에서 옮긴 표. 명령은 저장�
 | 9 | 분기 실적 급변 B | `run_quarterly_growth_shadow.py --mature` · `--report` (시즌 직후 `--collect 2026Q3`) | `reports/2026-10-quarterly-growth-shadow/` | 만기 ≥300건 ∧ 분기 코호트 ≥4 (≈2027-11~12) |
 | 10 | 연속 상승 7일 | `run_streak7_shadow.py` | `reports/2026-10-streak7-forward/observations.jsonl` | 성숙 500건·24개월 `--judge` |
 | 11 | 52주 저점 × 실적 | `low52_fundamental_paths.py --forward` | `reports/2026-10-low52-forward/` | 12·18개월(≈2028-01·07) 중간, 24개월 최종 |
-| 12 | 야간 후보 3칸 | `run_night_forward.py --fa1` · ETF 증분 후 `--fb` | `reports/2026-10-night-forward/` | FA1 300건·12개월, FB 250일·12개월, FF ≈2029-01 |
+| 12 | 야간 후보 3칸 | `run_night_forward.py --fa1` · ETF 증분 후 `--fb` | `reports/2026-10-night-forward/` | FA1 300건·12개월, FB 250일·12개월(판정 때 분배락 정정 참고값 자동 병기 — 판정 불사용), FF ≈2029-01 |
 | 13 | 쿨라마기 돌파 | `qullamaggie_breakout.py --forward` | `reports/2026-10-qb-forward/` | 닫힌 거래 60건·24개월 |
 | 14 | 업종 모멘텀 국면 | `run_sector_momentum_forward.py` | `reports/2026-10-sector-momentum-forward/` | 12개월(조기는 p<0.001만) · 24개월 최종 ≈2028-11 |
 | 15 | 결합 순위 h5 | `run_combined_rank_shadow.py` (패널 재구성 수 분) | `reports/2026-10-combined-rank-shadow/` | 마지막 성숙 신호일 ≥ 2027-10-13 |
