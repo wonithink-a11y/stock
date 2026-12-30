@@ -2,7 +2,7 @@
  "version": "ZB-1.0",
  "asOf": {
   "us": "2026-12-29",
-  "kr": "2026-12-29"
+  "kr": "2026-12-30"
  },
  "records": [
   {
@@ -28,7 +28,7 @@
      "w": 0.5
     }
    ],
-   "pct": 14.27
+   "pct": 14.14
   },
   {
    "id": "ZB-1.0:kr:014820:2026-12-28",
@@ -62,7 +62,7 @@
    "entry": 42600.0,
    "target": 46800.0,
    "legs": [],
-   "pct": 1.41
+   "pct": 5.05
   },
   {
    "id": "ZB-1.0:kr:009520:2026-12-29",
@@ -74,9 +74,14 @@
    "line": 12140.0,
    "volx": 1.74,
    "stop": 11790.0,
-   "stopPct": 3.99,
-   "status": "waiting",
-   "top20": false
+   "stopPct": 4.46,
+   "status": "held",
+   "top20": false,
+   "entryDate": "2026-12-30",
+   "entry": 12340.0,
+   "target": 13440.0,
+   "legs": [],
+   "pct": 6.0
   },
   {
    "id": "ZB-1.0:kr:009830:2026-12-29",
@@ -89,8 +94,9 @@
    "volx": 6.98,
    "stop": 22600.0,
    "stopPct": 17.37,
-   "status": "waiting",
-   "top20": false
+   "status": "skipped",
+   "top20": false,
+   "closedDate": "2026-12-30"
   },
   {
    "id": "ZB-1.0:kr:214370:2026-12-29",
@@ -103,8 +109,9 @@
    "volx": 1.67,
    "stop": 29200.0,
    "stopPct": 11.25,
-   "status": "waiting",
-   "top20": false
+   "status": "skipped",
+   "top20": false,
+   "closedDate": "2026-12-30"
   },
   {
    "id": "ZB-1.0:kr:278280:2026-12-29",
@@ -117,6 +124,91 @@
    "volx": 2.15,
    "stop": 25100.0,
    "stopPct": 7.55,
+   "status": "skipped",
+   "top20": false,
+   "closedDate": "2026-12-30"
+  },
+  {
+   "id": "ZB-1.0:kr:068270:2026-12-30",
+   "market": "kr",
+   "symbol": "068270",
+   "name": "셀트리온",
+   "date": "2026-12-30",
+   "close": 232000.0,
+   "line": 226214.2857,
+   "volx": 1.53,
+   "stop": 224000.0,
+   "stopPct": 3.45,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:086520:2026-12-30",
+   "market": "kr",
+   "symbol": "086520",
+   "name": "에코프로",
+   "date": "2026-12-30",
+   "close": 78700.0,
+   "line": 73357.1429,
+   "volx": 2.5,
+   "stop": 72700.0,
+   "stopPct": 7.62,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:137400:2026-12-30",
+   "market": "kr",
+   "symbol": "137400",
+   "name": "피엔티",
+   "date": "2026-12-30",
+   "close": 28650.0,
+   "line": 27950.0,
+   "volx": 1.56,
+   "stop": 27150.0,
+   "stopPct": 5.24,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:207940:2026-12-30",
+   "market": "kr",
+   "symbol": "207940",
+   "name": "삼성바이오로직스",
+   "date": "2026-12-30",
+   "close": 1588000.0,
+   "line": 1495461.5385,
+   "volx": 1.88,
+   "stop": 1480000.0,
+   "stopPct": 6.8,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:302440:2026-12-30",
+   "market": "kr",
+   "symbol": "302440",
+   "name": "SK바이오사이언스",
+   "date": "2026-12-30",
+   "close": 39800.0,
+   "line": 37818.75,
+   "volx": 2.06,
+   "stop": 37650.0,
+   "stopPct": 5.4,
+   "status": "waiting",
+   "top20": false
+  },
+  {
+   "id": "ZB-1.0:kr:388720:2026-12-30",
+   "market": "kr",
+   "symbol": "388720",
+   "name": "유일로보틱스",
+   "date": "2026-12-30",
+   "close": 68400.0,
+   "line": 62587.5,
+   "volx": 2.89,
+   "stop": 62200.0,
+   "stopPct": 9.06,
    "status": "waiting",
    "top20": false
   }
