@@ -6,23 +6,27 @@ description: 코드를 바꾼 뒤 로컬 회귀(scripts/test-*)를 전부 돌리
 # 회귀 실행
 
 npm 프로젝트가 아니라 자동 발견이 없다 (절대 규칙 8). 돌리지 않으면 아무도 대신 돌려주지 않는다.
-`scripts/test-*.{py,js}` 55개를 전부 돌린다 — 실측 약 8초대(2026-10-25 로컬, 전부 통과). 위험이 작아 보여도 **항상 전부** 돌린다.
+`scripts/test-*.{py,js}` 를 전부 돌린다 — 91개, 6개 병렬로 1~2분(2026-12-31 로컬, 전부 통과). 명령 제한 시간은 300초로 준다(기본 2분에 걸릴 수 있다). 위험이 작아 보여도 **항상 전부** 돌린다.
 최적화 대상은 불필요한 신규 회귀 작성과 독립 검증이지 기존 회귀 실행이 아니다.
 
-## 실행 (한 번에)
+## 실행 (한 번에, 6개씩 병렬)
 
 ```bash
 export PYTHONIOENCODING=utf-8     # 먼저. 없으면 cp949 가 이모지에서 죽어 가짜 실패 3건이 난다
-fail=0
-for f in scripts/test-*.py scripts/test-*.js; do
-  case $f in *.py) r="python $f";; *) r="node $f";; esac
-  timeout 120 $r >/tmp/o.txt 2>&1 || { echo "FAIL $f"; tail -3 /tmp/o.txt; fail=$((fail+1)); }
-done
-echo "failures=$fail"
+L=$(mktemp -d); export L
+slow=$(printf 'scripts/test-%s.py ' autotrader-planonly risk-state-eval autotrader-dup autotrader-upbit)   # 오래 걸리는 것 먼저
+printf '%s\n' $slow scripts/test-*.py scripts/test-*.js | awk '!s[$0]++' | xargs -P 6 -I{} sh -c '
+  case "$1" in *.py) r=python;; *) r=node;; esac
+  o="$L/$(basename "$1").log"
+  timeout 120 "$r" "$1" >"$o" 2>&1 && echo ok >>"$L/pass" || { echo "FAIL $1"; tail -3 "$o"; }' _ {}
+echo "통과 $(wc -l <"$L/pass")/$(ls scripts/test-*.py scripts/test-*.js | wc -l)"
 git status --short
 ```
 
-통과 시 보고는 한 줄: "회귀 55/55 통과". 실패·경계조건·판정 변경이 있을 때만 상세히 쓴다.
+- 파일 목록은 `printf` 로 넘긴다. `ls` 결과를 넘기면 이름 끝에 `*` 가 붙어 `.py` 를 node 로 돌리고 수십 개가 거짓 실패한다(2026-12-31).
+- 동시 6개를 넘기지 않는다. 병렬에서만 실패한 파일은 혼자 다시 돌려 보고, 그때 통과하면 그 사실을 보고에 적는다.
+
+통과 시 보고는 한 줄: "회귀 N/N 통과". 실패·경계조건·판정 변경이 있을 때만 상세히 쓴다.
 
 ## 실패했을 때
 
