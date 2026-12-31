@@ -74,14 +74,14 @@ def basket(d, mask, col, n=N, seed=1):
 
 
 def run():
-    from us_daily_yahoo import load
+    load = lambda sym: pd.read_parquet(mb.LAB / "data/us-daily" / f"{sym}.parquet")  # noqa: E731
     dates, P, last, d = mb.prepare()
     import krx_daily_panel as kp
     ad, _, M, _, _ = kp.build()
     VAL = M["VAL"][(ad >= "2016-02-01") & (ad <= mb.END)]
     d = d[d.y <= max(YEARS)].reset_index(drop=True)
     d = outcomes(dates, P, last, d, VAL)
-    t = lambda c: d[c].fillna(False).astype(bool)  # noqa: E731
+    t = lambda c: d[c].eq(True)  # noqa: E731
     k = d.known
     safe = k & t("F3") & t("F4") & t("F5")
     rules = {"아무거나(자료 없는 회사 포함)": k | ~k, "아무거나(자료 있는 회사)": k, "빨리 큰 회사(매출 +25%)": k & t("F2"), "크게 빠진 회사(-50%)": k & t("F1"),
