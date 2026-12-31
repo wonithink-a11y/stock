@@ -2,7 +2,7 @@
 """본 수집 — 나스닥 소형주 표본의 가격을 Tiingo 무료로 받는다 (시험 nasdaq_smallcap_price_pilot.py 의 확보율 95% 이상일 때만).
 
 명단 = 2021·2022·2023 년 4월 말 세 날의 GitHub 명단. 세 무리를 합쳐 시험과 같은 sha256 순서로 받는다 → 어디서 멈춰도 해마다 무작위 표본이다.
-정각마다 시간당 한도가 풀리므로 429 면 다음 정각 1분 뒤까지 쉰다. 월 480종목에서 멈춘다. 원자료는 <출력 폴더>에만.
+정각마다 시간당 한도가 풀리므로 429 면 다음 정각 1분 뒤까지 쉰다. 월 480종목이면 달이 바뀔 때까지 쉬고, 2027-01 한도까지 쓰면 끝난다. 원자료는 <출력 폴더>에만.
 
   python -X utf8 research/sandbox/nasdaq_smallcap_collect.py <명단 폴더(nq2021.json …)> <출력 폴더>
 """
@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,6 +21,18 @@ import nasdaq_smallcap_price_pilot as pl  # noqa: E402
 
 DAYS = {2021: ("2021-04-28", "2021-04-29"), 2022: ("2022-04-28", "2022-04-29"), 2023: ("2023-04-27", "2023-04-28")}
 A, Z = "2020-04-01", "2026-12-30"
+LAST = "2027-01"   # 1월 한도까지 쓰고 끝낸다
+
+
+def month():
+    """Tiingo 의 달은 미국 동부 자정에 바뀐다(한국 1일 14시)."""
+    return (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m")
+
+
+def hour_wait(sym, why):
+    w = 3660 - time.time() % 3600
+    print(datetime.now(), sym, why, "— 다음 정각까지", int(w), "초", flush=True)
+    time.sleep(w)
 
 
 def union(folder):
@@ -42,22 +54,27 @@ def fetch(sym, out, k):
     f = out / f"{sym}.csv"
     while not f.exists():
         u = json.loads(pl.USAGE.read_text())
-        mo = date.today().strftime("%Y-%m")
+        mo = month()
         m = u.get(mo, [])
         if sym not in m and len(m) >= pl.CAP:
-            return None
+            if mo >= LAST:
+                return None
+            hour_wait(sym, "이달 480종목 — 달이 바뀌길 기다림")
+            continue
         q = urllib.request.Request(f"https://api.tiingo.com/tiingo/daily/{sym}/prices?startDate={A}&endDate={Z}&format=csv", headers={"Authorization": "Token " + k})
         try:
             t = urllib.request.urlopen(q, timeout=90).read().decode()
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                w = 3660 - time.time() % 3600
-                print(datetime.now(), sym, "429 — 다음 정각까지", int(w), "초", flush=True)
-                time.sleep(w)
+                hour_wait(sym, "429")
                 continue
             if e.code != 404:
                 raise
             t = ""
+        t = "" if t.strip() == "[]" else t
+        if t.strip() and not t.startswith("date"):   # 한도 안내문을 200 으로 줄 때 — 자료로 저장하지 않는다(교훈81)
+            hour_wait(sym, "자료가 아닌 답: " + t[:80].replace("\n", " "))
+            continue
         f.write_text(t, encoding="utf-8", newline="")
         u[mo] = sorted({*m, sym})
         pl.USAGE.write_text(json.dumps(u))
