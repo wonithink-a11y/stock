@@ -9,7 +9,7 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 193 |
-| 사전등록 문서(결과는 별도 파일) | 287 |
+| 사전등록 문서(결과는 별도 파일) | 288 |
 | 정보·탐색 | 60 |
 | 미분류 | 252 |
 
@@ -315,10 +315,11 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (287)
+## 사전등록 문서(결과는 별도 파일) (288)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2026-12-31 | PREREGISTERED | kr | [tenbag-basket-forward-preregistration-2026-12.md](tenbag-basket-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — 안전하고 싸고 작은 회사만 남기면 새 자료에서도 크게 잃는 종목이 줄어드는가, 수익도 나은가. 현실적 기대: F1 은 통과 가능성이 있다(과거 1… |
 | 2026-12-30 | PREREGISTERED | kr | [multibagger-wide-explore-prereg-2026-12.md](multibagger-wide-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 앞 시험(10칸 REJECT)에서 안 본 변수 — 적자 축소·흑자 전환·투자 유치·현금 비중·업종 흐름 등 — 가운데 1년·3년 뒤 크게 오르는 종목을 더… |
 | 2026-12-30 | PREREGISTERED | kr | [multibagger-3y-explore-prereg-2026-12.md](multibagger-3y-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 많이 빠진 중소형 성장주를 현금·증자로 거르면(영상 방식) 3년 뒤 몇 배 오르는 종목이 더 많고 평균 수익도 높은가. 문헌 방식(작고 싸고 돈 벌고 증자… |
 | 2026-12-29 | PREREGISTERED | kr | [etf-stage-explore-prereg-2026-12.md](etf-stage-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 전달 제안(2026-12-29) — "ETF 가 크게 오르기 전에 자금 유입 → 추세 전환 → 정배열 → 강세 → 과열 단계로 초기 상승을 잡을 수… |
