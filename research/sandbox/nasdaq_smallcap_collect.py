@@ -9,6 +9,7 @@
 import csv
 import io
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -33,6 +34,15 @@ def hour_wait(sym, why):
     w = 3660 - time.time() % 3600
     print(datetime.now(), sym, why, "— 다음 정각까지", int(w), "초", flush=True)
     time.sleep(w)
+
+
+def clean(t):
+    """CSV 는 그대로, '없는 기호'·빈 답은 "", 한도 안내문은 그대로(기다림), 그 밖은 None(멈춤)."""
+    if t.startswith("date"):
+        return t
+    if t.strip() in ("", "[]") or re.match(r"Error: Ticker '.*' not found", t):
+        return ""
+    return t if t.startswith("Error") and "run over" in t else None
 
 
 def union(folder):
@@ -71,8 +81,10 @@ def fetch(sym, out, k):
             if e.code != 404:
                 raise
             t = ""
-        t = "" if t.strip() == "[]" else t
-        if t.strip() and not t.startswith("date"):   # 한도 안내문을 200 으로 줄 때 — 자료로 저장하지 않는다(교훈81)
+        t = clean(t)
+        if t is None:
+            raise SystemExit(f"{sym}: 모르는 답 — 멈춤")
+        if t.startswith("Error"):   # 한도 안내문을 200 으로 준다 — 자료로 저장하지 않는다(교훈81)
             hour_wait(sym, "자료가 아닌 답: " + t[:80].replace("\n", " "))
             continue
         f.write_text(t, encoding="utf-8", newline="")
