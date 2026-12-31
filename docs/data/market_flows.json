@@ -1,29 +1,9 @@
 {
-  "updatedAt": "2026-12-31T02:07:38+09:00",
+  "updatedAt": "2027-01-01T02:19:08+09:00",
   "source": "m.stock.naver.com/api/index/{시장}/trend (일별, 억원 단위)",
   "markets": {
     "KOSPI": {
       "days": [
-        {
-          "date": "20261203",
-          "items": [
-            {
-              "name": "개인",
-              "net": -2275100000000,
-              "agg": false
-            },
-            {
-              "name": "기관합계",
-              "net": 681400000000,
-              "agg": true
-            },
-            {
-              "name": "외국인",
-              "net": 657200000000,
-              "agg": false
-            }
-          ]
-        },
         {
           "date": "20261204",
           "items": [
@@ -388,26 +368,6 @@
     },
     "KOSDAQ": {
       "days": [
-        {
-          "date": "20261203",
-          "items": [
-            {
-              "name": "개인",
-              "net": -361900000000,
-              "agg": false
-            },
-            {
-              "name": "외국인",
-              "net": 189000000000,
-              "agg": false
-            },
-            {
-              "name": "기관합계",
-              "net": 156900000000,
-              "agg": true
-            }
-          ]
-        },
         {
           "date": "20261204",
           "items": [
