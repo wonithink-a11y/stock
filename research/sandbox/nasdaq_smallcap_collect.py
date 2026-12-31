@@ -66,7 +66,7 @@ def fetch(sym, out, k):
         u = json.loads(pl.USAGE.read_text())
         mo = month()
         m = u.get(mo, [])
-        if sym not in m and len(m) >= pl.CAP:
+        if sym not in m and len(m) >= (500 if mo == "2026-12" else pl.CAP):   # 12월은 끝나는 달이라 남기지 않고 다 쓴다
             if mo >= LAST:
                 return None
             hour_wait(sym, "이달 480종목 — 달이 바뀌길 기다림")
