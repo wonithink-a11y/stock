@@ -42,7 +42,7 @@ def clean(t):
         return t
     if t.strip() in ("", "[]") or re.match(r"Error: Ticker '.*' not found", t):
         return ""
-    return t if t.startswith("Error") and "allocation" in t or "run over" in t else None
+    return t if t.startswith("Error") and "run over" in t else None
 
 
 def union(folder):
