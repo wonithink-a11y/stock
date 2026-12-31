@@ -26,9 +26,13 @@ TAGS = {"rev": ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues
         "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
         "cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
         "sti": ["ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"],
-        "sh": ["CommonStockSharesOutstanding", "CommonStockSharesIssued"], "wsh": ["WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"]}
+        "sh": ["CommonStockSharesOutstanding", "CommonStockSharesIssued"], "wsh": ["WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"],
+        # F-Score 비교용
+        "assets": ["Assets"], "ca": ["AssetsCurrent"], "cl": ["LiabilitiesCurrent"], "ltd": ["LongTermDebtNoncurrent", "LongTermDebt"],
+        "gp": ["GrossProfit"], "cogs": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"]}
+PREV = ("rev", "sh", "wsh", "ni", "assets", "ca", "cl", "ltd", "gp", "cogs")
 WANT = {t for v in TAGS.values() for t in v}
-FLOW = {"rev", "op", "pre", "ni", "cfo", "capex", "wsh"}
+FLOW = {"rev", "op", "pre", "ni", "cfo", "capex", "wsh", "gp", "cogs"}
 
 
 def norm(s):
@@ -95,7 +99,7 @@ def main():
             if r is not None:
                 g = G.get(r["adsh"], {})
                 d |= {"cik": r["cik"], "sic": r["sic"], "filed": int(r["filed"]), "period": int(r["period"])}
-                d |= {k: pick(g, k, r["period"]) for k in TAGS} | {"rev0": pick(g, "rev", r["period"], True), "sh0": pick(g, "sh", r["period"], True), "wsh0": pick(g, "wsh", r["period"], True)}
+                d |= {k: pick(g, k, r["period"]) for k in TAGS} | {k + "0": pick(g, k, r["period"], True) for k in PREV}
             rows.append(d)
     d = pd.DataFrame(rows)
     d.to_parquet(dst)
