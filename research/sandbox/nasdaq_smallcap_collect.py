@@ -97,21 +97,27 @@ def fetch(sym, out, k):
 def main():
     todo, out, k, res = union(Path(sys.argv[1])), Path(sys.argv[2]), pl.key(), {}
     out.mkdir(parents=True, exist_ok=True)
+    f = out / "_alias.json"
+    alias = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     print("합친 무리", len(todo), {y: sum(y in v for _, v in todo) for y in DAYS}, flush=True)
     for s, years in todo:
         r = fetch(s, out, k)
         if r is None:
             print("월 한도에서 멈춤", s)
             break
-        ok, via = match(r, years), {}
-        if not all(ok.values()):
-            q = fetch(s + "Q", out, k)
+        ok, via, q = match(r, years), {}, r
+        for n in (s + "Q", *alias.get(s, ())):   # 파산 표시 기호, 그다음 바뀐 기호(nasdaq_smallcap_alias.py)
+            if all(ok.values()):
+                break
+            q = fetch(n, out, k)
             if q is None:
-                print("월 한도에서 멈춤", s)
                 break
             for y, v in match(q, years).items():
                 if v and not ok[y]:
-                    ok[y], via[y] = True, s + "Q"
+                    ok[y], via[y] = True, n
+        if q is None:
+            print("월 한도에서 멈춤", s)
+            break
         res[s] = {"name": next(iter(years.values()))["name"], "ok": ok, "via": via}
         (out / "_match.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
         if len(res) % 25 == 0:
