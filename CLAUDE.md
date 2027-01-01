@@ -33,6 +33,8 @@ Validated against
               같은 표본 재절단 금지, findings/layer-money-flow-explore-results-2026-12.md.
             ★ 성장주(매출 +30%) 매도 방법 3종(12-27, E): 손절·목표·추세 모두 3개월 보유보다 낮음, REJECT. 하락 방어는 절반만 사는 것과 같음(연 2.1% vs 1.3%).
               화면 추천 표시 없음, 손절·목표 배수 재탐색 금지, findings/growth-exit-explore-results-2026-12.md.
+            ★ 나스닥 소형주 안전 거르기(01-01, C): 3년 −70% 이하 비율 안전 14% vs 아님 46%(p .0001) INFORMATION — 거르기일 뿐 10배 고르기 아님. 2차·추가 수집 없음,
+              같은 표본 재절단 금지, findings/nasdaq-safe-filter-results-2027-01.md.
             ★ 임원 장내매수(12-25, E): 단독 60일 비슷한 종목 대비 +2.9%p 탐색 통과, 그러나 중앙값 음·2025~ 코스피 대비 −7.9%p. 같은 표본 재절단 금지,
               forward 확인 진행 중(7c01d7a9 · 월간 점검 #50, 2028-07 무렵 1회 판정), findings/insider-owner-explore-results-2026-12.md.
             ★ 위험 상태(12-28, E): 3년 연속 영업적자의 장기 정지·폐지 비율 7.68% vs 같은 수의 변동성 상위 6.98%(p .22) REJECT — 위험 칸은 자료 표시로만,

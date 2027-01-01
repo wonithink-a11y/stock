@@ -42,7 +42,7 @@ def clean(t):
         return t
     if t.strip() in ("", "[]") or re.match(r"Error: Ticker '.*' not found", t):
         return ""
-    return t if t.startswith("Error") and "run over" in t else None
+    return t if "You have run over your" in t[:200] else None   # 시간당은 "Error: …", 월 한도는 {"detail": …}
 
 
 def union(folder):
@@ -66,7 +66,8 @@ def fetch(sym, out, k):
         u = json.loads(pl.USAGE.read_text())
         mo = month()
         m = u.get(mo, [])
-        if sym not in m and len(m) >= pl.CAP:
+        if sym not in m and len(m) >= (500 + sum((out / f"{s}.csv").exists() and not (out / f"{s}.csv").stat().st_size for s in m) if mo == "2026-12" else pl.CAP):
+            # 12월은 끝나는 달이라 다 쓴다. '없는 기호' 답은 한도에 안 세는 것으로 보여(501번째도 받아짐) 자료를 준 기호만 500 까지 센다
             if mo >= LAST:
                 return None
             hour_wait(sym, "이달 480종목 — 달이 바뀌길 기다림")
@@ -84,7 +85,7 @@ def fetch(sym, out, k):
         t = clean(t)
         if t is None:
             raise SystemExit(f"{sym}: 모르는 답 — 멈춤")
-        if t.startswith("Error"):   # 한도 안내문을 200 으로 준다 — 자료로 저장하지 않는다(교훈81)
+        if t and not t.startswith("date"):   # 한도 안내문을 200 으로 준다 — 자료로 저장하지 않는다(교훈81)
             hour_wait(sym, "자료가 아닌 답: " + t[:80].replace("\n", " "))
             continue
         f.write_text(t, encoding="utf-8", newline="")

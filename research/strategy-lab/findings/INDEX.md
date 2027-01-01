@@ -9,8 +9,8 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 193 |
-| 사전등록 문서(결과는 별도 파일) | 288 |
-| 정보·탐색 | 60 |
+| 사전등록 문서(결과는 별도 파일) | 289 |
+| 정보·탐색 | 61 |
 | 미분류 | 252 |
 
 ## 통과·채택 (28)
@@ -315,11 +315,12 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (288)
+## 사전등록 문서(결과는 별도 파일) (289)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
 | 2026-12-31 | PREREGISTERED | kr | [tenbag-basket-forward-preregistration-2026-12.md](tenbag-basket-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — 안전하고 싸고 작은 회사만 남기면 새 자료에서도 크게 잃는 종목이 줄어드는가, 수익도 나은가. 현실적 기대: F1 은 통과 가능성이 있다(과거 1… |
+| 2026-12-31 | PREREGISTERED | us | [nasdaq-safe-filter-preregistration-2026-12.md](nasdaq-safe-filter-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 국내에서 고른 '크게 잃을 회사 거르기'가 한 번도 쓰지 않은 미국 소형주에서도 되는가. 현실적 기대: 통과 가능성이 높다(부실·증자 회사의 낮은 성과는 … |
 | 2026-12-30 | PREREGISTERED | kr | [multibagger-wide-explore-prereg-2026-12.md](multibagger-wide-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 앞 시험(10칸 REJECT)에서 안 본 변수 — 적자 축소·흑자 전환·투자 유치·현금 비중·업종 흐름 등 — 가운데 1년·3년 뒤 크게 오르는 종목을 더… |
 | 2026-12-30 | PREREGISTERED | kr | [multibagger-3y-explore-prereg-2026-12.md](multibagger-3y-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 많이 빠진 중소형 성장주를 현금·증자로 거르면(영상 방식) 3년 뒤 몇 배 오르는 종목이 더 많고 평균 수익도 높은가. 문헌 방식(작고 싸고 돈 벌고 증자… |
 | 2026-12-29 | PREREGISTERED | kr | [etf-stage-explore-prereg-2026-12.md](etf-stage-explore-prereg-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 사용자 전달 제안(2026-12-29) — "ETF 가 크게 오르기 전에 자금 유입 → 추세 전환 → 정배열 → 강세 → 과열 단계로 초기 상승을 잡을 수… |
@@ -608,10 +609,11 @@
 | 2026-09-19 | PREREGISTERED | kr | [futures-intraday-signal-preregistration-2026-09.md](futures-intraday-signal-preregistration-2026-09.md) | 결과를 보기 전에 고정한 사전등록. 주식 장중 연구(오프닝 페이드·VWAP 회귀·ORB 방향·갭 리버설)가 전부 거래비용(주식 최소 드래그 60bp)에서 죽었으므로, 왕복비용이 ≈1.25bp 인 선… |
 | 2026-09-05 | PREREGISTERED | kr | [futures-leadlag-preregistration-2026-09.md](futures-leadlag-preregistration-2026-09.md) | 결과를 보기 전에 작성한 사전등록 문서다. 판정치는 없다. 정보 존재 여부(INFORMATION) · OOS 재현(ROBUST) · 경제적 유용성(ECONOMIC)을 분리하고, "정보는 있으나 거래… |
 
-## 정보·탐색 (60)
+## 정보·탐색 (61)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2027-01-01 | INFORMATION | us | [nasdaq-safe-filter-results-2027-01.md](nasdaq-safe-filter-results-2027-01.md) | 신호: 있음(큰 손실 비율의 차이에 한함 — 상승 예측 아님) · 경제성: 판정 안 함. 사전등록 기준 PASS — 안전한 회사의 큰 손실 비율이 세 해 평균 31.6%p 낮다 (p 0.0001, … |
 | 2026-12-23 | INFORMATION | kr | [layer-money-flow-explore-results-2026-12.md](layer-money-flow-explore-results-2026-12.md) | 신호: 있음(같은 분기 동행만) · 경제성: 미달 — 위층과 아래층의 매출 증가율은 같은 분기에 함께 움직였다(부분상관 +.187, 위약 95% 선 +.065, 조정 p .004). 그러나 1·2분… |
 | 2026-12-20 | INFORMATION | kr | [score-eval-e2-results-2026-12.md](score-eval-e2-results-2026-12.md) | 신호: 있음(IC 만 — 세 모델 모두 BH 통과, 상위·분위·추세는 BH 미통과) · 경제성: M0 미달 · M1·M2 통과(30bp 후 +3.5bp·+2.9bp, 사실상 0 에 가까운 경계). … |
 | 2026-12-20 | EXPLORATORY | kr | [four-cluster-combo-explore-results-2026-12.md](four-cluster-combo-explore-results-2026-12.md) | 신호: 있음 · 경제성: 미달. K1 C4 IC .128(t 4.78, BH .009)·K3 IC 증분 +.053(t 4.87, BH .009) 통과 — 순위 정보는 저PSR 단독보다 크다. K2 … |
