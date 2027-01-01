@@ -66,7 +66,8 @@ def fetch(sym, out, k):
         u = json.loads(pl.USAGE.read_text())
         mo = month()
         m = u.get(mo, [])
-        if sym not in m and len(m) >= (500 if mo == "2026-12" else pl.CAP):   # 12월은 끝나는 달이라 남기지 않고 다 쓴다
+        if sym not in m and len(m) >= (500 + sum((out / f"{s}.csv").exists() and not (out / f"{s}.csv").stat().st_size for s in m) if mo == "2026-12" else pl.CAP):
+            # 12월은 끝나는 달이라 다 쓴다. '없는 기호' 답은 한도에 안 세는 것으로 보여(501번째도 받아짐) 자료를 준 기호만 500 까지 센다
             if mo >= LAST:
                 return None
             hour_wait(sym, "이달 480종목 — 달이 바뀌길 기다림")
