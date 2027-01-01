@@ -1,0 +1,48 @@
+name: earnings-notice-forward
+
+# 매출·이익 급증 공시 60일 확인 시험(사전등록 619a47cf)의 주간 수집 — research/strategy-lab/run_earnings_notice_b60_forward.py --collect
+# 새 거래소공시 목록에서 손익·전망 공시만 골라 매출·영업이익 숫자만 저장한다. 수익률은 계산하지 않는다(판정은 2030-04 무렵 1회).
+
+on:
+  schedule:
+    - cron: '23 22 * * 5'   # 토요일 07:23 KST (insider-forward 05:17 과 겹치지 않게)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: earnings-notice-forward
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -q requests numpy pandas
+
+      - name: Collect
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python -u research/strategy-lab/run_earnings_notice_b60_forward.py --collect
+
+      - name: Commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data/earnings-notice-forward.json research/strategy-lab/reports/2027-01-earnings-notice-b60-forward
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: 매출·이익 급증 공시 확인 시험 주간 수집"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
