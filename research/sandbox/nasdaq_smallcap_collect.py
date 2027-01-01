@@ -42,7 +42,7 @@ def clean(t):
         return t
     if t.strip() in ("", "[]") or re.match(r"Error: Ticker '.*' not found", t):
         return ""
-    return t if t.startswith("Error") and "run over" in t else None
+    return t if "You have run over your" in t[:200] else None   # 시간당은 "Error: …", 월 한도는 {"detail": …}
 
 
 def union(folder):
@@ -85,7 +85,7 @@ def fetch(sym, out, k):
         t = clean(t)
         if t is None:
             raise SystemExit(f"{sym}: 모르는 답 — 멈춤")
-        if t.startswith("Error"):   # 한도 안내문을 200 으로 준다 — 자료로 저장하지 않는다(교훈81)
+        if t and not t.startswith("date"):   # 한도 안내문을 200 으로 준다 — 자료로 저장하지 않는다(교훈81)
             hour_wait(sym, "자료가 아닌 답: " + t[:80].replace("\n", " "))
             continue
         f.write_text(t, encoding="utf-8", newline="")
