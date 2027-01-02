@@ -22,7 +22,7 @@ const { getState } = require('../lib/stateStore');
 const { validate } = require('../lib/validator');
 const { evaluateRegime } = require('../lib/marketRegimeEngine');
 const { evaluateHolding } = require('../lib/portfolioAdvisor');
-const { recordRecommendation, getPerformance } = require('../lib/recommendationTracker');
+const { adjustForSplits, recordRecommendation, getPerformance } = require('../lib/recommendationTracker');
 const { loadCriteria } = require('../lib/loadCriteria');
 const axisBasis = require('../lib/a5/axisBasis');
 
@@ -189,6 +189,9 @@ function main() {
   }
   const currentPrices = Object.fromEntries(results.filter((r) => r.currentPrice).map((r) => [r.ticker, r.currentPrice]));
   const marketByTicker = Object.fromEntries(results.map((r) => [r.ticker, r.market]));
+  const candlesByTicker = Object.fromEntries(inputs.stocks.map((s) => [s.ticker, s.candles || []]));
+  const splitFixed = adjustForSplits(candlesByTicker, RECO_PATH);
+  if (splitFixed) console.log(`추천 이력 분할·증자 반영: ${splitFixed}건`);
   const performance = getPerformance(currentPrices, { onlyOpen: true, logPath: RECO_PATH }).map((p) => ({
     ...p,
     market: marketByTicker[p.ticker] || 'KR',
