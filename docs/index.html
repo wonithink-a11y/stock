@@ -614,6 +614,9 @@
   .hx svg text { fill: var(--muted); font-size: 11px; }
   .hx-c, .hx-e { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; color: var(--text); font-size: 14px; text-align: left; }
   .hx-c { cursor: pointer; }
+  a.hx-e { text-decoration: none; } a.hx-e > :last-child { flex: none; }
+  .hx-d summary { display: flex; align-items: center; gap: 6px; min-height: 44px; border-top: 1px solid var(--border); font-weight: 600; cursor: pointer; } .hx-d summary::after { content: '▾'; margin-left: auto; color: var(--muted); } .hx-d[open] summary::after { content: '▴'; }
+  .hx-l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; border-top: 1px solid var(--border); }
   .hx-c > span > * { display: block; }
   .hx-c > span > .muted > span { display: inline; }
   .hx-c .muted, .hx-c .num > span { font-size: 12.5px; }
@@ -4784,14 +4787,14 @@ function dayAhead(day, ...summaries) {   // 두 리포트의 일정 가운데 �
   return out.sort((a, b) => a.t.localeCompare(b.t));
 }
 // </day-calc>
-const dayP = { files: null, sel: null, picks: null };
+const dayP = { files: null, sel: null, picks: null, rev: null };
 const dayPct = v => `<span class="num ${v >= 0 ? 'pos' : 'neg'}" style="white-space:nowrap">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%</span>`;
 const dayWd = d => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 (${'일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()]})`;
 function daySelect(d) { dayP.sel = d; history.replaceState(history.state, '', `#day=${d}`); render(); window.scrollTo(0, 0); }
 function dayLoad() {
   dayP.files = [];
-  Promise.all([mrepGet('data/market-reports/index.json', 'json'), mrepGet('research/days.json', 'json')]).then(([j, p]) => {
-    dayP.files = (j && j.files) || []; dayP.picks = p || {}; dayP.ready = true;
+  Promise.all([mrepGet('data/market-reports/index.json', 'json'), mrepGet('research/days.json', 'json'), mrepGet('research/reviews.json', 'json')]).then(([j, p, rv]) => {
+    dayP.files = (j && j.files) || []; dayP.picks = p || {}; dayP.rev = rv; dayP.ready = true;
     if (state.tab === 'day' || state.tab === 'home') render();
   });
 }
@@ -4948,6 +4951,10 @@ function renderHome() {
   const d = pk.data, by = Object.fromEntries(((state.latest || {}).results || []).map(x => [x.ticker, x])), r1 = Object.fromEntries(st.map(x => [x.t, x.r['1d'] * 100]));
   card('후보 상위 5', '검토 글', !d ? none('불러오는 중…') : !d.today.length ? none('후보 자료가 없습니다.') : d.today.slice(0, 5).map(x => { const e = d.eps.find(q => q.signalId === x.episodeSignalId), fg = HOME_FLAG[((e && e.rebuttal) || {}).flag], b = by[x.ticker];
     return `<button class="hx-c" data-chart="${esc(x.ticker)}" data-chart-name="${esc(x.name)}"><span><b>${esc(x.name)}</b><span class="muted">${x.finalScore}점${fg ? ` · <span class="${fg[1]}">${fg[0]}</span>` : ''}</span></span><span class="num">${b ? fmtPrice(b.currentPrice, 'KR') : ''}<span class="${cls(r1[x.ticker])}">${r1[x.ticker] == null ? '' : sg(r1[x.ticker], 2)}</span></span></button>`; }).join('') + `<p class="muted hx-f">${md(d.asOf)} 점수 순위 · 매매 신호가 아닙니다.</p>`, 'picks');
+
+  const rv = dayP.rev;   // 세 AI 검토 — build-research-pages.py 가 만든 reviews.json
+  if (rv && (rv.groups || []).length) card('세 AI 검토', `${rv.groups.reduce((n, g) => n + g.items.length, 0)}곳 · ${rv.date.slice(5).replace('-', '.')}`, rv.groups.map((g, i) => `<details class="hx-d"${i ? '' : ' open'}><summary>${esc(g.n)} <span class="muted">${g.items.length}곳</span></summary>${g.items.map(x => `<a class="hx-e" href="research/${esc(x.h)}"><span>${esc(x.name)}${x.us ? ' <span class="muted">나스닥</span>' : ''}</span><span class="muted">${esc(x.st)}</span></a>`).join('')}</details>`).join('')
+    + `<div class="hx-l">${(rv.lists || []).map(x => `<a class="day-more" href="research/${esc(x.h)}">${esc(x.t)} →</a>`).join('')}<a class="day-more" href="research/reports.html">전체 목록 →</a></div>`);
 
   const ev = homeEvents((state.events || {}).events, kstDay(Date.now()), 5);
   if (ev.length) card('다가오는 일정', '일정 전체', ev.map(x => `<div class="hx-e"><span>${esc(x.title)}${x.names.length ? ` <span class="muted">${esc(x.names[0])}${x.names.length > 1 ? ` 외 ${x.names.length - 1}` : ''}</span>` : ''}</span><span class="num muted">${x.date.slice(5).replace('-', '.')}</span></div>`).join(''), 'events');

@@ -1,0 +1,139 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>나스닥 텐배거형 명단 — 2027-01-02</title><link rel="stylesheet" href="../../design/tokens.css"><style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text-1);font:400 var(--fs-body,13px)/1.6 var(--font)}
+button,input{font:inherit}main{max-width:1040px;margin:0 auto;padding:20px 14px 64px}a{color:var(--accent)}
+.hero{padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}.hero h1{font-size:22px;font-weight:700;margin:4px 0}
+.meta,.pm,.tag,.ax,.note{color:var(--text-2)}.meta,.tag{font-size:12px}.pm{font-size:12px;font-weight:400;margin-left:auto}
+.price{margin:6px 0}.big{font-size:28px;font-weight:700}.sum{font-size:14px;margin:10px 0 0}
+.up{color:var(--up)}.down{color:var(--down)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-1);margin:4px 6px 0 0}
+.pill.good{background:var(--good-wash);color:var(--good)}.pill.warn{background:var(--warn-wash);color:var(--warn)}.pill.crit{background:var(--crit-wash);color:var(--crit)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tl{font-size:12px;color:var(--text-2)}.tv{font-size:20px;font-weight:700;margin:2px 0}.ts{font-size:11px;color:var(--text-2)}.ts.up{color:var(--up)}.ts.down{color:var(--down)}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--surface-1);margin:12px 0}
+.panel h2{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.pb{padding:10px 14px}.chart{position:relative}.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.ct{font-size:12px;font-weight:600;color:var(--text-2);margin:6px 0 2px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid{stroke:var(--line);stroke-width:1}.base{stroke:var(--line-strong,var(--text-3));stroke-width:1}
+.ax{font-size:11px;fill:var(--text-2)}.lb{font-size:12px;fill:var(--text-1)}.vl{font-size:11px;font-weight:600;fill:var(--text-1);font-variant-numeric:tabular-nums}
+.ln{fill:none;stroke:var(--accent);stroke-width:2}.ref{fill:none;stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:4 3}
+.dot{fill:var(--accent);stroke:var(--surface-1);stroke-width:2}.track{fill:var(--surface-3)}
+.evd{fill:var(--warn);stroke:var(--surface-1);stroke-width:2}.cat{font-size:15px;font-weight:700;color:var(--accent)}
+.grp{padding:16px 14px 8px;border-bottom:1px solid var(--line);font-size:13px}.grp b{font-size:15px}.grp span{display:block;font-size:12px;color:var(--text-2)}
+.sc{display:grid;grid-template-columns:72px 1fr 64px;gap:10px;align-items:center;padding:5px 0}.sc div{background:var(--surface-3);border-radius:4px;height:10px}.sc i{display:block;height:10px;border-radius:4px;background:var(--accent)}.sc b{text-align:right;font-variant-numeric:tabular-nums}
+.b.up{fill:var(--up)}.b.down{fill:var(--down)}.b.dim{opacity:.45}.b{fill:var(--text-3)}
+.bub{fill:var(--accent);fill-opacity:.35;stroke:var(--accent);stroke-width:1.5}
+.xh{stroke:var(--text-3);stroke-width:1}.tip{position:absolute;display:none;pointer-events:none;background:var(--surface-2);border:1px solid var(--line);
+border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.swg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.sw{border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
+.sw.good{background:var(--good-wash)}.sw.crit{background:var(--crit-wash)}.sw h3{margin:0 0 4px;font-size:13px}.sw.good h3{color:var(--good)}.sw.crit h3{color:var(--crit)}
+.sw ul{margin:0;padding-left:18px}.sw li{margin:4px 0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.card header{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.card .pill{margin:0 0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums}
+.mdl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.mn{font-size:12px;font-weight:700;color:var(--text-2)}.mdl .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
+.kill{font-size:12px;color:var(--text-2)}
+.li{justify-content:flex-start;align-items:center;gap:10px;padding:10px 14px}.li b{margin-right:auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .pill{margin:0 0 0 auto;flex:none}.kd{flex:none;width:64px;font-size:11.5px;color:var(--text-2)}
+.tabs.dates{position:static}.tabs.dates button{flex:0 0 auto;min-width:76px}
+.rnav{display:flex;gap:4px;align-items:center;margin:0 0 14px;border-bottom:1px solid var(--line)}.rnav a{color:var(--text-2);text-decoration:none;padding:10px 12px;min-height:44px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.ws{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:0 14px}.ws:first-of-type{border-top:0}.ws summary{display:flex;justify-content:space-between;gap:12px;padding:10px 0;min-height:44px;list-style:none;cursor:pointer}.ws summary::-webkit-details-marker{display:none}.ws summary .n{text-align:right;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.kv span{color:var(--text-2)}.kv b{font-weight:600;text-align:right}.kv b .meta{font-weight:400}.ws>a{display:inline-block;padding:10px 0 14px}
+.rnav a:hover{color:var(--text-1)}.rnav a[aria-current=page]{color:var(--text-1);border-bottom-color:var(--accent)}.rnav a:first-child{padding-left:0;font-weight:400}
+@media(max-width:480px){.rnav{gap:0}.rnav a{padding:10px 7px}.rnav a:first-child{padding-left:0}}
+.pill.new{background:var(--accent);color:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.grid2 .panel{margin:0}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:8px;align-items:center;min-height:44px;padding:6px 14px;border-bottom:1px solid var(--line);color:var(--text-1);text-decoration:none}
+.pr:last-child{border-bottom:0}.pr:hover{background:var(--surface-2)}.pr b{font-weight:600;overflow-wrap:anywhere}.pr .pill{margin:0 0 0 6px;padding:1px 8px;font-size:11px}.pr .w{font-size:12px;color:var(--text-2);white-space:nowrap}.pr .v{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sumline{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:0 0 10px}.sumline a{margin-left:auto;font-weight:600}.sumline a,.hero .meta a{display:inline-block;padding:10px 0}
+.lvl th,.lvl td{padding-left:6px;padding-right:6px}.lvl td:first-child{white-space:normal;word-break:break-all}.rk td{vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}.rk .pill{margin:0}.card{scroll-margin-top:80px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mon{margin:8px 0}.mon summary{cursor:pointer;padding:12px 14px;border:1px solid var(--line);background:var(--surface-1);border-radius:8px;font-weight:600;display:flex;gap:10px;align-items:center}.mon[open] summary{margin-bottom:6px}.dh{padding:8px 14px 2px;font-size:12px;color:var(--text-2)}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
+.tn{display:block;font-size:11px;font-weight:400;color:var(--text-2)}.tph{margin:0 0 2px}
+.bdg{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.card .bdg .pill{margin:0}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-1)}
+.badge.claude::before{content:"C ";color:var(--text-2)}.badge.gemini::before{content:"G ";color:var(--text-2)}
+.since{font-size:12.5px;margin:4px 0 6px}.sub{font-size:12px;font-weight:700;color:var(--text-2);margin:12px 0 4px;border-top:1px solid var(--line);padding-top:8px}
+.rets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.ret{background:var(--surface-2);border-radius:6px;padding:3px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+.rl{color:var(--text-2);margin-right:4px}
+details.why{margin-top:8px;padding:0 10px;background:var(--surface-1)}details.why>summary{font-weight:400;font-size:12.5px;padding:8px 0}
+details.why .swg{grid-template-columns:1fr;gap:6px;margin:6px 0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text-1)}
+.row:last-child{border-bottom:0}.list .row{padding:10px 14px}.row:hover{background:var(--surface-2)}.tag{white-space:nowrap}
+.tw{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--text-2);font-weight:600;background:var(--surface-2)}
+td.n,th.n{text-align:right;white-space:nowrap}td:first-child,th{white-space:nowrap}tr:last-child td{border-bottom:0}
+h2{font-size:16px;font-weight:700;margin:24px 0 8px}h3{font-size:14px;font-weight:600;margin:18px 0 6px}h4,h5,h6{font-size:13px;font-weight:600;margin:14px 0 4px}
+p{margin:6px 0}ul{margin:6px 0;padding-left:18px}hr{border:0;border-top:1px solid var(--line);margin:18px 0}code{font-family:var(--font-mono);font-size:12px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-1);padding:2px 14px}
+details>summary{cursor:pointer;font-weight:600;padding:10px 0}details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+.note{font-size:12px;margin-top:16px}
+@media (max-width:760px){.rk th,.rk td{padding:7px 6px}.ax{font-size:17px}.lb,.vl{font-size:19px}.tiles{grid-template-columns:1fr 1fr}.duo,.trio,.swg,.cards,.grid2{grid-template-columns:1fr}.big{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main><nav class="rnav" aria-label="리서치 메뉴"><a href="../../">← 대시보드</a><a href="../index.html">후보</a><a href="../paper.html">장부</a><a href="../watch.html">관찰</a><a href="../industry-map.html">산업지도</a><a href="../reports.html" aria-current=page>리포트</a></nav><header class="hero"><div class="meta">종목 오른쪽 숫자 = 올해 누적 매출 증가율과 시가총액 · 누르면 자세히</div><h1>나스닥 텐배거형 명단 — 2027-01-02</h1></header><p>조회용이다. <strong>이 규칙이 실제로 크게 오를 회사를 골라낸다는 증거는 없다</strong>(과거 성적을 시험하지 않았다). 국내 <code>picks.py</code> 의 텐배거 후보 규칙을 SEC 재무에 그대로 적용했다.<br>만든 프로그램 <code>scripts/us_tenbag.py</code>, 재무 = SEC(2026-08~10월 말 분기까지), 시총 = 2026-12-31 종가.</p>
+<ul>
+<li style="margin-left:0px">규칙: 시총 0.5억~10억 달러 · 누적 매출 20% 이상 증가 · 영업이익률 개선 · 흑자(최근 4분기 합 또는 최근 분기) · 금융·스팩·미국 밖 회사 제외</li>
+<li style="margin-left:0px">777곳 → 매출이 는 분기가 있는 393곳 → 규칙 통과 55곳 → 시총도 맞음 39곳 → 걸리는 점 없음 15곳</li>
+<li style="margin-left:0px">재무 항목이 빠져 못 잰 곳 43곳 — 탈락이 아니라 모르는 것이다.</li>
+</ul>
+<h3>이익과 현금이 모두 흑자이고 일회성 이익이 안 보이는 7곳</h3><section class="panel"><details class="ws"><summary><span><b>페이사인</b> <span class="meta">PAYS</span><br><span class="meta">제약 환자 지원·혈장 기증자 카드. 영업현금에는 고객이 맡긴 카드 돈이 섞인다</span></span><span class="n">+47%<br><span class="meta">8.1억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+43%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>9.0% → 20.8%</b></div><div class="kv"><span>영업이익(1년)</span><b>2,290만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>2,030만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>13,090만 달러</b></div><a href="2027-01-02-페이사인-bullbear.html">세 AI 의견 보기</a></details><details class="ws"><summary><span><b>오마다 헬스</b> <span class="meta">OMDA</span><br><span class="meta">만성질환 원격 관리. 2026 매출 전망 3.44억~3.46억 달러로 올림</span></span><span class="n">+40%<br><span class="meta">6.7억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+34%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>-4.6% → 2.1%</b></div><div class="kv"><span>영업이익(1년)</span><b>690만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>1,400만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>2,870만 달러</b></div><a href="2027-01-02-오마다헬스-bullbear.html">세 AI 의견 보기</a></details><details class="ws"><summary><span><b>델캐스 시스템즈</b> <span class="meta">DCTH</span><br><span class="meta">간 전이암 치료 기기. 2026 매출 전망 1.15억~1.17억 달러로 올림</span></span><span class="n">+38%<br><span class="meta">6.7억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+71%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>0.8% → 5.2%</b></div><div class="kv"><span>영업이익(1년)</span><b>570만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>670만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>2,300만 달러</b></div><a href="2027-01-02-델캐스시스템즈-bullbear.html">세 AI 의견 보기</a></details><details class="ws"><summary><span><b>스마트 샌드</b> <span class="meta">SND</span><br><span class="meta">셰일용 모래. 유가·시추 경기를 탄다</span></span><span class="n">+31%<br><span class="meta">2.5억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+21%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>-1.4% → 2.9%</b></div><div class="kv"><span>영업이익(1년)</span><b>1,170만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>1,580만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>5,000만 달러</b></div></details><details class="ws"><summary><span><b>팡게아 로지스틱스 솔루션스</b> <span class="meta">PANL</span><br><span class="meta">벌크선 운송. 운임을 탄다</span></span><span class="n">+29%<br><span class="meta">6.3억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+30%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>6.5% → 12.2%</b></div><div class="kv"><span>영업이익(1년)</span><b>9,290만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>7,360만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>9,830만 달러</b></div></details><details class="ws"><summary><span><b>블랙 락 커피 바</b> <span class="meta">BRCB</span><br><span class="meta">드라이브스루 커피. 3분기 11곳 새로 열고 기존 매장 +5.8%</span></span><span class="n">+26%<br><span class="meta">4.0억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+30%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>0.4% → 4.8%</b></div><div class="kv"><span>영업이익(1년)</span><b>1,140만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>380만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>3,420만 달러</b></div></details><details class="ws"><summary><span><b>에버쿼트</b> <span class="meta">EVER</span><br><span class="meta">보험 비교·광고. 시총이 상한에 가깝다</span></span><span class="n">+21%<br><span class="meta">9.5억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+25%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>8.4% → 11.2%</b></div><div class="kv"><span>영업이익(1년)</span><b>8,950만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>11,380만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>12,140만 달러</b></div></details></section>
+<h3>통과했지만 확인할 점이 있는 8곳</h3><section class="panel"><details class="ws"><summary><span><b>알리안나</b> <span class="meta">ANNA</span><br><span class="meta">이탈리아 가스전(2025-03 첫 생산). 지난해는 생산 첫해라 증가율이 부풀었다</span></span><span class="n">+152%<br><span class="meta">1.9억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+83%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>11.6% → 31.0%</b></div><div class="kv"><span>영업이익(1년)</span><b>1,520만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>모름</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>1,920만 달러</b></div></details><details class="ws"><summary><span><b>제브라 테라퓨틱스</b> <span class="meta">ZVRA</span><br><span class="meta">희귀병 약. 2026 1분기 권리 매각 이익 4,331만 달러를 빼면 이익률 약 31%</span></span><span class="n">+57%<br><span class="meta">5.1억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+45%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>-59.1% → 60.8%</b></div><div class="kv"><span>영업이익(1년)</span><b>8,980만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>7,800만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>3,870만 달러</b></div></details><details class="ws"><summary><span><b>게릴라 RF</b> <span class="meta">GUER</span><br><span class="meta">무선 반도체. 2026-12-07 주당 6.50달러로 287.5만 주 증자</span></span><span class="n">+53%<br><span class="meta">1.9억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+61%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>-20.5% → 10.9%</b></div><div class="kv"><span>영업이익(1년)</span><b>340만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>-720만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>460만 달러</b></div></details><details class="ws"><summary><span><b>에메티스</b> <span class="meta">AMTX</span><br><span class="meta">바이오연료. 3분기 이익에 세액공제 소급분 1,100만 달러, 4분기 순손실 3,120만 달러</span></span><span class="n">+33%<br><span class="meta">0.6억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+49%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>-18.8% → 7.2%</b></div><div class="kv"><span>영업이익(1년)</span><b>1,780만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>-3,120만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>1,530만 달러</b></div></details><details class="ws"><summary><span><b>이뮤셀</b> <span class="meta">ICCC</span><br><span class="meta">송아지 질병 예방. 2026-05 합의금 200만 달러가 현금에 섞임, 작년 부진의 기저효과</span></span><span class="n">+28%<br><span class="meta">1.3억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+46%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>6.0% → 14.5%</b></div><div class="kv"><span>영업이익(1년)</span><b>480만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>190만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>780만 달러</b></div></details><details class="ws"><summary><span><b>디지털 터빈</b> <span class="meta">APPS</span><br><span class="meta">모바일 광고. 영업은 흑자, 순손실 520만 달러</span></span><span class="n">+27%<br><span class="meta">9.3억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+27%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>6.0% → 11.5%</b></div><div class="kv"><span>영업이익(1년)</span><b>7,360만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>-520만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>5,530만 달러</b></div></details><details class="ws"><summary><span><b>팻파이프</b> <span class="meta">FATN</span><br><span class="meta">네트워크 소프트웨어. 영업현금 −250만 달러, 아주 작다</span></span><span class="n">+25%<br><span class="meta">0.8억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+22%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>18.7% → 20.5%</b></div><div class="kv"><span>영업이익(1년)</span><b>430만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>모름</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>-250만 달러</b></div></details><details class="ws"><summary><span><b>아이코아 홀딩스</b> <span class="meta">ICHR</span><br><span class="meta">반도체 장비 부품. 영업현금 −3,840만 달러</span></span><span class="n">+21%<br><span class="meta">9.9억 달러</span></span></summary><div class="kv"><span>최근 분기 매출</span><b>+37%</b></div><div class="kv"><span>영업이익률(작년 → 최근 1년)</span><b>-4.1% → 1.7%</b></div><div class="kv"><span>영업이익(1년)</span><b>1,830만 달러</b></div><div class="kv"><span>순이익(1년)</span><b>350만 달러</b></div><div class="kv"><span>영업으로 번 현금(1년)</span><b>-3,840만 달러</b></div></details></section>
+<h3>규칙은 맞지만 뺀 24곳</h3>
+<ul>
+<li style="margin-left:0px">FHTX 포그혼 테라퓨틱스: 매출이 한 분기에 몰림·평가손익</li>
+<li style="margin-left:0px">FBYD 팔콘스 비욘드 글로벌: 최근 분기 영업적자</li>
+<li style="margin-left:0px">GOSS 고사머 바이오: 최근 4분기 합은 영업적자</li>
+<li style="margin-left:0px">FENC 페넥 파머수티컬스: 주식 수 1년 새 20% 넘게 늘어남</li>
+<li style="margin-left:0px">LEGH 레가시 하우징: 회사 인수로 늘어난 매출이 섞임</li>
+<li style="margin-left:0px">IRWD 아이언우드 파마슈티컬스: 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">PCYO 퓨어 사이클: 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">NVEC NVE: 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">QMCO 퀀텀: 주식 수 1년 새 20% 넘게 늘어남</li>
+<li style="margin-left:0px">MBUU 말리부 보츠: 회사 인수로 늘어난 매출이 섞임</li>
+<li style="margin-left:0px">JRSH 저라쉬 홀딩스: 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">ALEC 알렉터: 매출이 한 분기에 몰림·평가손익, 주식 수 1년 새 20% 넘게 늘어남</li>
+<li style="margin-left:0px">SBET 샤프링크: 최근 4분기 합은 영업적자, 매출이 한 분기에 몰림·평가손익</li>
+<li style="margin-left:0px">MCFT 마스터크래프트 보트 홀딩스: 회사 인수로 늘어난 매출이 섞임, 주식 수 1년 새 20% 넘게 늘어남</li>
+<li style="margin-left:0px">CMCO 컬럼버스 매키넌: 최근 4분기 합은 영업적자, 회사 인수로 늘어난 매출이 섞임</li>
+<li style="margin-left:0px">EPSN 엡실론 에너지: 회사 인수로 늘어난 매출이 섞임, 주식 수 1년 새 20% 넘게 늘어남</li>
+<li style="margin-left:0px">RPAY 리페이 홀딩스: 최근 4분기 합은 영업적자, 회사 인수로 늘어난 매출이 섞임</li>
+<li style="margin-left:0px">ACNT 어센트 인더스트리즈: 최근 4분기 합은 영업적자, 회사 인수로 늘어난 매출이 섞임</li>
+<li style="margin-left:0px">TLS 텔로스: 최근 4분기 합은 영업적자, 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">SWBI 스미스&amp;웨슨 브랜드: 회사 인수로 늘어난 매출이 섞임, 주식 수 1년 새 20% 넘게 늘어남</li>
+<li style="margin-left:0px">AGEN 아제너스: 주식 수 1년 새 20% 넘게 늘어남, 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">CRNC 세렌스: 최근 분기 영업적자, 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">ARDX 아델릭스: 최근 4분기 합은 영업적자, 최근 분기 매출 증가가 20% 아래</li>
+<li style="margin-left:0px">MGTX 메이라 지티 엑스 홀딩스: 최근 분기 영업적자, 매출이 한 분기에 몰림·평가손익, 주식 수 1년 새 20% 넘게 늘어남</li>
+</ul>
+<p>한계: 인수·일회성 이익은 SEC 항목 이름으로 찾아 놓칠 수 있다. 메모는 15곳의 3분기 발표문과 10월 이후 공시를 보고 적었다. 고객 쏠림·대주주 담보는 안 봤다.</p><p class="note">조회·기록 전용 리서치 메모입니다. 매수·매도 권유가 아니며, 모델이 쓴 문장과 추정값은 검증되지 않았습니다.</p></main><script>
+(function(){var tl=document.querySelector('.tabs'); if(!tl) return; var bs=[].slice.call(tl.querySelectorAll('[role=tab]'));
+  function pick(b){bs.forEach(function(x){var on=x===b; x.setAttribute('aria-selected',on); x.tabIndex=on?0:-1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden=!on}); history.replaceState(null,'','#'+b.id.slice(2))}
+  bs.forEach(function(b,i){b.addEventListener('click',function(){pick(b)}); b.addEventListener('keydown',function(e){
+    var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(d){var n=bs[(i+d+bs.length)%bs.length]; n.focus(); pick(n)}})});
+  function fromHash(){var t=document.getElementById(decodeURIComponent(location.hash.slice(1))), tp=t&&t.closest('[role=tabpanel]');
+    if(tp){pick(document.getElementById(tp.getAttribute('aria-labelledby'))); t.scrollIntoView(); return}      /* #갈래-종목코드 → 그 탭을 열고 카드로 */
+    pick(bs.find(function(b){return '#'+b.id.slice(2)===location.hash})||bs.find(function(b){return b.getAttribute('aria-selected')==='true'})||bs[0]);
+    if(t) t.scrollIntoView()}      /* 탭 밖의 자리(#rank) */
+  fromHash(); window.addEventListener('hashchange',fromHash);
+})();
+document.querySelectorAll('.lc').forEach(function(el){
+  var d=JSON.parse(el.dataset.d), m=JSON.parse(el.dataset.m), svg=el.querySelector('svg'), xh=el.querySelector('.xh'), tip=el.querySelector('.tip');
+  function show(ev){
+    var pt=svg.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; var p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    var i=Math.round((p.x-m.L)/(m.R-m.L)*(m.n-1)); if(i<0||i>=m.n){hide();return}
+    var x=m.L+(m.R-m.L)*i/(m.n-1); xh.setAttribute('x1',x); xh.setAttribute('x2',x);
+    var r=d[i], f=function(v){return v==null?'-':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:2})};
+    tip.textContent=r[0]+' · '+f(r[1])+(m.ref&&r[2]!=null?' · '+m.ref+' '+f(r[2]):'');
+    tip.style.display='block'; var b=el.getBoundingClientRect(), left=ev.clientX-b.left+12;
+    if(left+tip.offsetWidth>b.width) left=ev.clientX-b.left-tip.offsetWidth-12; tip.style.left=left+'px'; tip.style.top='4px';
+  }
+  function hide(){tip.style.display='none'; xh.setAttribute('x1',-10); xh.setAttribute('x2',-10)}
+  svg.addEventListener('pointermove',show); svg.addEventListener('pointerleave',hide);
+});
+</script></body></html>
