@@ -964,6 +964,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .tabs{display:flex;gap:6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:8px 0 12px}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface-1);color:var(--text-2);border-radius:8px;padding:8px 6px;cursor:pointer;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--surface-3);color:var(--text-1);border-color:var(--accent)}
+@media(max-width:480px){.tabs:not(.dates){gap:2px}.tabs:not(.dates) button{padding:8px 2px}}   /* 종목 화면 탭 7개가 360px 폰에도 한 줄에 */
 .tn{display:block;font-size:11px;font-weight:400;color:var(--text-2)}.tph{margin:0 0 2px}
 .bdg{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.card .bdg .pill{margin:0}
 .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-1)}
