@@ -119,7 +119,23 @@ def ask(who, names, day):
         print(who, n, "끝", flush=True)
 
 
+def context(day):
+    """그날의 명단 판정과 점수 — 두 파일은 계속 바뀌므로 처음 만들 때 한 번만 떠서 남긴다."""
+    f = BOX / day / "context.json"
+    if not f.exists():
+        load = lambda n: json.loads((cr.ROOT / "docs/data" / n).read_text(encoding="utf-8"))
+        watch, a5, out = load("earnings-watch.json")["names"], load("a5-latest.json"), {}
+        by = {x["t"]: {k: x[k] for k in ("f", "c", "r")} for x in a5["items"]}
+        for b in (BOX / day).glob("*.base.json"):
+            c = json.loads(b.read_text(encoding="utf-8"))["code"]
+            w = watch.get(c)
+            out[c] = {"watch": w and {k: w[k] for k in ("status", "flags", "annual")}, "score": by.get(c), "scoreAsOf": a5["asOf"], "scoreN": a5["count"]}
+        f.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
 def build(day):
+    ctx = context(day)
     for f in sorted((BOX / day).glob("*.base.json")):
         n = f.name.removesuffix(".base.json")
         raw, ev, ais = json.loads(f.read_text(encoding="utf-8")), (BOX / day / f"{n}.md").read_text(encoding="utf-8"), {}
@@ -135,7 +151,7 @@ def build(day):
         out = cr.HERE / f"{day}-{n}-bullbear.md"
         out.write_text(f"# {n} ({raw['code']}) — 세 AI 강세·약세\n" + cr.appendix(ev.partition("\n\n")[2]), encoding="utf-8")
         st = [a["stance"] for a in ais.values()]
-        cr.save_data(out, {"kind": "bullbear", "prompt": "bullbear", **raw, "ai": ais, "stance": st[0] if len(set(st)) == 1 else None})
+        cr.save_data(out, {"kind": "bullbear", "prompt": "bullbear", **raw, "ctx": ctx.get(raw["code"], {}), "ai": ais, "stance": st[0] if len(set(st)) == 1 else None})
 
 
 def selftest():
