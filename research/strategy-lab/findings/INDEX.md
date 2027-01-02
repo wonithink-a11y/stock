@@ -9,7 +9,7 @@
 | 통과·채택 | 28 |
 | 보류·판정 불가 | 66 |
 | 기각 | 194 |
-| 사전등록 문서(결과는 별도 파일) | 291 |
+| 사전등록 문서(결과는 별도 파일) | 292 |
 | 정보·탐색 | 61 |
 | 미분류 | 252 |
 
@@ -316,10 +316,11 @@
 | 2026-08 | REJECT | kr | [cand1-close-exit-approximation-2026-08.md](cand1-close-exit-approximation-2026-08.md) | 익일 종가 근사 net이 baseline 대비 93% 침식(21.43→1.48bp)에 TEST t=2.01로 희석 - 엔진에 얹을 만한 근사가 아니며 CAND1 edge는 첫 09:35 창에 집중 |
 |  | REJECT | crypto | [crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md](crypto-strategies/CRYPTO_STRATEGY_LAB_SUMMARY.md) | 3개 공개 전략 구조 모두 In-sample 강하나 OOS(VALID/TEST)에서 붕괴 - 재현 가능한 edge 없음 |
 
-## 사전등록 문서(결과는 별도 파일) (291)
+## 사전등록 문서(결과는 별도 파일) (292)
 
 | 날짜 | 판정 | 트랙 | 파일 | 요약 |
 |---|---|---|---|---|
+| 2027-01-02 | PREREGISTERED | kr | [score-sector-neutral-forward-preregistration-2027-01.md](score-sector-neutral-forward-preregistration-2027-01.md) | 신호: (미측정) · 경제성: (미측정). 질문 — "점수를 업종 안에서 비교하면, 상위 20% 초과수익의 월별 흔들림이 현행보다 작고 평균은 나빠지지 않는가". 사용자 등록 요청(2027-01-0… |
 | 2027-01-02 | PREREGISTERED | kr | [earnings-notice-explore-prereg-2027-01.md](earnings-notice-explore-prereg-2027-01.md) | 신호: (미측정) · 경제성: (미측정). 질문 — 회복·고성장이 처음 공시된 다음 날 사면 비슷한 종목보다 나은가, 그리고 몇 배 오르는 비율이 커지는가. 현실적 기대: BH 통과는 거의 불가능하… |
 | 2027-01-02 | PREREGISTERED | kr | [earnings-notice-b60-forward-preregistration-2027-01.md](earnings-notice-b60-forward-preregistration-2027-01.md) | 신호: (미측정) · 경제성: (미측정). E 탐색(earnings-notice-explore-results-2027-01)에서 B 60일이 +3.8%p(p .010, 9/11해)였으나 누적 시도 … |
 | 2026-12-31 | PREREGISTERED | kr | [tenbag-basket-forward-preregistration-2026-12.md](tenbag-basket-forward-preregistration-2026-12.md) | 신호: (미측정) · 경제성: (미측정). 질문 — 안전하고 싸고 작은 회사만 남기면 새 자료에서도 크게 잃는 종목이 줄어드는가, 수익도 나은가. 현실적 기대: F1 은 통과 가능성이 있다(과거 1… |

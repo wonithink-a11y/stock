@@ -52,7 +52,7 @@ CLAUDE.md 상태 블록(2026-10-25 기준) 에서 옮긴 표. 명령은 저장�
 
 - 실행 위치: 대부분 로컬 PC. #18·#19 는 VM `~/collector-venv/news`·`~/minute-raw` 에서 `--sync` 로 복사해 온다(`ssh stock-new`, hostname 은 `stock`).
 - #15: `model_h5.txt` sha256 이 freeze.json 과 다르면 기록을 거부한다. 재학습 금지.
-- 점수 후보 3종(`run_score_candidates_shadow.py --snapshot`)은 11월 초 한 번.
+- 점수 후보 3종(`run_score_candidates_shadow.py --snapshot`)은 **매달** A5 갱신 뒤(#54 가 같은 파일을 쓴다).
 - 일부 그림자는 Actions 가 자동으로 쌓는다(급등 군집 `clusters.jsonl` 은 market-movers 워크플로). 손으로 돌리지 않는다.
 - 이 표가 CLAUDE.md 와 어긋나면 CLAUDE.md 가 정본이다. 새 forward 를 사전등록하면 여기에 한 행 추가한다.
 | 43 | LETF 마감 반전 forward(C) — 사건 t ≥ 2026-11-30, |SMH 야간|≥3% 날 하이닉스·삼성 다음 날 반전 | `python research/strategy-lab/run_letf_reversal_forward.py` (야후, 수 초) → `reports/2026-11-letf-reversal-forward/` 커밋 | 1차 사건일 ≥60 ∧ 2027-08-30 · 최종 ≥120 ∧ 2028-05-30, 단측 t 2.0/1.75 (letf-close-reversal-forward-preregistration-2026-11.md) | — |
@@ -66,3 +66,4 @@ CLAUDE.md 상태 블록(2026-10-25 기준) 에서 옮긴 표. 명령은 저장�
 | 51 | 유니콘·텐배거·가치 가상 장부 9개 forward(국내) | `python scripts/picks_paper.py judge` (12개월 전에는 닫힌 달 수만) — 갱신은 `picks` 작업이 매일 자동. 볼 것: `picks/paper.json` 의 asOf 가 최근인지, 이번 달 장부가 첫 거래일에 열렸는지 | `research/company-reports/picks/paper.json`(Actions 커밋) | 닫힌 달 12개 → 2028-01 첫 거래일 뒤 1회. 두 모델 각각 양측 t ≥ 2.593. 중간 값으로 규칙·지시문을 안 고친다. 사전등록 `picks-paper-forward-preregistration-2026-12.md` |
 | 52 | 50만원씩 10종목 3년 바구니(C, 국내) — 안전+쌈+작음 전체 vs 무리 | 평소: `collect_krx_daily_ext.py` 뒤 `run_tenbag_basket_forward.py --status` (진행 값만). **2027·2028·2029 년 5월 점검**: 재무(quarterly-multi 11011·fundamentals-full, DART 대량이라 사용자 확인) 갱신 뒤 `--signal <4월 마지막 거래일>` 한 번 | `reports/2026-12-tenbag-basket-forward/records.jsonl` | 2030-05-31 이후 `--judge` 1회. F1 12개월 반토막 비율·F2 월수익, 각 α 0.025. 2026-12-29 묶음은 다리(판정 제외). 사전등록 59914032 |
 | 53 | 매출·이익 급증 공시 다음 날 매수 60일(C, 국내) | `python research/strategy-lab/run_earnings_notice_b60_forward.py` (건수만, 수집은 토요일 07:23 `earnings-notice-forward` 작업이 자동) — 수집일이 최근인지, 2월에 사건이 수십 건 이상 늘었는지만 본다 | `reports/2027-01-earnings-notice-b60-forward/`(Actions 커밋) | 접수 2027-01-01~2029-12-31 3년 고정 → 2030-04 무렵 `--judge` 1회(A2a·A2b 갱신 뒤), 연장 없음. 진입 주 묶음 p≤0.05 ∧ 비용 뒤>0 ∧ 세 해 중 두 해 양. 사전등록 619a47cf |
+| 54 | 업종 안 비교 점수 forward(KR, 2027-01-02 동결) | 스냅샷은 점수 후보 3종 `--snapshot` 이 만든다. 개월 수 확인 `python research/strategy-lab/run_score_sector_neutral_forward.py` | `reports/2027-01-sector-neutral-score/` (판정 뒤 results.json, `git add -f`) | 성숙 36개월(≈2030-02) `--judge` 1회 (score-sector-neutral-forward-preregistration-2027-01.md) |
