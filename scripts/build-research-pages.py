@@ -470,10 +470,13 @@ def style_of(d):
     rev, opm, cap = done("매출액"), done("영업이익률"), eok(d["infos"].get("시총"))
     g = (rev[-1] / rev[-2] - 1) * 100 if len(rev) > 1 and rev[-1] is not None and rev[-2] else None
     up = None if len(opm) < 2 or None in opm[-2:] else opm[-1] - opm[-2]
+    tb, by = d.get("tenbag") or {}, ("", "")
+    if tb.get("growth") is not None:         # 나스닥 텐배거 명단(us_tenbag.py)·국내 picks.py 와 같은 최근 4분기 기준
+        g, up, opm, by = tb["growth"], tb["opm"] - tb["opm_prev"], [tb["opm"] if tb["opm"] > 0 else tb["q_op"]], ("(올해 누적)", "(최근 4분기)")
     usd = d.get("mcapUsd")                   # 나스닥은 시총 0.5억~10억 달러를 작은 회사로 본다(소형주 시험과 같은 범위), 단위 백만 달러
     size = (f"{usd / 100:,.1f}억 달러", "0.5~10억 달러", 50 <= usd <= 1000) if usd else (d["infos"].get("시총", "-"), "300억~5천억", cap is not None and 300 <= cap <= 5000)
     ten = [("시가총액", *size),
-           ("매출 성장", signed(g), "20% 이상", g is not None and g >= 20), ("이익률 변화", signed(up, 1, "%p"), "개선·흑자", up is not None and up > 0 and opm[-1] > 0)]
+           ("매출 성장" + by[0], signed(g), "20% 이상", g is not None and g >= 20), ("이익률 변화" + by[1], signed(up, 1, "%p"), "개선·흑자", up is not None and up > 0 and opm[-1] > 0)]
     val, big = (d.get("ctx", {}).get("watch") or {}).get("status") == "통과", all(x[3] for x in ten)
     if val:
         return ("가치투자형 · 텐배거 조건도 충족" if big else "가치투자형"), "이익을 잘 내고 빚이 적은데, 같은 업종보다 싼 회사" + (" — 작고 빠르게 크는 중" if big else ""), ten
@@ -541,9 +544,10 @@ def view_bullbear(d, text):
     else:
         body += panel("2. 점수", f'<p>{"점수는 미국 큰 회사 5백여 곳에만 매겨 이 종목은 없습니다." if us else "아직 점수를 매기지 않은 종목입니다."}</p>')
     wa = ctx.get("watch")
-    body += panel("3. 왜 이 종목인가", (f'<div class="ct">가치투자 기준 {sum(r[3] for r in why_rows(wa["annual"]))}/7</div>' + ox(why_rows(wa["annual"]))
+    tb = f'<div class="ct">텐배거 기준 {sum(r[3] for r in ten)}/3</div>' + ox(ten)
+    body += panel("3. 왜 이 종목인가", (tb if style == "텐배거형" else "") + (f'<div class="ct">가치투자 기준 {sum(r[3] for r in why_rows(wa["annual"]))}/7</div>' + ox(why_rows(wa["annual"]))
                                  + "".join(f"<p>주의: {E(x)}</p>" for x in wa.get("flags", [])) if wa else "")
-                  + f'<div class="ct">텐배거 기준 {sum(r[3] for r in ten)}/3</div>' + ox(ten), f'{wa["annual"]["year"] if wa else ""} 사업연도')
+                  + ("" if style == "텐배거형" else tb), f'{wa["annual"]["year"] if wa else ""} 사업연도')
     body += panel("4. 가격 위치", range_bar(num(inf.get("52주 최저")), num(inf.get("52주 최고")), base, f'52주 최저 {inf.get("52주 최저", "")}', f'최고 {inf.get("52주 최고", "")}', fmt=lambda v: f0(v, nd))
                   + hbars([(n, ind.get(f"{k}거래일 수익률%")) for n, k in (("1주", 5), ("1개월", 20), ("3개월", 60), ("6개월", 120))], lw=70))
     body += panel("5. 실적", '<div class="ct">해마다</div>' + two(d["annual"]) + '<div class="ct">분기마다</div>' + two(d["quarter"]), f'{d.get("unit", "억원")}{"" if us else " · 흐린 막대 = 증권사 추정치"}')
@@ -1272,7 +1276,7 @@ LEVEL_HEAD = '<div class="tw rk lvl"><table><thead><tr><th>종목</th><th class=
 def build():
     (OUT / "r").mkdir(parents=True, exist_ok=True)
     items = []
-    for src in sorted(SRC.glob("*.md")):
+    for src in sorted(SRC.glob("20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md")):
         dp = DATA / f"{src.stem}.json"
         data = json.loads(dp.read_text(encoding="utf-8")) if dp.exists() else None
         title, doc = render(src, src.stem, data)
@@ -1334,6 +1338,7 @@ def selftest():
     assert eok("1조 5,350억") == 15350 and eok("866억") == 866 and eok("-") is None
     mk = lambda cap, rev, opm, st: {"infos": {"시총": cap}, "ctx": {"watch": {"status": st}}, "annual": {"heads": ["2024.12.", "2025.12.", "2026.12.(추정)"], "rows": {"매출액": [*rev, "999"], "영업이익률": [*opm, "99"]}}}
     assert style_of(mk("900억", ("100", "130"), ("5", "6"), "통과"))[0] == "가치투자형 · 텐배거 조건도 충족" and style_of(mk("900억", ("100", "110"), ("5", "6"), "통과"))[0] == "가치투자형"
+    assert style_of(mk("900억", ("100", "101"), ("-5", "-4"), None) | {"tenbag": {"growth": 40, "opm": 2, "opm_prev": -4, "q_op": 1}})[0] == "텐배거형"
     assert style_of(mk("900억", ("100", "130"), ("5", "6"), "탈락"))[0] == "텐배거형" and style_of(mk("9조", ("100", "130"), ("5", "-"), None))[0] == "기준 미달"
     assert "<title>공시</title>" in line_chart([("a", 1), ("b", 2), ("c", 3)], marks={1: "공시"}) and level_chart([("a", None, 3)], 2) == ""
     print("selftest ok")

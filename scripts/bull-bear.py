@@ -48,7 +48,7 @@ def check(a, price, evidence, atr=None, nd=0):
     v["price"] = round(v["base"] * v["multiple"], nd or None) if v["base"] and v["multiple"] and v["base"] > 0 and v["multiple"] > 0 else None
     v["baseInData"] = v["base"] is not None and f"{v['base']:g}" in {f"{float(n):g}" for n in have if re.fullmatch(r"\d+\.?\d*", n)}
     if v["price"] and not v["baseInData"]:
-        bad.append(f"1년 값의 {v['metric']} {v['base']:,.{nd}f}은 자료에 없는 숫자(AI 추정)")
+        bad.append(f"1년 값의 {v['metric']} {v['base']:,}은 자료에 없는 숫자(AI 추정)")
     s = a["stop3m"]["price"]
     if s and atr and price - s < 1.95 * atr:
         bad.append(f"손절폭이 하루 평균 변동폭의 {(price - s) / atr:.1f}배뿐 — 평소 출렁임에도 걸릴 수 있음")
@@ -61,6 +61,7 @@ def check(a, price, evidence, atr=None, nd=0):
         own |= {f"{round(x, nd):g}" for x in (A * 2, price - A * 2, price - s if s else 0)}
     if nd:           # 달러는 24.10 처럼 끝자리 0 까지 적는다
         own |= {f"{float(x):.2f}" for x in own | have if re.fullmatch(r"\d+(\.\d+)?", x)}
+        own |= {f"{float(x) * 100:g}" for x in have if re.fullmatch(r"\d+\.\d", x)} | {f"{round(float('.' + x) * 1e4)}" for x in re.findall(r"\d\.(\d+)억", evidence)}      # 6.7백만 → 670만, 1.17억 → 1억 1,700만
     # 보고서의 백만원·천원을 억 원으로 바꿔 쓴 것은 지어낸 숫자가 아니다
     for n, u in re.findall(r"([\d,]+)(백만원|천원)", evidence):
         own.add(f"{round(int(n.replace(',', '') or 0) / (100 if u == '백만원' else 100000)):g}")
