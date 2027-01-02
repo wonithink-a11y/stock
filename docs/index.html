@@ -1435,7 +1435,7 @@ function renderReco() {
       ? `${gradeChip(cur.grade)} ${cur.totalScore ?? '-'}`
       : '<span class="muted" title="현재 채점 유니버스에 없음(상장폐지·유니버스 변경 등)">-</span>';
     return `<tr>
-      <td><strong>${esc(p.name)}</strong> <span class="muted">${esc(p.ticker)}</span>${mktChip(p.market)}${q || sorted ? `<br><span class="muted" style="font-size:11px">${esc(p.recommendedDate)} ${sorted ? '첫 추천' : '추천'}</span>` : ''}</td>
+      <td><strong>${esc(p.name)}</strong> <span class="muted">${esc(p.ticker)}</span>${mktChip(p.market)}${q || sorted ? `<br><span class="muted" style="font-size:11px">${esc(p.recommendedDate)} ${sorted ? '첫 추천' : '추천'}</span>${sorted ? `<br><span style="font-size:12px">${fmtPct(p.changePct)}</span>` : ''}` : ''}</td>
       <td>${gradeChip(p.gradeAtRecommendation)} ${p.scoreAtRecommendation}</td>
       <td>${curCell}</td>
       <td>${fmtPrice(p.priceAtRecommendation, p.market)} → ${fmtPrice(p.currentPrice, p.market)}${p.priceOriginal ? '<br><span class="muted" style="font-size:11px">분할 반영</span>' : ''}</td>
