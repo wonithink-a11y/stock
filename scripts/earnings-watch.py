@@ -135,8 +135,14 @@ def parent(rows):
             if r and (v := num(r.get(col))) is not None:
                 return v
     ni, eq = ("ProfitLossAttributableToOwnersOfParent", "ProfitLoss"), ("EquityAttributableToOwnersOfParent", "Equity")
-    return {"ni": g(ni, ("IS", "CIS"), "thstrm_amount"), "ni1": g(ni, ("IS", "CIS"), "frmtrm_amount"), "ni2": g(ni, ("IS", "CIS"), "bfefrmtrm_amount"),
-            "eqp": g(eq, ("BS",), "thstrm_amount")}
+    cols = ("thstrm_amount", "frmtrm_amount", "bfefrmtrm_amount")
+    v, eqp, tot = [g(ni, ("IS", "CIS"), c) for c in cols], g(eq, ("BS",), "thstrm_amount"), g(eq[1:], ("BS",), "thstrm_amount")
+    if eqp and tot and abs(eqp / tot - 1) > .01 and g(ni[:1], ("IS", "CIS"), cols[0]) is None:
+        # 다른 주주 몫이 있는데 주주 몫 순이익이 표준 이름이 아니다 — 이름으로 찾고, 없으면 모르는 값으로 둔다(전체 순이익을 쓰면 비츠로테크 ROE 2.6% 가 16.5% 로 통과한다)
+        r = next((r for r in rows if r["sj_div"] in ("IS", "CIS") and not r["account_id"].startswith("ifrs") and re.match(r"지배.*(지분|귀속|순이익)", r["account_nm"].strip())
+                  and "포괄" not in r["account_nm"]), {})
+        v = [num(r.get(c)) for c in cols]
+    return dict(zip(("ni", "ni1", "ni2"), v)) | {"eqp": eqp}
 
 
 def down(q):

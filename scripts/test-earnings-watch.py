@@ -61,6 +61,13 @@ s6, c6 = run(s5, ok26, d=date(2027, 4, 6))
 assert s6["sweep"] == 2026 and c6[0]["to"] == "탈락" and run(s6, ok26, d=date(2027, 4, 7))[1] == []   # 4월 전체 재판정은 한 번
 px["A"]["mcap"] = 6e10
 
+R = lambda sj, i, nm, *v: {"sj_div": sj, "account_id": i, "account_nm": nm, **dict(zip(("thstrm_amount", "frmtrm_amount", "bfefrmtrm_amount"), v))}  # noqa: E731
+L = [R("BS", "ifrs-full_Equity", "자본총계", "4875"), R("BS", "ifrs-full_EquityAttributableToOwnersOfParent", "지배", "2587"), R("CIS", "ifrs-full_ProfitLoss", "당기순이익", "426", "415", "223"),
+     R("CIS", "ifrs-full_ComprehensiveIncomeAttributableToOwnersOfParent", "지배기업지분", "64")]
+own = R("CIS", "-표준계정코드 미사용-", "지배기업의 소유주지분", "66", "82", "-8")
+assert w.parent(L + [R("CIS", "-표준계정코드 미사용-", "비지배지분", "360"), own]) == {"ni": 66, "ni1": 82, "ni2": -8, "eqp": 2587}
+assert w.parent(L) == {"ni": None, "ni1": None, "ni2": None, "eqp": 2587}                    # 못 찾으면 전체 순이익으로 대신하지 않는다
+assert w.parent([L[2], R("BS", "ifrs-full_Equity", "자본총계", "4875")])["ni"] == 426          # 다른 주주가 없으면 전체가 곧 주주 몫
 r = run({}, {**an, "A": (2025, {**A, "fs": "CFS"})}, refine=lambda *_: {"ni": 120e8, "ni1": 100e8, "ni2": -1, "eqp": 500e8})
 assert r[1] == []                                                   # 모회사 주주 몫이 적자면 통과 아님
 for c in c0 + c1 + c3 + c4:
