@@ -1,0 +1,306 @@
+{
+ "month": "2027-01",
+ "created": "2027-01-02",
+ "model": "claude-sonnet-5-6",
+ "horizon": "진입 = 2027-01-04 종가, 252거래일 뒤 종가",
+ "process": "① 걸러내기(숫자): `forecast_screen.py screen`(11·12월과 같은 문턱, 분기 = 2026-09 확정분) — A 36개 · B 56개. ② 질적 확인: 구글 뉴스 RSS 2026-12 ~ 2027-01-02 제목. ③ 사슬 분산: 테마(2027-01)가 조선·원전·화장품이라 종목은 그 셋을 빼고 메모리·음식료·자동차부품/공작기계·태양광·AI 소재·벌크해운·신약·엔터·ESS·보험으로 나눴다.",
+ "context": "2026년 마지막 거래일(12-30) KOSPI 5,177.80(−1.16%, 5일 +0.08%)·KOSDAQ 779.11(+2.27%) — 반도체 대형주 약세(외국인 선물 −1.0조), 바이오·2차전지 강세, 연간 KOSPI +22.9%·KOSDAQ −15.8%. 12-31 미국장 유가 +5.6%(이란 긴장 보도)·10년물 5.20%, 주요 지수 약 −0.9%. 12월 수출 1,413억 달러(+103%)로 역대 최대, D램 고정가는 하락 전환 보도. 정보원: 구글 뉴스 RSS(2026-12-01~2027-01-02 제목·날짜) · 저장소 마감 리포트(reports/market-daily 12-30 KR·12-31 US) · docs/data/theme-strength.json(12-31).",
+ "common_risk": "수출주 비중이 커 원화 강세가 공통 역풍. HD현대에너지솔루션·서진시스템은 12월 말 급등 직후, 삼성전자·파미셀은 AI 투자 둔화에 함께 흔들린다. 3분기 숫자는 확정치, 4분기 전망은 기사 제목으로만 반영했다.",
+ "picks": [
+  {
+   "ticker": "005930",
+   "name": "삼성전자",
+   "lane": "A",
+   "business": "메모리·파운드리·스마트폰. 해자: 메모리 생산 규모·수직 계열.",
+   "catalyst": "HBM4 공급 확대, 4분기 잠정실적과 CES, 주주환원.",
+   "financials": "3분기 매출 전년 동기 대비 +127%, 영업이익 121,661억 → 1,074,405억. 최근 4분기 영업이익률 46.1% · 부채비율 28.94%.",
+   "valuation": "시총 약 1,031.87조, 최근 4분기 지배순이익 기준 PER 약 4.8배(01-02 걸러내기 시점의 거친 값). 낮은 PER 은 이익 고점 우려를 담고 있을 수 있다.",
+   "risks": "D램 고정가 하락 전환·현물가 급락, AI 투자 둔화, 원화 강세.",
+   "invalidation": "2027 1·2분기 영업이익이 전 분기 대비 연속 감소, 또는 HBM4 공급 차질.",
+   "evidence": [
+    {
+     "source": "뉴스퀘스트",
+     "date": "2026-12-14",
+     "title": "“주가 반토막 난 삼성전자, ‘HBM4 과반’으로 승부수…내년 1분기 판매가격 66% 급등·PBR 1.5배 바닥론”",
+     "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA5YXZQanA3UG1pdnE2ZVJhS0VsYUZPaTRUcHdZeGVwTnZjQjhMSzJ1MmNVNENvZDNaVlRxU0UtbU9ia2hnWXV5dXJOY3RqamhHUHV1bUdqNjdMb1VGOEFDR0dMb1BMeHNRbmVISFRycw?oc=5"
+    },
+    {
+     "source": "재경일보",
+     "date": "2027-01-01",
+     "title": "삼성전자·SK하이닉스, 2027년 이익 1,066조원 전망",
+     "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFBrYkd6N2l6aEJYcmtWZ1V4Nk94TUVMZ2tDTmhVdkc1VGp6dmo5LTN6V0NzemMyMXM3VXhoVWIyMkg0a2ltbTBvQlVrNA?oc=5"
+    },
+    {
+     "source": "아틀라스뉴스",
+     "date": "2027-01-01",
+     "title": "12월 반도체 고정가격 하락세 전환",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBCaGdwV21oVl84a2w1TVR5MXBKaXI5SWlpNExmN3dTR2FQenoxNUhBQWNCS0xMTU9DN3lUMlJ4VkgwamtNVC1xTl9xOUNGb2FiUDFPNDVmLVJxR2dHc29CVDFSOXMzZS0zcHZGZA?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "003230",
+   "name": "삼양식품",
+   "lane": "A",
+   "business": "불닭 중심 라면 수출. 해자: 브랜드·해외 유통망.",
+   "catalyst": "중국 자싱공장 준공(연 최대 11억개), 해외 가격 인상에도 판매 증가.",
+   "financials": "3분기 매출 전년 동기 대비 +25%, 영업이익 1,309억 → 1,962억. 최근 4분기 영업이익률 23.6% · 부채비율 76.02%.",
+   "valuation": "시총 약 8.41조, 최근 4분기 지배순이익 기준 PER 약 18.0배(01-02 걸러내기 시점의 거친 값). 식품 업종 평균보다 높은 배수라 수출 증가율이 꺾이면 배수가 준다.",
+   "risks": "단일 브랜드 집중, 원화 강세, 해외 리콜·규제, 중국 공장 가동 초기 비용.",
+   "invalidation": "분기 해외 매출 증가율이 한 자릿수로 둔화, 또는 영업이익률 20% 아래.",
+   "evidence": [
+    {
+     "source": "뉴스핌",
+     "date": "2026-12-23",
+     "title": "삼양식품, 中 자싱공장 준공…연 최대 11억개 라면 생산",
+     "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5ROW9nd2FFbnBEY21Del9qXzd1dm8ycXBrMjFGaFp1VWI4UThfRlF3Y0l1cERWNjlwMEN5T0Y3RzFoNTFCWUtuZ1NzRVlFT2ktUkN6Q3RLQ1ZKU1lV?oc=5"
+    },
+    {
+     "source": "이투데이",
+     "date": "2026-12-28",
+     "title": "“값 올려도 더 팔렸다”…‘종주국’ 日서 몸값 높이는 K라면",
+     "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBJQnVQUXVodVRMdmxpc045c3Y2dERGRy03TUg3RlRjbFhfaFg3Q3UweU1MLTVxbDNqN3MwSmZ3RGVVeElLMEJiRGtiNkkwcnplT3UzcA?oc=5"
+    },
+    {
+     "source": "TradingView",
+     "date": "2026-12-30",
+     "title": "\"삼양식품, 업종 평균 PER의 2배 부여…고평가 아닌 고성장\"-DS",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5DWjZCWjhYd05xNmNoMkdZWWpuTVRjMFVheVROR19BaW0wTE1ZY2JHcTRvbndSZ24zZEY3bnU4WEhZMW1MX25maXk1WTZSZE5mS0NaZXQ5WXhjTzJtX3I5TWUyNVNiSXZ1?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "007340",
+   "name": "DN오토모티브",
+   "lane": "A",
+   "business": "자동차 방진부품·배터리 + 공작기계(DN솔루션즈). 해자: 방진 글로벌 점유율·공작기계 국내 1위.",
+   "catalyst": "공작기계 수주 증가(수주잔고 1.6조 보도), 獨 헬러 인수 효과.",
+   "financials": "3분기 매출 전년 동기 대비 +26%, 영업이익 1,187억 → 1,595억. 최근 4분기 영업이익률 15.0% · 부채비율 117.84%.",
+   "valuation": "시총 약 2.91조, 최근 4분기 지배순이익 기준 PER 약 7.6배(01-02 걸러내기 시점의 거친 값). 배터리 사업장 납 중독 논란과 최대주주 담보대출이 할인 요인.",
+   "risks": "납 노출 역학조사 결과·비용, 최대주주 지분 담보, 자동차 업황·관세.",
+   "invalidation": "공작기계 수주 감소 전환, 역학조사로 생산 중단, 또는 영업이익 감소.",
+   "evidence": [
+    {
+     "source": "뉴스핌",
+     "date": "2026-12-04",
+     "title": "[모닝 리포트] \"DN오토모티브, 공작기계 수주 성장세 지속\"",
+     "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFAzYzM0ZEJjMkZwVnoxOVBybWJMbmViNnE3bzJFcjNBU2xZN3lhZXh3TlV6QlNXYWJTcWZHX182MkxwS0c0ZFE2WjNiUW5DeFcxbHJ4OHBLcGk1emdG?oc=5"
+    },
+    {
+     "source": "AP신문",
+     "date": "2026-12-06",
+     "title": "김원종이 바꾼 '고객 지도'…DN솔루션즈, 수주잔고 1.6조 쌓았다",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBlZGpHbTNaOWg5ZHJxejlUSy1HRWdqajB3YUh3a3VzRFhrTmp1QWpGUllkZ2tYbEUzOXF3WUh3aW1UcVBXb1FDMTBoR2xKWTd5amtpdFFyMUVfbWNZaGkwaXRLQ1I0ekls0gFsQVVfeXFMTkx2R0dHLTVaU3FhbWhfLXJ6N2pyanFzTDJxOHNKY0NldTZjdWVBUU9ZYkpubXlteS1oN0VvQVROazlEaE5oeHZ1dkVmbTU1QnlfT24wWWxHYXMyLWpXTEV5MFgtdk5rUUVwako1?oc=5"
+    },
+    {
+     "source": "연합뉴스",
+     "date": "2026-12-22",
+     "title": "'납 중독 논란' DN오토모티브 노사, 역학조사·환경개선 합의(종합)",
+     "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5tVHRyeGN1TVR1dTJqM2RzbDFDS0VHTXRTUTR2Y2NnZThRcHM0NXVoVERlelQzeHFpZld5ZzFUa2t4X2U4aDhfdmh2bE5OXzVHREp5VDhHdkR4WDDSAWBBVV95cUxOWTd0b0FUYmZTRVZxazQtVFh6SnJIM3VSRG1SaWw2d3ZfdGZObUJ2eWItMlZUUzJnUDF6M1duTFB3RUVOY2tvN1Q2clJSMkhHb3RucE1GaUdXLWhQc2ZGcms?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "322000",
+   "name": "HD현대에너지솔루션",
+   "lane": "A",
+   "business": "태양광 모듈·셀. 해자: 국내 상위 모듈 업체·HD현대 계열 영업망.",
+   "catalyst": "중국 태양광 감산·공급 조절로 모듈 가격 정상화 기대.",
+   "financials": "3분기 매출 전년 동기 대비 +25%, 영업이익 147억 → 204억. 최근 4분기 영업이익률 15.9% · 부채비율 31.54%.",
+   "valuation": "시총 약 1.26조, 최근 4분기 지배순이익 기준 PER 약 15.1배(01-02 걸러내기 시점의 거친 값). 12월 말 며칠 급등 직후 등록이라 기대가 이미 크다.",
+   "risks": "중국 감산 불이행, 단기 급등 되돌림, 미국 보조금 정책 변화.",
+   "invalidation": "중국 모듈 가격이 다시 하락, 또는 분기 영업이익 감소.",
+   "evidence": [
+    {
+     "source": "연합뉴스",
+     "date": "2026-12-30",
+     "title": "한화증권 \"中 태양광 구조조정…국내 기업 실적 개선 기대\"",
+     "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE4yMmR3bktneHR3bmYySWNSVzBfLVc3TEtoLTZ5UlhOblRQNWxSV0JGNkZpbjA4Tm90S0RUZGN4QjIwdWlMSmhKdGFha200TGhSV3BSRkdrNjRhYTDSAWBBVV95cUxOajRheENTYU9ocEYyVWdXU3hpcllWMHRVNWVjanU0Umx1NG5obXg4U2pfeU5BTzRWaUEyYXZWbWdEdUpRZ1Bzd0hJTTBkaUxVMkYzNHZTelVqcVhfNDdubUQ?oc=5"
+    },
+    {
+     "source": "핀포인트뉴스",
+     "date": "2026-12-30",
+     "title": "중국 태양광 감산 칼 빼들었다… 태양광주 실적 반전 기대",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFA5UklVMzBzSHNyYlN4NlhPUkVvQWRMU2FNUHhHdEw0S3pLeVloZU80STQyejJ3OUo4UmQ4cWtkQXlNbzVlNDNYTkNKZ2Y3REh3cWlXRWNoaEJRSEpILWVDOFhxQTJSZFNfcWUwdG9xcXhHQVU?oc=5"
+    },
+    {
+     "source": "매일경제",
+     "date": "2027-01-01",
+     "title": "中 저가공세 끝 보이나…사흘새 36% 급등한 이 종목 [이주의 Bull기둥]",
+     "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1HY0VidjR5N0lDZUFXbnI4bkxvNmFzQnFMUFltVVFKRUNfVzh6S1hCMWlVM3ZIclBJS2I4X0gxV0FoZndPbDgxRTZuamFlZGJWVVE?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "005690",
+   "name": "파미셀",
+   "lane": "A",
+   "business": "AI 서버용 동박적층판(CCL) 소재 + 줄기세포 치료제. 해자: 두산 전자BG 향 전자소재 공급 이력.",
+   "catalyst": "두산에 96억원 전자소재 공급, 3000만불 수출의 탑, 배당 확대.",
+   "financials": "3분기 매출 전년 동기 대비 +44%, 영업이익 81억 → 119억. 최근 4분기 영업이익률 32.5% · 부채비율 28.87%.",
+   "valuation": "시총 약 0.62조, 최근 4분기 지배순이익 기준 PER 약 13.5배(01-02 걸러내기 시점의 거친 값). 고객 집중이 커서 AI 서버 발주에 직접 흔들린다.",
+   "risks": "단일 고객 의존, AI 투자 둔화, 증설 지연.",
+   "invalidation": "두산 향 공급 공시가 끊기거나 분기 영업이익 감소.",
+   "evidence": [
+    {
+     "source": "바이오북미디어",
+     "date": "2026-12-09",
+     "title": "파미셀, 두산에 96억원 전자소재 공급…AI 반도체 소재사 변신",
+     "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFByS2NQTnh4RE9sb2JBcVAwMTEwUUFiWlNJdVpEWm9fdkZPaURxaDRrdDFDN3hueFJWZ09yUElFSlRMa2gyOEFEeWdVQnBUZUhZMWlkMm9B?oc=5"
+    },
+    {
+     "source": "디일렉",
+     "date": "2026-12-15",
+     "title": "파미셀, 배당금 2배 이상 확대...주당 120원",
+     "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE0tam1xUnFBMkVyeG1OYUxyODZEcVZjWG45WXZBc0tvcGY3VURVb0N0cFg0UlNoZ0NGX09yZGl1Q0haTUFnZVJmMENJcUZoWTMwWUxHaUVxcjNuNjZHdU5GUnJ4Wl9OQQ?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "028670",
+   "name": "팬오션",
+   "lane": "A",
+   "business": "벌크·LNG·탱커 해운. 해자: 장기계약·LNG선 선대.",
+   "catalyst": "LNG선 중심 선대 확충, 2026 평균 BDI 전년 대비 +60% 가까이.",
+   "financials": "3분기 매출 전년 동기 대비 +65%, 영업이익 1,252억 → 1,974억. 최근 4분기 영업이익률 9.5% · 부채비율 100.99%.",
+   "valuation": "시총 약 3.13조, 최근 4분기 지배순이익 기준 PER 약 6.7배(01-02 걸러내기 시점의 거친 값). BDI 가 이미 높은 해를 지나 2027 하락 전망이 있다.",
+   "risks": "2027 해운 공급과잉·운임 하락(KMI 전망), 유가 급등.",
+   "invalidation": "BDI 급락으로 분기 영업이익 감소, 또는 LNG 장기계약 차질.",
+   "evidence": [
+    {
+     "source": "뉴스프리존",
+     "date": "2026-12-31",
+     "title": "마진 앞선 HMM, 선대 키운 팬오션·글로비스···2027년 닻 올린다",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFAwOERlWmpuNnhGQzlEcjE0LWJ3Vmc5SV9hRjZKX0JRajNnRnZUX29KU21ZLTNXb1UzY1BIZF91T3J3ZHNlQnZYTVc2WlVocXJuREdMTzk2UkpRNHVxWUhoQlpJdHFaeWJRYlBpb3l0LUM5N3PSAXdBVV95cUxQemZ0RTU1Y2xnOFEzRi1QREt1N1lJd1JrX2pZQ1psUGNaWU1sMFlsT0ZMbHRzdDV0bFdQWTkxSS1xYWlzM0NaZ29xOUg4ZFpzaElKSjd4V2NXb0NzMEFjWTRSRUpaaEU2a2taV2NBUk1aVmxlSjZXVQ?oc=5"
+    },
+    {
+     "source": "쉬핑뉴스넷",
+     "date": "2026-12-29",
+     "title": "올해 연평균 BDI, 전년대비 60% 가까이 상승한 2672p...지난 15년 동안 2021년 이어 두 번째로 높아",
+     "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5zazBIVlh6b3JNT3BaUWxQTHc1YktHOF9qd29INUdfNmtJMlctRkFXTlA0LW12azNVRktCbGZiai0zaGxCa1Z3TEo1STFHRnlqOGd1NXJSMmx4LXM2RV81YkNVaGFITlk1YUNIY3FuSkF1YlE?oc=5"
+    },
+    {
+     "source": "한국신용신문",
+     "date": "2026-12-11",
+     "title": "내년 해운업 공급과잉 주의보, 장기계약 맺은 팬오션·대한해운은 느긋",
+     "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5IMENJelVQbzNhUkNmSWxrTWlJZkQtQjhmaTVYWE4tU2JSckIwU0N3QVRmcGcwYVdidjNEeWk1emJuWGtDWS0wOFVuemRJMVZmWmY5TmVFQXZBSTAwRllVY2ZEaXRmU096ckE4?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "326030",
+   "name": "SK바이오팜",
+   "lane": "A",
+   "business": "뇌전증 신약 세노바메이트(엑스코프리) 미국 직판. 해자: 미국 자체 영업망·특허.",
+   "catalyst": "미국 처방 성장, 두 번째 뇌전증 신약 오파칼림 확보, 1월 JP모건 헬스케어.",
+   "financials": "3분기 매출 전년 동기 대비 +35%, 영업이익 701억 → 1,163억. 최근 4분기 영업이익률 37.7% · 부채비율 33.45%.",
+   "valuation": "시총 약 7.17조, 최근 4분기 지배순이익 기준 PER 약 18.8배(01-02 걸러내기 시점의 거친 값). 단일 제품 의존이라 처방 증가율이 꺾이면 배수가 바로 준다.",
+   "risks": "매출 89% 단일 제품, 특허소송·경쟁약·FDA 보류, 대규모 도입 비용.",
+   "invalidation": "미국 분기 매출 감소, 특허소송 불리한 결과, 또는 도입 파이프라인 중단.",
+   "evidence": [
+    {
+     "source": "비즈트리뷴",
+     "date": "2026-12-11",
+     "title": "“SK바이오팜, 엑스코프리 이익 성장 지속… 오파칼림 신약가치 주목” - 대신증권",
+     "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5UZlVtMUtGdmN4RXN5UHhQamZQZU95UUo3cjFkTElaenBBY1B1cXVpenBnbmN2UnRQZVkxcm5rdTRsU2J2UUFnYmQ0MGlpb3hxa09lUlhCTWFpZmdVOENXUlZWamhCRGpGa3NOU3JMcVY?oc=5"
+    },
+    {
+     "source": "CEO스코어데일리",
+     "date": "2026-12-11",
+     "title": "SK바이오팜, 엑스코프리 이을 두 번째 뇌전증 신약 오파칼림도 확보하나",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5HNnNjdmM5cmY2YU0yUlJveTRYdjFLMmtmS0Y4UkZLZTlRVjRBcUgwZUhZTGo5QVF3b3czU0J6STgweGdiMl9sLUJmNU84VmVrVEVnNFBNWkdUWUo3azh4dVVSOU1KU01i?oc=5"
+    },
+    {
+     "source": "뉴스퀘스트",
+     "date": "2026-12-11",
+     "title": "“매출 89% ‘엑스코프리’ 편중 SK바이오팜…특허소송·경쟁약·FDA 보류 ‘삼중고’”",
+     "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9TdUNmaW1DQmtyYnZlUlBmUTFxWVZiSGR1c24xZGt4TFRVUnRQSE5xUlN5bFNrNnJoZzdEd0lGMWNKSzRSNU1EVzlzS0NkTm9CZWh3NV9QTUtiWWZBOXExVXlxR19RbjZvQ0xoTU8zQQ?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "352820",
+   "name": "하이브",
+   "lane": "B",
+   "business": "K팝 아티스트 매니지먼트·공연·플랫폼(위버스). 해자: BTS 등 IP·팬 플랫폼.",
+   "catalyst": "BTS 월드투어 2027년 20회 남음, 저연차 아티스트 성장.",
+   "financials": "3분기 매출 전년 동기 대비 +110%, 영업이익 -422억 → 1,885억. 최근 4분기 영업이익률 3.8% · 부채비율 63.09%. A3 FY2025 영업이익 493억·순손실 −2,544억(갈래 B).",
+   "valuation": "시총 약 8.20조, 최근 4분기 지배순이익 기준 PER 없음(01-02 걸러내기 시점의 거친 값). 작년 순손실이라 이익 기준 값은 의미가 약하다.",
+   "risks": "의장 사기적 부정거래 혐의 수사·기소 가능성, 투어 이후 공백, 신인 투자비.",
+   "invalidation": "의장 기소 뒤 경영 공백, 4분기·1분기 영업적자, 또는 투어 취소.",
+   "path_to_profit": "BTS 월드투어 공연·MD 매출이 2026~27 실적에 반영되고 저연차 아티스트 적자가 줄면 FY2026·27 순이익 흑자 → 갈래 A 조건.",
+   "evidence": [
+    {
+     "source": "메디컬투데이",
+     "date": "2027-01-01",
+     "title": "BTS, 일곱 멤버 새해 인사…2027년 월드투어 20회 남아",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE4tNUZPSld6dWg2cG9SRGpTMFAxR1YyeFowUUQ1S1NmNG5jdmFSMmY1LVdyTlNPN2NuZUtreDdoRHFIVTg5bWJsa2xlQ3FvYlVNMkxEbDR5Y1VHQjhobDhTdWhwWl9ZLW5YWFJIRg?oc=5"
+    },
+    {
+     "source": "PRESS9",
+     "date": "2026-12-15",
+     "title": "하이브, 저연차 아티스트 성장에 실적 반등 기대-LS證",
+     "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE05QXV0V1FLWlVfdVFQQTRtTUYtVzl4RDRORlFHcFhxWllQb280QTVPY1JrSFhfbVE1ZVkzaGtfbDh1a0ZxQ1B1RndZV0VMc3dwT3JHWU5DS3F3T0E1ekVLdzJFTlYxQQ?oc=5"
+    },
+    {
+     "source": "경향신문",
+     "date": "2026-12-28",
+     "title": "방시혁 하이브 의장 소환조사···공소청, ‘사기적 부정거래 혐의’로",
+     "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9ob1Ewb2dZQnBHcEM0TEY4ZEI4UjRVaG9TYzVKTTdsSzVQSUpqSEpPVmdsVVJTbzBtclh2S251QnY0RXJVS0VXbXVYZ0RvOHZhelN6SjdNQy12d9IBX0FVX3lxTE5QQlppQ3RXeG9SOXRvaWZwTWxQZnYzRUV6X1c4bUlUbzVDZ2xVVjU4WjZiZDRGTDZDU19YVWlTekltSllPMWxIYXRaTGlSNk5EUTREVzhFcmdJc19kWjV3?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "178320",
+   "name": "서진시스템",
+   "lane": "B",
+   "business": "알루미늄 가공 기반 ESS·반도체장비·통신장비 부품. 해자: 베트남 대량 가공 생산기지.",
+   "catalyst": "ESS 사업 정상화, 반도체 장비 매출, SOFC 수주.",
+   "financials": "3분기 매출 전년 동기 대비 +196%, 영업이익 -351억 → 387억. 최근 4분기 영업이익률 0.4% · 부채비율 245.11%. A3 FY2025 영업이익 11억·순손실 −1,024억·부채/자본 2.13(갈래 B).",
+   "valuation": "시총 약 2.42조, 최근 4분기 지배순이익 기준 PER 없음(01-02 걸러내기 시점의 거친 값). 3분기 흑자 전환 한 분기만 확인됐다.",
+   "risks": "ESS 고객 집중·납품 지연, 높은 부채, 증자·전환사채 희석.",
+   "invalidation": "분기 영업적자 재발, ESS 납품 지연, 또는 대규모 유상증자.",
+   "path_to_profit": "ESS 병목 해소로 2027 가동률이 오르고 3분기 영업 흑자(−351억 → 387억)가 이어지면 FY2026·27 순이익 흑자·부채/자본 2 아래.",
+   "evidence": [
+    {
+     "source": "Chosunbiz",
+     "date": "2026-12-29",
+     "title": "SK證 “서진시스템, ESS 사업 정상화에 신사업 성장 기대…병목 해소의 적임자”",
+     "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPQWFCQnBqcmV6NjhKMGtPYXcyTGMxSnpQSVZidDVoVmJGaXlCTjFicGdKRmdPM1VVek51WmNEbmJuZk9ZT0pRNGl0VnNRd3d5ZHFHQmZJb1k4NEJjNkwzLUhYU214WndMVUE2VzNyY2NCMzFXVzNMSm5rYXVETzB0NDNLeHlaak4z0gGcAUFVX3lxTE5IRlJ4YjdDUDBVWEZ6UlBodk45U1JzVmY3VVJfM1lRYkY4Nnp0QWVsZC1qcXFFSmhpc2s2MjFLMzVGam1tYnU4WG1zVVJkQ3RGT2hBb094bWYzY05XdzRfbXhtTGxGRVRsVzhuQnA2LXhfVGJJbXRkSnNEVjI1UVBLN2d1aGJncVNsXzJ4dkNuVXVJbWhtVXp5a3MzUg?oc=5"
+    },
+    {
+     "source": "컨슈머타임스",
+     "date": "2026-12-30",
+     "title": "서진시스템, 반도체·ESS 매출 1조…SOFC도 3500억대 수주",
+     "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBTSHVuQXFtZDJna2RSQ3RuaUZLMkhCZEFVTERNQnZzN1Yya3NFTFE0aU5hZnNna2hGbEZrMUlpM3ZzWndZZkVYT2lXVFhkaXd2WExyTFRxdUdsNThhVDBrQmxQSEliYWV1MVE?oc=5"
+    }
+   ]
+  },
+  {
+   "ticker": "005830",
+   "name": "DB손해보험",
+   "lane": "B",
+   "business": "손해보험. 해자: 장기보험 계약 기반·판매망.",
+   "catalyst": "해약환급금준비금 축소로 배당 여력 확대, 손해율 안정 기대.",
+   "financials": "3분기 매출 전년 동기 대비 +39%, 영업이익 4,413억 → 6,183억. 최근 4분기 영업이익률 10.3% · 부채비율 491.33%. A3 FY2025 영업이익 2조 3,840억·순이익 1조 7,906억·부채/자본 5.77(갈래 B — 보험 부채).",
+   "valuation": "시총 약 11.63조, 최근 4분기 지배순이익 기준 PER 약 6.0배(01-02 걸러내기 시점의 거친 값). 보험업 부채 구조라 부채/자본은 위험 신호로만 읽기 어렵다.",
+   "risks": "자동차보험 손해율 악화, 기본자본 규제, 금리 급변.",
+   "invalidation": "분기 순이익 감소와 손해율 악화, 또는 배당 축소.",
+   "path_to_profit": "이미 순이익 흑자다. 갈래 B 사유는 부채/자본이므로, 준비금 환입과 이익 누적으로 자본이 늘어 배율이 낮아지는 경로(업종 특성상 2 아래는 기대하지 않는다).",
+   "evidence": [
+    {
+     "source": "연합뉴스",
+     "date": "2026-12-08",
+     "title": "신한증권 \"보험, 주주환원 기대…최선호주 삼성생명·DB손보\"",
+     "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE0tZG9QeU5TdDVkTVhabTJ2cXdkYVhWX1IzYTZpbWhVc0tHVlpPQlhUZlM5OGRybmNtb0FUcUtBZU1sMUEwZWJua21vWlF6ZHdObFFReldIZVNkdGvSAWBBVV95cUxOZnFpUUY5RU1ablFuOUNlM3FBRGw1NDJyeDhPRmVSc1M4eldrNFVCdjk5cS1RYlYtYno0bXdieXE3UWhtU3NCcDJEWTlwYzdpT1hnU3FPNnFsRURXMjZqRG8?oc=5"
+    },
+    {
+     "source": "한국투데이",
+     "date": "2026-12-30",
+     "title": "보험사 5곳 해약환급금준비금 12.7조원 환입 가능 추정",
+     "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE0wQWgyNmhXSzliMmZjLV9CbTQ1dV9xOTJIeVdXU01SNEl5X3dHSTU2eEdSNTBYUlRUNWZTNng3UmlyS1ZkTl9qZGV0WExNN2sxQm5fM1hZQkxkTkJXVmJkRmRsWmVVU2t3cnc?oc=5"
+    }
+   ]
+  }
+ ]
+}
