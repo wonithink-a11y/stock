@@ -41,7 +41,7 @@ DART 는 동시 2개 이하로만 돈다(IP 차단 사고 2026-10-19). 병렬로
 
 - **매월 1~7일**: 유망 테마 예측 3개 + 종목 종합 분석 10개를 Claude 가 직접 쓴다 (`--register YYYY-MM`, 등록일은 오늘만, 소급 금지, 중간 성과는 안 본다).
 - **분기 공시 시즌 직후 (11/16 · 4/1 · 5/16 · 8/16)**: 분기 B 그림자 `--collect`, 52주 저점 `--collect-recent`.
-- **11월 초 A5 갱신 뒤**: 점수 후보 3종 `run_score_candidates_shadow.py --snapshot`.
+- **매달 A5 갱신 뒤**: 점수 후보 3종 `run_score_candidates_shadow.py --snapshot` → `snapshots.jsonl` 커밋(#54 업종 안 비교 판정도 이 파일을 쓴다).
 - **11월 말**: 연말 고배당 단면 재실행. **1월 초**: `run_night_forward.py --ff <작년>` 과 `dividend_record_filter.py --judge`.
 - **A3 는 수동 디스패치** — 사업연도 재무가 안 들어왔으면 묵은 재무로 돈다. 5월 점검에서 확인.
 
