@@ -56,6 +56,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { epsUsable } = require('../lib/priceAdjust');
 const { resolveSector } = require('../lib/sectorResolver');
 
 const ROOT = path.join(__dirname, '..');
@@ -595,7 +596,7 @@ async function collectOne(t, fundamentals, prevByTicker) {
     //  '가장 싼 주식'으로 오채점됩니다(결측이 오답보다 낫다).
     const round2 = (v) => Math.round(v * 100) / 100;
     const price = technical.currentPrice ?? null;
-    if (price && fund.epsTtm > 0) per = round2(price / fund.epsTtm);
+    if (epsUsable(price, fund.epsTtm, fund.per)) per = round2(price / fund.epsTtm);   // 분할 전 EPS 는 버리고 아래 폴백
     if (price && fund.bvps > 0) pbr = round2(price / fund.bvps);
     // 계산 불가 시 분기 스냅샷 값으로 폴백 (구버전 수동 입력값도 여기서 살아남습니다)
     if (per === null) per = fund.per ?? null;
