@@ -156,7 +156,9 @@ def to_records(ticker, df):
 
 
 def run_shard(shard, shards, pol, limit):
+    from naver_cap import cap_pykrx
     from pykrx import stock
+    cap_pykrx()
 
     diag_path = f"{SHARD_DIR}/_diagnostics-shard-{shard}.json"
     diag = {"stage": "A2a", "mode": "shard", "shard": shard, "shards": shards,

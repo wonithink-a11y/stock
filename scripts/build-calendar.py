@@ -69,7 +69,9 @@ def _fetch_via_stocks():
     adjusted=True 는 네이버 경로다. False 로 바꾸면 자동 수집이 금지된 KRX 로 간다
     (2026-12-29 에 KRX 지수 경로를 뺀 이유).
     """
+    from naver_cap import cap_pykrx
     from pykrx import stock
+    cap_pykrx()
     days, per = set(), {}
     for tkr in PROXY_TICKERS:
         got = set()

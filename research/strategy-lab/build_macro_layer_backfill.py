@@ -41,7 +41,7 @@ from macro_common import (
 )
 
 HERE = Path(__file__).resolve().parent
-KOSPI_COUNT = 4000  # 2014-05~현재를 넉넉히 덮는 값(§3 라이브확인: count=3000->2014-05-30~)
+KOSPI_COUNT = 3000  # 네이버 상한. 넘기면 403(2026-12-30~), 전에도 최근 3000행만 왔다
 
 # (컬럼명, 값 컬럼 타입) — 일별 6개 + 월별 3개 + derived 1개 = 10
 CPI_LAG_DAYS = 5
