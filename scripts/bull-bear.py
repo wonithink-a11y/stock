@@ -111,6 +111,8 @@ def ask(who, names, day):
             if not m:
                 sys.exit(f"{n}: GPT 가 JSON 으로 답하지 않았다:\n{t[:1500]}")
             out = json.loads(m[0])
+            if not any(out[k]["price"] for k in ("target3m", "stop3m")) and "자료" in out["summary"]:
+                sys.exit(f"{n}: GPT 가 자료를 못 읽었다 — 저장하지 않음. 다시 묻는다: {out['summary']}")
             out["model"] = (re.search(r"model: (\S+)", tail) or [0, "미확인"])[1]
             print(n, tail.strip())
         (BOX / day / f"{n}.{who}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
