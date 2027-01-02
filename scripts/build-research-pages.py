@@ -450,6 +450,7 @@ def view_bullbear(d, text):
                               + "".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{x}</td>' for i, x in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
     rr = lambda t, s: f"{(t - base) / (base - s):.1f}배" if t and s else "-"
     rows = [[AI_NAME[w], far(a["target3m"]["price"]), far(a["stop3m"]["price"]), rr(a["target3m"]["price"], a["stop3m"]["price"])] for w, a in ai.items()]
+    rows += [[AI_NAME[w], "아직 안 물음", "-", "-"] for w in AI_NAME if w not in ai]
     rows.append(["계산식", far(fx["target"]), far(fx["stop"]), rr(fx["target"], fx["stop"])])
     body = hero(f'{d["name"]} ({d["code"]})', f'{d["market"]} · 세 AI 강세·약세 · {d["baseDate"]} 종가 기준', f"{f0(base)}원", (None, ""))
     body = body.replace("</header>", '<div>' + " ".join(f'<span class="pill {STANCE.get(a["stance"], "")}">{AI_NAME[w]} · {E(a["stance"])}</span>' for w, a in ai.items()) + "</div></header>")
