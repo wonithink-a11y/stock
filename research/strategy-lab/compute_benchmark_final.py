@@ -76,7 +76,7 @@ def load_index_data_from_naver():
     index_data = {}
     for name, symbol in symbols.items():
         try:
-            url = f"https://fchart.stock.naver.com/sise.nhn?symbol={symbol}&timeframe=day&count=4000&requestType=0"
+            url = f"https://fchart.stock.naver.com/sise.nhn?symbol={symbol}&timeframe=day&count=3000&requestType=0"
             response = requests.get(url, timeout=30)
             response.raise_for_status()
             

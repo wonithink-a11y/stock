@@ -47,8 +47,8 @@ from macro_common import (
 TREASURY_TENOR = {"TSY2Y": "2 Yr", "TSY30Y": "30 Yr"}
 
 HERE = Path(__file__).resolve().parent
-KOSDAQ_COUNT = 4000  # build_macro_layer_backfill.py의 KOSPI_COUNT와 동일 관례
-                      # (네이버 응답이 count와 무관하게 최근 3000행으로 캡됨, 실측 확인)
+KOSDAQ_COUNT = 3000  # build_macro_layer_backfill.py의 KOSPI_COUNT와 동일 관례
+                      # (네이버 상한 3000. 넘기면 403 - 2026-12-30~)
 
 # (FRED 시리즈ID, 컬럼명, 주기, lag일, 설명/공표관례 근거)
 #   period: "daily"(당일/익일 마감 확정치, lag=0) · "weekly"(관측일+lag) ·
