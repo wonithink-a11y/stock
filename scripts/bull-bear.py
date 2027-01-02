@@ -162,6 +162,8 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     c, *r = sys.argv[1:] or [""]
     today = f"{dt.datetime.now(cr.KST):%Y-%m-%d}"
+    if c == "ask" and re.fullmatch(r"20\d\d-\d\d-\d\d", r[-1] if r else ""):
+        today = r.pop()          # 다른 날 모은 자료에 이어서 묻기
     if c == "--selftest":
         selftest()
     elif c == "collect" and r:
