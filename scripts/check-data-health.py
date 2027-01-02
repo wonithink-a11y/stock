@@ -64,6 +64,7 @@ FILES = [
     ("insider-forward", "임원 매수 확인 시험 수집", "completeThrough", "10일"),
     ("earnings-notice-forward", "실적 공시 확인 시험 수집", "completeThrough", "10일"),
     ("pipeline/review", "후보 AI 검토", "asOf", "2거래일"),
+    ("earnings-watch", "실적 확인 명단", "updatedAt", "5일"),
     ("breakout-scan", "돌파 기록(국내)", "asOfKR", "2거래일"),
     ("breakout-scan", "돌파 기록(미국)", "asOfUS", "6일"),
     ("a5-latest", "전 종목 점수(A5)", "asOf", "50일"),

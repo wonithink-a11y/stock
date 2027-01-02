@@ -1,0 +1,56 @@
+name: earnings-watch
+
+# 새 실적이 나온 회사만 다시 판정하는 살펴볼 명단(기록·알림 전용, 주문 없음) → docs/data/earnings-watch.json · data/earnings-watch/log.jsonl
+# 상태가 바뀐 회사가 있는 날만 텔레그램. 조건은 scripts/earnings-watch.py 머리말. 하루 빠져도 다음 실행이 따라잡는다(30% 공시는 열흘까지).
+on:
+  schedule:
+    - cron: '40 22 * * 0-4'   # 월~금 07:40 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: earnings-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests numpy pandas
+      - name: Check
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          python scripts/test-earnings-watch.py
+          python -u scripts/earnings-watch.py --msg "$RUNNER_TEMP/msg.txt"
+      - name: Commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data/earnings-watch.json data/earnings-watch/log.jsonl
+          git diff --staged --quiet && exit 0
+          git commit -m "chore: update docs/data/earnings-watch.json (실적 확인 명단)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+      - name: Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          [ -f "$RUNNER_TEMP/msg.txt" ] || exit 0
+          python scripts/breakout-scan.py --notify "$RUNNER_TEMP/msg.txt"
