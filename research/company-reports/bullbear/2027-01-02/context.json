@@ -543,5 +543,80 @@
    }
   },
   "score": null
+ },
+ "DCTH": {
+  "watch": {
+   "status": "탈락",
+   "flags": [],
+   "annual": {
+    "year": 2025,
+    "end": "2025-12-31",
+    "fails": [
+     "ROE 15% 초과",
+     "3년 연속 흑자",
+     "PER 업종 평균의 75% 이하"
+    ],
+    "ok": false,
+    "roe": 0.024,
+    "debt": 0.112,
+    "cur": 10.92,
+    "opm": 0.008,
+    "per": 247.9,
+    "iper": 29.6,
+    "iopm": -0.064,
+    "peers": 415
+   }
+  },
+  "score": null
+ },
+ "OMDA": {
+  "watch": {
+   "status": "탈락",
+   "flags": [],
+   "annual": {
+    "year": 2025,
+    "end": "2025-12-31",
+    "fails": [
+     "ROE 15% 초과",
+     "3년 연속 흑자",
+     "PER 업종 평균의 75% 이하"
+    ],
+    "ok": false,
+    "roe": -0.056,
+    "debt": 0.33,
+    "cur": 3.6,
+    "opm": -0.046,
+    "per": null,
+    "iper": 29.6,
+    "iopm": -0.064,
+    "peers": 415
+   }
+  },
+  "score": null
+ },
+ "PAYS": {
+  "watch": {
+   "status": "탈락",
+   "flags": [],
+   "annual": {
+    "year": 2025,
+    "end": "2025-12-31",
+    "fails": [
+     "부채비율 50% 미만",
+     "유동비율 200% 초과",
+     "PER 업종 평균의 75% 이하"
+    ],
+    "ok": false,
+    "roe": 0.156,
+    "debt": 4.697,
+    "cur": 1.11,
+    "opm": 0.09,
+    "per": 106.6,
+    "iper": 29.2,
+    "iopm": 0.036,
+    "peers": 246
+   }
+  },
+  "score": null
  }
 }
