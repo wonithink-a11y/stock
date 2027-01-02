@@ -66,13 +66,13 @@ def rsi(closes, n=14):
     return 100.0 if dn == 0 else round(100 - 100 / (1 + up / dn), 1)
 
 
-def indicators(bars):
+def indicators(bars, nd=None):
     c = [b["closePrice"] for b in bars]
-    out = {f"MA{n}": round(sum(c[-n:]) / n) for n in (5, 20, 60, 120, 200) if len(c) >= n}
+    out = {f"MA{n}": round(sum(c[-n:]) / n, nd) for n in (5, 20, 60, 120, 200) if len(c) >= n}
     out["RSI14"] = rsi(c)
     y = bars[-250:]
-    out["250거래일 최고 종가"] = round(max(b["closePrice"] for b in y))
-    out["250거래일 최저 종가"] = round(min(b["closePrice"] for b in y))
+    out["250거래일 최고 종가"] = round(max(b["closePrice"] for b in y), nd)
+    out["250거래일 최저 종가"] = round(min(b["closePrice"] for b in y), nd)
     for n in (5, 20, 60, 120):
         if len(c) > n:
             out[f"{n}거래일 수익률%"] = round((c[-1] / c[-1 - n] - 1) * 100, 2)
