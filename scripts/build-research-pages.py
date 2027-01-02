@@ -439,6 +439,39 @@ def view_company(d, text):
     return tabify(body + T("full", "전체 리포트") + full_report(text, tab=True) + unsourced_note(d))
 
 
+AI_NAME = {"claude": "Claude", "gemini": "Gemini", "gpt": "GPT"}
+
+
+def view_bullbear(d, text):
+    """세 AI 강세·약세 — 가격 비교표 먼저, 그다음 AI 마다 근거(scripts/bull-bear.py)."""
+    ai, base, fx = d["ai"], d["base"], d["formula"]
+    far = lambda p: "-" if p is None else f"{f0(p)}<br>{signed((p / base - 1) * 100, 0)}"
+    tab = lambda head, rows: ('<div class="tw"><table><thead><tr>' + "".join(f'<th{" class=n" if i else ""}>{h}</th>' for i, h in enumerate(head)) + "</tr></thead><tbody>"
+                              + "".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{x}</td>' for i, x in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
+    rr = lambda t, s: f"{(t - base) / (base - s):.1f}배" if t and s else "-"
+    rows = [[AI_NAME[w], far(a["target3m"]["price"]), far(a["stop3m"]["price"]), rr(a["target3m"]["price"], a["stop3m"]["price"])] for w, a in ai.items()]
+    rows.append(["계산식", far(fx["target"]), far(fx["stop"]), rr(fx["target"], fx["stop"])])
+    body = hero(f'{d["name"]} ({d["code"]})', f'{d["market"]} · 세 AI 강세·약세 · {d["baseDate"]} 종가 기준', f"{f0(base)}원", (None, ""))
+    body = body.replace("</header>", '<div>' + " ".join(f'<span class="pill {STANCE.get(a["stance"], "")}">{AI_NAME[w]} · {E(a["stance"])}</span>' for w, a in ai.items()) + "</div></header>")
+    body += T("sum", "가격 비교") + panel("3개월 목표가·손절가", tab(["", "목표", "손절", "손익비"], rows)
+                                       + "<p>손익비는 벌 폭을 잃을 폭으로 나눈 값입니다. 계산식은 하루 평균 변동폭의 3배를 손절폭으로, 그 1.5배를 목표폭으로 씁니다.</p>")
+    v1 = [[AI_NAME[w], far(v["price"]), f'{v["metric"]} {f0(v["base"])}<br>× {v["multiple"]:g}배' if v["price"] else "-"] for w, a in ai.items() for v in [a["value1y"]]]
+    val = d["valuation"]
+    why = val.get("why") or ("이익 변동이 커서 못 정함" if val.get("wide") else None)
+    v1 += [["계산식", "-", E(why)]] if why else [[f'계산식 {c["name"]}', far(c["value"]), f'ROE {c["roe"]:.1f}%'] for c in val["cases"]]
+    body += panel("1년 뒤 가치로 본 가격", tab(["", "가격", "어떻게"], v1))
+    body += panel("종합", "".join(f'<p><b>{AI_NAME[w]}</b> {inline(a["summary"])}</p>' for w, a in ai.items()))
+    for w, a in ai.items():
+        v = a["value1y"]
+        li = [("목표가", a["target3m"]["basis"]), ("손절가", a["stop3m"]["basis"]), ("1년 가치", f'{v["baseWhy"]} {v["multipleWhy"]}'), ("틀렸다고 볼 조건", a["wrongIf"])]
+        warn = a["problems"] + (["자료에 그대로 없는 숫자: " + ", ".join(a["unsourced"])] if a["unsourced"] else [])
+        body += T(w, AI_NAME[w]) + panel(f'{AI_NAME[w]} · {a["stance"]}', "".join(f"<p><b>{k}</b><br>{inline(x)}</p>" for k, x in li), a.get("model", ""))
+        body += sw(a["bull"], a["bear"], "강세 근거", "약세 근거")
+        if warn:
+            body += panel("확인 필요", "".join(f"<p>{E(x)}</p>" for x in warn))
+    return tabify(body + T("src", "자료") + full_report(text, tab=True))
+
+
 def view_sector(d, text):
     ms = d.get("members", [])
     med = lambda xs: sorted(xs)[len(xs) // 2] if xs else None
@@ -764,7 +797,7 @@ def kind_name(p):
 def kind(stem):
     if stem.startswith("report-"):
         return "Claude vs Gemini"
-    for k, v in (("-섹터-", "섹터"), ("-BTC", "비트코인"), ("-quick", "빠른 리포트"), ("-aitas", "AITAS-EQ"),
+    for k, v in (("-섹터-", "섹터"), ("-BTC", "비트코인"), ("-quick", "빠른 리포트"), ("-aitas", "AITAS-EQ"), ("-bullbear", "세 AI"),
                  ("-tenbagger", "텐배거"), ("-seeker", "주식찾기"), ("-alpha", "알파")):
         if k in stem:
             return v
@@ -900,8 +933,8 @@ def render(src, stem, data=None, day=None):
     rest = text.partition("\n")[2]
     if day is not None:
         body = view_picks(day, rest)
-    elif data and data.get("kind") in ("company", "sector", "btc"):
-        body = {"company": view_company, "sector": view_sector, "btc": view_btc}[data["kind"]](data, rest)
+    elif data and data.get("kind") in ("company", "sector", "btc", "bullbear"):
+        body = {"company": view_company, "sector": view_sector, "btc": view_btc, "bullbear": view_bullbear}[data["kind"]](data, rest)
     else:                                   # 구조화 자료가 없는 옛 리포트 — 글만
         body = hero(title, kind(stem)) + full_report(rest).replace("<details>", "<details open>", 1)
     return title, page(title, body, 1, "index.html" if day is not None else "reports.html")
