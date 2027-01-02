@@ -815,6 +815,7 @@ const state = {
   recoDate: null,          // 추천 이력 탭 - 선택된 날짜(null=최신)
   recoMarket: 'all',       // 추천 이력 탭 - 전체|kospi|kosdaq|sp500|nasdaq100 (스코어 탭 배너와 별개)
   recoSearch: '',          // 추천 이력 탭 - 종목명·코드 검색(입력하면 날짜와 무관하게 전 기간)
+  recoSort: 'date',        // 추천 이력 탭 - 날짜별 | 종목당 한 줄 정렬(retUp·retDown·then·now)
 };
 
 const MACRO_LABELS = {
@@ -1395,7 +1396,9 @@ function renderReco() {
   const perf = d.performance.filter(p => matchesMarketIndex(withGroups(p), state.recoMarket));
   const q = state.recoSearch.trim().toLowerCase();
   const head = `<div class="seg mkt-seg" style="margin-bottom:8px">${marketBanner}</div>
-    <input class="search" id="recoSearch" placeholder="종목명·코드 검색 (전 기간)" value="${esc(state.recoSearch)}" style="margin-bottom:10px">`;
+    <input class="search" id="recoSearch" placeholder="종목명·코드 검색 (전 기간)" value="${esc(state.recoSearch)}" style="margin-bottom:10px">
+    <select class="mrep-sel" data-reco-sort aria-label="정렬" style="margin:0 0 10px">${[['date', '날짜별'], ['retUp', '수익률 높은 순'], ['retDown', '수익률 낮은 순'], ['then', '추천 당시 점수 순'], ['now', '현재 점수 순']]
+      .map(([k, label]) => `<option value="${k}"${state.recoSort === k ? ' selected' : ''}>${label}</option>`).join('')}</select>`;
 
   const byDate = {};
   perf.forEach(p => { (byDate[p.recommendedDate] = byDate[p.recommendedDate] || []).push(p); });
@@ -1412,21 +1415,30 @@ function renderReco() {
   </div>`;
 
   // 검색어가 있으면 날짜 선택을 건너뛰고 전 기간에서 찾는다 — 한 종목이 언제 몇 번 추천됐는지 보는 용도.
-  const rows = q
-    ? perf.filter(p => String(p.name).toLowerCase().includes(q) || String(p.ticker).toLowerCase().includes(q))
-        .sort((a, b) => String(b.recommendedDate).localeCompare(String(a.recommendedDate)))
-    : byDate[activeDate];
-  const rl = limited('reco', [state.recoMarket, q, activeDate].join('|'), rows);
+  const found = p => String(p.name).toLowerCase().includes(q) || String(p.ticker).toLowerCase().includes(q);
+  // 정렬 보기는 종목당 한 줄(첫 추천) — 날짜마다 쌓인 2만 줄을 그대로 정렬하면 같은 종목만 줄줄이 나온다.
+  const sorted = state.recoSort !== 'date';
+  let rows;
+  if (sorted) {
+    const first = {};
+    (q ? perf.filter(found) : perf).forEach(p => { const f = first[p.ticker]; if (!f || p.recommendedDate < f.recommendedDate) first[p.ticker] = p; });
+    const now = p => (currentByTicker[p.ticker] || {}).totalScore;
+    const key = { retUp: p => p.changePct, retDown: p => p.changePct == null ? null : -p.changePct, then: p => p.scoreAtRecommendation, now }[state.recoSort];
+    rows = Object.values(first).sort((a, b) => (key(b) ?? -Infinity) - (key(a) ?? -Infinity));
+  } else {
+    rows = q ? perf.filter(found).sort((a, b) => String(b.recommendedDate).localeCompare(String(a.recommendedDate))) : byDate[activeDate];
+  }
+  const rl = limited('reco', [state.recoMarket, q, activeDate, state.recoSort].join('|'), rows);
   const rowHtml = (p) => {
     const cur = currentByTicker[p.ticker];
     const curCell = cur
       ? `${gradeChip(cur.grade)} ${cur.totalScore ?? '-'}`
       : '<span class="muted" title="현재 채점 유니버스에 없음(상장폐지·유니버스 변경 등)">-</span>';
     return `<tr>
-      <td><strong>${esc(p.name)}</strong> <span class="muted">${esc(p.ticker)}</span>${mktChip(p.market)}${q ? `<br><span class="muted" style="font-size:11px">${esc(p.recommendedDate)} 추천</span>` : ''}</td>
+      <td><strong>${esc(p.name)}</strong> <span class="muted">${esc(p.ticker)}</span>${mktChip(p.market)}${q || sorted ? `<br><span class="muted" style="font-size:11px">${esc(p.recommendedDate)} ${sorted ? '첫 추천' : '추천'}</span>` : ''}</td>
       <td>${gradeChip(p.gradeAtRecommendation)} ${p.scoreAtRecommendation}</td>
       <td>${curCell}</td>
-      <td>${fmtPrice(p.priceAtRecommendation, p.market)} → ${fmtPrice(p.currentPrice, p.market)}</td>
+      <td>${fmtPrice(p.priceAtRecommendation, p.market)} → ${fmtPrice(p.currentPrice, p.market)}${p.priceOriginal ? '<br><span class="muted" style="font-size:11px">분할 반영</span>' : ''}</td>
       <td>${fmtPct(p.changePct)}</td>
       <td style="font-size:12px">${sectorSurgeCell(p.ticker, p.market)}</td>
     </tr>`;
@@ -1434,7 +1446,8 @@ function renderReco() {
 
   return `<div class="card">
     ${head}
-    ${q ? `<p class="muted" style="margin-bottom:8px">'${esc(state.recoSearch.trim())}' 전 기간 ${rows.length}건</p>`
+    ${sorted ? `<p class="muted" style="margin-bottom:8px">${rows.length}종목 · 첫 추천가 대비</p>`
+        : q ? `<p class="muted" style="margin-bottom:8px">'${esc(state.recoSearch.trim())}' 전 기간 ${rows.length}건</p>`
         : `<div style="margin-bottom:10px">${dateTabs}</div>
     <p class="muted" style="margin-bottom:8px">${esc(activeDate)} 추천 · ${rows.length}건 · ${rows[0].holdingDays}일 전</p>`}
     <div class="table-wrap"><table>
@@ -4720,6 +4733,7 @@ document.addEventListener('change', (e) => {
   if (e.target.matches && e.target.matches('[data-mreport-select]')) loadMarketReport(e.target.value);
   if (e.target.matches && e.target.matches('[data-disc-select]')) { state.discFilter = e.target.value; render(); }   // 공시 유형
   if (e.target.matches && e.target.matches('[data-reco-select]')) { state.recoDate = e.target.value; render(); }   // 추천 이력 날짜
+  if (e.target.matches && e.target.matches('[data-reco-sort]')) { state.recoSort = e.target.value; render(); }
   if (e.target.matches && e.target.matches('[data-fsel]')) { state[e.target.dataset.fsel + 'Filter'] = e.target.value; render(); }   // 스코어 업종·등급·그룹
 });
 document.addEventListener('click', (e) => {   // 시총 칸: 첫 탭 = 선택, 같은 칸 두 번째 탭 = 상세
