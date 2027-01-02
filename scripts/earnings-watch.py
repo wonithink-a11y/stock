@@ -13,6 +13,8 @@
   표시만: 부채·유동비율 이탈, 순이익 > 영업이익 2배(일회성 의심). 탈락 조건이 아니다.
 
 값이 없으면 통과시키지 않는다. 전년 비교는 같은 보고서 안의 전년 칸으로만 한다(연결·별도가 섞이지 않게).
+받은 숫자는 data/earnings-watch/accounts.jsonl 에 쌓고 매일은 목록에서 접수번호가 새로운 회사만 받는다 — Actions 에서 DART 는 초당 20KB 라
+전 회사(약 195MB)를 매일 받으면 30분 제한에 걸린다(2027-01-02 실측). 첫 자료는 PC 에서 채웠다.
 상태 docs/data/earnings-watch.json · 바뀐 기록 data/earnings-watch/log.jsonl(덧붙이기만).
 ponytail: 12월 결산만. 다른 결산월(약 2%)은 보고서 순서가 달라 뺐다 — 필요하면 결산월별로 연도를 맞춘다.
 """
@@ -31,12 +33,14 @@ ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / "research/sandbox"), str(ROOT / "research/strategy-lab")]
 STATE = ROOT / "docs/data/earnings-watch.json"
 LOG = ROOT / "data/earnings-watch/log.jsonl"
+CACHE = ROOT / "data/earnings-watch/accounts.jsonl"     # 첫 줄 = 한 번이라도 물어본 회사, 나머지 = 회사·연도·보고서별 값
 UNIVERSE = ROOT / "data/backfill/universe/a1a/current.jsonl"
 KST = timezone(timedelta(hours=9))
 QUARTERS = ("11013", "11012", "11014")       # 1분기 · 반기 · 3분기
 QNAME = {"11013": "1분기", "11012": "상반기", "11014": "1~3분기"}
 MIN_MCAP, MIN_VAL, MIN_COVER = 5e10, 1e8, 2000
-OVERLAP = 10                                  # 30% 공시 목록을 다시 보는 날 수
+OVERLAP = 10                                  # 공시 목록을 다시 보는 날 수
+CHUNK = 50
 
 
 # ───────── 판정(네트워크 없음) ─────────
@@ -62,6 +66,26 @@ def account(rows):
         add = lambda a, b: v if (v := g("영업이익", a, "IS")) is not None else g("영업이익", b, "IS") if rows[0]["reprt_code"] == "11013" else None  # noqa: E731
         o |= {"cum": add("thstrm_add_amount", "thstrm_amount"), "cum0": add("frmtrm_add_amount", "frmtrm_amount")}
     return o
+
+
+def report(nm):
+    """공시 제목 → (연도, 보고서 코드). 12월 결산의 정기보고서가 아니면 None. 정정도 같은 보고서다."""
+    m = re.search(r"(사업|반기|분기)보고서\s*\((\d{4})\.(\d\d)\)", nm)
+    c = m and {("사업", "12"): "11011", ("분기", "03"): "11013", ("반기", "06"): "11012", ("분기", "09"): "11014"}.get((m[1], m[3]))
+    return (int(m[2]), c) if c else None
+
+
+def todo(filed, cache, asked, corp, year):
+    """받아야 할 (연도, 코드) → 회사들. 목록에 새 접수번호가 있거나, 처음 보는 회사면 최근 2년 연간과 올해·작년 분기 전부."""
+    jobs = {}
+    for t, no, nm in filed:
+        k = report(nm)
+        if t in corp and k and k[0] >= year - 2 and no > cache.get((t, *k), {}).get("rcept", ""):
+            jobs.setdefault(k, set()).add(corp[t])
+    for co in set(corp.values()) - asked:
+        for k in [(year - 2, "11011"), (year - 1, "11011")] + [(y, c) for y in (year - 1, year) for c in QUARTERS]:
+            jobs.setdefault(k, set()).add(co)
+    return jobs
 
 
 def div(a, b):
@@ -248,6 +272,40 @@ def dart(key, corps, year, code, api="fnlttMultiAcnt", **more):
     raise SystemExit(f"DART 주요계정 {year} {code} 실패: {err}")
 
 
+def periodic(key, a, b):
+    """[a, b] 정기공시 목록 → (종목코드, 접수번호, 제목). 건수가 안 맞으면 중단."""
+    from insider_owner_parse import call
+    got, pg, tp, total = {}, 1, 1, 0
+    while pg <= tp:
+        r = call("list.json", key, bgn_de=a, end_de=b, pblntf_ty="A", page_count=100, page_no=pg)
+        j = r.json() if r is not None else {"status": "network"}
+        if j.get("status") != "000":            # 열흘 동안 정기공시가 0건(013)인 적은 없다 — 이것도 믿지 않는다
+            raise SystemExit(f"정기공시 목록 실패 {a}~{b} {pg}쪽: {j.get('status')}")
+        tp, total = int(j["total_page"]), int(j["total_count"])
+        got.update({x["rcept_no"]: x for x in j["list"]})
+        pg += 1
+    if len(got) != total or any(not a <= x["rcept_dt"] <= b for x in got.values()):
+        raise SystemExit(f"정기공시 목록이 요청과 다르다: {len(got)}/{total}건")
+    return [((x.get("stock_code") or "").strip(), x["rcept_no"], x["report_nm"]) for x in got.values()]
+
+
+def load_cache():
+    if not CACHE.exists():
+        return set(), {}
+    head, *L = map(json.loads, open(CACHE, encoding="utf-8"))
+    return set(head["asked"]), {(r.pop("t"), r.pop("y"), r.pop("c")): r for r in L}
+
+
+def save_cache(asked, cache, year):
+    i = lambda o: {k: i(v) if isinstance(v, dict) else int(v) if isinstance(v, float) and v.is_integer() else v for k, v in o.items()}  # noqa: E731
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    with open(CACHE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps({"asked": sorted(asked)}) + "\n")
+        for (t, y, c), r in sorted(cache.items()):
+            if y >= year - 2:
+                f.write(json.dumps({"t": t, "y": y, "c": c, **i(r)}, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
 def prices(today):
     """가장 최근 5거래일 → 마지막 날 시총·종가, 5일 평균 거래대금."""
     from krx_rows import krx_rows
@@ -291,38 +349,46 @@ def main(msg):
     U = [u for u in map(json.loads, open(UNIVERSE, encoding="utf-8")) if u.get("corp") and u.get("fiscalMonth") == "12월" and u["ticker"].endswith("0")
          and not re.search(r"스팩|기업인수목적|리츠$", u["name"])]
     name, sec = {u["ticker"]: u["name"] for u in U}, {u["ticker"]: group(u["sector"]) for u in U}
-    corps, Y = sorted({u["corp"] for u in U}), today.year
-    qy = Y - 1 if today.month <= 4 else Y
-    annual, quarter, cover = {}, {}, {}
-    for y, c in [(Y - 2, "11011"), (Y - 1, "11011")] + [(qy, c) for c in QUARTERS]:
-        by = {}
-        jobs = [corps[i:i + 100] for i in range(0, len(corps), 100)]
-        for _, L in N.C.pmap(lambda cs: dart(key, cs, y, c), jobs, 2):
+    corp, Y, (asked, cache) = {u["ticker"]: u["corp"] for u in U}, today.year, load_cache()
+    start = today - timedelta(days=OVERLAP)
+    if old:                                     # 오래 멈췄다 돌면 멈춘 동안도 본다(목록은 석 달까지)
+        start = max(min(start, datetime.fromisoformat(old["updatedAt"]).date() - timedelta(days=3)), today - timedelta(days=85))
+    jobs, got = todo(periodic(key, f"{start:%Y%m%d}", f"{today:%Y%m%d}"), cache, asked, corp, Y), 0
+    print("받을 보고서", {f"{y}-{c}": len(v) for (y, c), v in sorted(jobs.items())}, flush=True)
+    for (y, c), cs in sorted(jobs.items()):
+        cs, by = sorted(cs), {}
+        for _, L in N.C.pmap(lambda x: dart(key, x, y, c), [cs[i:i + CHUNK] for i in range(0, len(cs), CHUNK)], 2):
             for r in L:
                 if r["bsns_year"] != str(y) or r["reprt_code"] != c:
                     raise SystemExit(f"DART 가 다른 보고서를 줬다: {r['bsns_year']} {r['reprt_code']}")
                 by.setdefault(r["stock_code"], []).append(r)
-        cover[f"{y}-{c}"] = len(by)
         for t, L in by.items():
-            if t in name:
-                if c == "11011":
-                    annual[t] = (y, account(L))
-                else:
-                    quarter[(t, y, c)] = account(L)
-    print("보고서 받은 회사", cover)
+            a = account(L)
+            if t in name and a["rcept"] > cache.get((t, y, c), {}).get("rcept", ""):
+                cache[(t, y, c)], got = a, got + 1
+    asked |= set(corp.values())
+    annual = {t: (y, cache[(t, y, "11011")]) for t in name for y in (Y - 2, Y - 1) if (t, y, "11011") in cache}
+    quarter = {k: v for k, v in cache.items() if k[2] != "11011"}
+    cover = {}
+    for _, y, c in cache:
+        cover[f"{y}-{c}"] = cover.get(f"{y}-{c}", 0) + 1
+    print("새로 받은 보고서", got, "· 쌓인 회사 수", cover, flush=True)
     if len(annual) < MIN_COVER:
         raise SystemExit(f"연간 자료가 {len(annual)}곳뿐이다 - 쓰지 않는다")
     if old and today.month > 4:                 # 새 연간을 안 낸 회사는 비교할 분기가 없다 — 지난 상태 그대로
         annual = {t: v for t, v in annual.items() if v[0] == Y - 1}
     pdate, px = prices(today)
     notices, done = load_notices(key, old, today, name)
-    corp, n = {u["ticker"]: u["corp"] for u in U}, [0]
+    n = [0]
 
     def refine(t, y, fs):
-        n[0] += 1
-        time.sleep(.1)
-        L = dart(key, [corp[t]], y, "11011", "fnlttSinglAcntAll", fs_div=fs)
-        return parent(L) if L else None
+        r = cache[(t, y, "11011")]
+        if "p" not in r:
+            n[0] += 1
+            time.sleep(.1)
+            L = dart(key, [corp[t]], y, "11011", "fnlttSinglAcntAll", fs_div=fs)
+            r["p"] = parent(L) if L else {}
+        return r["p"]
     new, ch = step(old, annual, quarter, px, sec, notices, today, refine)
     print("상세 재무제표 확인", n[0], "곳")
     for t, n in new["names"].items():
@@ -331,7 +397,7 @@ def main(msg):
            "reports": cover, "unreadNotices": sum(not r["v"] for r in notices), **new, "notices": done}
     with open(STATE, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
-    LOG.parent.mkdir(parents=True, exist_ok=True)
+    save_cache(asked, cache, Y)
     with open(LOG, "a", encoding="utf-8", newline="\n") as f:
         for c in ch:
             f.write(json.dumps({"at": now.isoformat(timespec="seconds"), "seed": not old, "name": name[c["t"]], **c}, ensure_ascii=False) + "\n")

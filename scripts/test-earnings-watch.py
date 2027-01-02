@@ -77,4 +77,19 @@ assert w.parse_notice(T, 20260220) == {"year": 2025, "rev": 229e3, "op": 19e3, "
 assert w.parse_notice(T.replace("2025-12-31", "2025-06-30"), 20260220) is None and w.parse_notice(T.replace("자본총계 199", "자본총계 -"), 20260220) is None
 OLD = T.replace("2. 결산기간 당해사업연도 직전사업연도 - 시작일 2025-01-01 2024-01-01 - 종료일 2025-12-31 2024-12-31 3.", "2.").replace("4. 재무현황", "3. 재무현황")
 assert w.parse_notice(OLD, 20250220)["year"] == 2024 and w.parse_notice(OLD, 20250220)["eq"] == 199
+
+assert [w.report(x) for x in ("사업보고서 (2026.12)", "[기재정정]분기보고서 (2026.03)", "반기보고서 (2026.06)", "분기보고서 (2026.09)", "사업보고서 (2026.06)", "감사보고서 (2026.12)")] == \
+    [(2026, "11011"), (2026, "11013"), (2026, "11012"), (2026, "11014"), None, None]
+have, corp = {("A", 2026, "11014"): {"rcept": "20261110000001"}}, {"A": "1", "B": "2"}
+F = [("A", "20261110000001", "분기보고서 (2026.09)"), ("Z", "20270315000009", "사업보고서 (2026.12)")]
+assert w.todo(F, have, {"1", "2"}, corp, 2027) == {}                # 이미 받은 접수번호·명단 밖 회사는 안 받는다
+assert w.todo(F + [("A", "20270315000001", "사업보고서 (2026.12)")], have, {"1", "2"}, corp, 2027) == {(2026, "11011"): {"1"}}
+assert w.todo(F + [("A", "20261201000001", "[기재정정]분기보고서 (2026.09)")], have, {"1", "2"}, corp, 2027) == {(2026, "11014"): {"1"}}
+assert all(v == {"2"} for v in w.todo([], have, {"1"}, corp, 2027).values()) and len(w.todo([], have, {"1"}, corp, 2027)) == 8   # 새 상장사는 전부
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as d:
+    w.CACHE = Path(d) / "x/accounts.jsonl"
+    assert w.load_cache() == (set(), {})
+    w.save_cache({"2", "1"}, {("A", 2025, "11011"): {**A, "p": {"ni": 1.0, "ni1": None}}, ("A", 2020, "11011"): A}, 2027)
+    assert w.load_cache() == ({"1", "2"}, {("A", 2025, "11011"): {**A, "p": {"ni": 1, "ni1": None}}})
 print("OK earnings-watch")
