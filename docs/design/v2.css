@@ -1,0 +1,34 @@
+/* v2 그래픽 — v2.js 가 ?v=2 일 때만 불러온다. 위계: 핵심 숫자 한 판 + 나머지는 헤어라인 구획. 색은 토큰 그대로. */
+html[data-v2] { --muted: var(--text-2); }
+html[data-v2] .card { border-radius: 8px; }
+html[data-v2] .v2-old { margin-left: auto; margin-right: 10px; font-size: 12px; color: var(--accent); text-decoration: none; padding: 8px 0; }
+html[data-v2] #pgTitle { font-size: 22px; font-weight: 700; }
+
+/* 소메뉴: 묶음(밑줄) + 화면(칩, 줄바꿈 — 옆으로 숨는 것 없음) */
+html[data-v2] #subnav { flex-direction: column; align-items: stretch; flex-wrap: nowrap; overflow: visible; gap: 10px; margin-bottom: 16px; }
+html[data-v2] #subnav:empty { display: none; }
+html[data-v2] #subnav .v2-seg { display: flex; border-bottom: 1px solid var(--border); }
+html[data-v2] #subnav .v2-seg button { flex: 1; min-height: 44px; padding: 0 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 600; }
+html[data-v2] #subnav .v2-seg button.on { color: var(--text); border-bottom-color: var(--accent); }
+html[data-v2] #subnav .v2-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 첫 화면·리서치: 카드 벽돌 대신 헤어라인 구획 */
+html[data-v2] .hx > section.card, html[data-v2] .v2-lab > section.card { margin: 0; padding: 18px 2px 6px; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; box-shadow: none; }
+html[data-v2] .v2-lab > section.card { padding-top: 0; border-top: 0; }
+html[data-v2] .v2-lab > section .hx-e:first-child { border-top: 0; }
+html[data-v2] #content .hx h2 { font-size: 16px; font-weight: 700; }
+html[data-v2] .v2-hero { grid-column: 1 / -1; margin-bottom: 10px; padding: 0 14px; border-radius: 8px; background: var(--card); }
+html[data-v2] .v2-hero > section.card { margin: 0; padding: 14px 0 10px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html[data-v2] .v2-hero > section + section { border-top: 1px solid var(--border); }
+html[data-v2] .v2-hero div.hx-h.muted span { font-size: 18px; font-weight: 700; color: var(--text); }
+html[data-v2] .v2-hero div.hx-h.muted span:first-child { color: var(--up); }
+html[data-v2] .v2-hero div.hx-h.muted span:last-child { color: var(--down); }
+html[data-v2] .v2-hero div.hx-h b.num { font-size: 28px; }
+html[data-v2] .hx-map { height: 250px; }
+html[data-v2] .v2-hero .hx-h { flex-wrap: wrap; row-gap: 2px; }
+html[data-v2] .v2-hero h2 { white-space: nowrap; }
+html[data-v2] .v2-hero .hx-h > span.muted:last-child:not(:first-child) { font-size: 12px; }
+
+@media (max-width: 999px) {
+  html[data-v2] #nav button.active { color: var(--accent); }
+}

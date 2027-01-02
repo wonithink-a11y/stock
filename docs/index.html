@@ -4795,7 +4795,7 @@ function dayLoad() {
   dayP.files = [];
   Promise.all([mrepGet('data/market-reports/index.json', 'json'), mrepGet('research/days.json', 'json'), mrepGet('research/reviews.json', 'json')]).then(([j, p, rv]) => {
     dayP.files = (j && j.files) || []; dayP.picks = p || {}; dayP.rev = rv; dayP.ready = true;
-    if (state.tab === 'day' || state.tab === 'home') render();
+    if (['day', 'home', 'lab'].includes(state.tab)) render();
   });
 }
 function daySeries(facts, rows) {   // [심볼, 이름] → 이름·값·등락 줄. 금리는 bp
@@ -6308,5 +6308,6 @@ renderNav();
   render();
 })();
 </script>
+<script src="v2.js?v=1"></script>
 </body>
 </html>
