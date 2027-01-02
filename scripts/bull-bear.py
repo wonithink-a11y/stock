@@ -2,7 +2,7 @@
 """한 종목을 Claude·Gemini·GPT 가 따로 강세·약세 검토하고 목표가·손절가와 근거를 낸다 → 계산식과 나란히. 조회·기록 전용(점수·주문에 닿지 않는다).
 
   python scripts/bull-bear.py collect 티쓰리 비츠로셀      # 자료 → research/company-reports/bullbear/<날짜>/<종목>.md
-  (Claude 는 그 .md 와 prompts/bullbear.v1.txt 만 읽고 <종목>.claude.json 을 쓴다 — 다른 답과 .base.json 을 먼저 보지 않는다)
+  (Claude 는 그 .md 와 prompts/bullbear.v2.txt 만 읽고 <종목>.claude.json 을 쓴다 — 다른 답과 .base.json 을 먼저 보지 않는다)
   python scripts/bull-bear.py ask gemini 티쓰리 ...        # Gemini 무료 등급
   python scripts/bull-bear.py ask gpt 티쓰리 ...           # scripts/gpt-review.py (이 PC 전용, 무료 한도 비공개)
   python scripts/bull-bear.py build [날짜]                 # 검사 + 비교 자료 → build-research-pages.py 가 화면으로
@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE))
 _s = importlib.util.spec_from_file_location("company_report", HERE / "company-report.py")
 cr = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(cr)
-BOX, PROMPT = cr.HERE / "bullbear", cr.HERE / "prompts" / "bullbear.v1.txt"
+BOX, VER = cr.HERE / "bullbear", "v2"        # v2(2027-01-02): 손절은 하루 평균 변동폭 2배 밖, 1년 값에 지금 배수 금지. 첫 3종목은 v1
 WHO = {"claude": "Claude", "gemini": "Gemini", "gpt": "GPT"}
 _P = lambda **k: {"type": "OBJECT", "required": list(k), "properties": k}  # noqa: E731
 _S, _N = {"type": "STRING"}, {"type": "NUMBER", "nullable": True}
@@ -34,7 +34,7 @@ SCHEMA = _P(stance={"type": "STRING", "enum": ["긍정", "중립", "신중", "�
             value1y=_P(metric={"type": "STRING", "enum": ["EPS", "BPS"]}, base=_N, baseWhy=_S, multiple=_N, multipleWhy=_S), wrongIf=_S)
 
 
-def check(a, price, evidence):
+def check(a, price, evidence, atr=None):
     """AI 답 하나 → (정리한 답, 문제 목록). 형식이 틀리면 ValueError, 말이 안 되는 가격은 지우고 이유를 남긴다."""
     bad = []
     if a.get("stance") not in STANCES or any(len(a.get(k) or []) != 3 for k in ("bull", "bear")) or not a.get("wrongIf"):
@@ -49,10 +49,18 @@ def check(a, price, evidence):
     v["baseInData"] = v["base"] is not None and f"{v['base']:g}" in {f"{float(n):g}" for n in have if re.fullmatch(r"\d+\.?\d*", n)}
     if v["price"] and not v["baseInData"]:
         bad.append(f"1년 값의 {v['metric']} {v['base']:,.0f}은 자료에 없는 숫자(AI 추정)")
+    s = a["stop3m"]["price"]
+    if s and atr and price - s < 1.95 * atr:
+        bad.append(f"손절폭이 하루 평균 변동폭의 {(price - s) / atr:.1f}배뿐 — 평소 출렁임에도 걸릴 수 있음")
     if v["price"] and abs(v["price"] / price - 1) < .01:
         bad.append("1년 값이 현재가와 같음 — 지금 배수를 그대로 곱해 새 정보가 없음")
     text = " ".join([a["summary"], *a["bull"], *a["bear"], a["target3m"]["basis"], a["stop3m"]["basis"], v["baseWhy"], v["multipleWhy"]])
     own = {f"{x:g}" for x in (a["target3m"]["price"], a["stop3m"]["price"], v["price"], v["multiple"]) if x}
+    if atr:          # 변동폭의 2배와 그만큼 뺀 가격은 질문이 시킨 계산이다
+        own |= {f"{round(x):g}" for x in (round(atr) * 2, price - round(atr) * 2, price - s if s else 0)}
+    # 보고서의 백만원·천원을 억 원으로 바꿔 쓴 것은 지어낸 숫자가 아니다
+    for n, u in re.findall(r"([\d,]+)(백만원|천원)", evidence):
+        own.add(f"{round(int(n.replace(',', '') or 0) / (100 if u == '백만원' else 100000)):g}")
     a["unsourced"] = [n for n in cr.unsourced(text, evidence) if n.replace(",", "") not in own and not re.fullmatch(r"D\d+|20\d\d|200", n)]      # 연도·날짜·200일선은 주장이 아니다
     for tag, n in (("N", evidence.count("\n[N") + evidence.startswith("[N")), ("D", evidence.count("\n[D")), ("F", evidence.count("\n[F"))):
         miss = sorted({int(x) for x in re.findall(rf"\b{tag}(\d+)\b", text) if not 1 <= int(x) <= n})
@@ -74,9 +82,11 @@ def collect(names, day):
         bars = picks_paper.bars_of("item", code, f"{now - dt.timedelta(days=420):%Y-%m-%d}", now)
         base = bars[-1][4]
         stop, target = picks_paper.levels(bars, base)
+        atr = (base - stop) / picks_paper.STOP_ATR if stop else None
+        sec["코드 계산 지표(완성된 일봉만, 오늘 진행 중인 봉 제외)"] += f"\n하루 평균 변동폭(14일, 원) | {atr:.0f}" if atr else ""
         head = f"# {name} ({code}, {market})\n기준 {now:%Y-%m-%d %H:%M} KST · 현재가 = {bars[-1][0]} KRX 종가 {base:,.0f}원\n\n"
         (d / f"{name}.md").write_text(head + "\n\n".join(f"## {k}\n{v}" for k, v in sec.items() if not k.startswith("적정 주가 범위")) + "\n", encoding="utf-8")
-        raw |= {"name": name, "code": code, "market": market, "asOf": f"{now:%Y-%m-%d %H:%M}", "base": base, "baseDate": bars[-1][0], "formula": {"stop": stop, "target": target}}
+        raw |= {"name": name, "code": code, "market": market, "asOf": f"{now:%Y-%m-%d %H:%M}", "base": base, "baseDate": bars[-1][0], "formula": {"stop": stop, "target": target}, "atr": atr, "promptV": VER}
         (d / f"{name}.base.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
         print(d / f"{name}.md")
 
@@ -84,7 +94,8 @@ def collect(names, day):
 def ask(who, names, day):
     for n in names:
         f = BOX / day / f"{n}.md"
-        q = PROMPT.read_text(encoding="utf-8")
+        v = json.loads((BOX / day / f"{n}.base.json").read_text(encoding="utf-8")).get("promptV", "v1")
+        q = (cr.HERE / "prompts" / f"bullbear.{v}.txt").read_text(encoding="utf-8")
         if who == "gemini":
             key = cr.dg.load_env().get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY 없음(.env)")
             out, _ = cr.dg.gemini(q + "\n[자료]\n" + f.read_text(encoding="utf-8"), key, schema=SCHEMA, temperature=0.3)
@@ -115,7 +126,7 @@ def build(day):
         for who in WHO:
             p = BOX / day / f"{n}.{who}.json"
             if p.exists():
-                a, bad = check(json.loads(p.read_text(encoding="utf-8")), raw["base"], ev)
+                a, bad = check(json.loads(p.read_text(encoding="utf-8")), raw["base"], ev, raw.get("atr") or (raw["base"] - raw["formula"]["stop"]) / 3 if raw["formula"]["stop"] else None)
                 bad += notes.get(who, [])
                 ais[who] = {**a, "problems": bad}
                 print(n, who, a["stance"], "문제:", bad or "없음", "· 자료에 없는 숫자:", a["unsourced"] or "없음")
@@ -136,6 +147,7 @@ def selftest():
     a, bad = check(good(summary="영업이익 777억 [N7]", value1y={"metric": "EPS", "base": 1500, "baseWhy": "", "multiple": 10, "multipleWhy": ""}), 10000, ev)
     assert a["unsourced"] == ["777"] and "없는 출처 번호 [N7]" in bad and any("1,500" in b for b in bad), (a, bad)
     assert any("새 정보가 없음" in b for b in check(good(), 12300, ev)[1])
+    assert any("1.0배뿐" in b for b in check(good(), 10000, ev, 1000)[1]) and not check(good(), 10000, ev, 400)[1]
     a, _ = check(good(value1y={"metric": "EPS", "base": None, "baseWhy": "적자", "multiple": None, "multipleWhy": ""}), 10000, ev)
     assert a["value1y"]["price"] is None
     try:
