@@ -1,0 +1,89 @@
+{
+ "month": "2027-01",
+ "created": "2027-01-02",
+ "model": "claude-sonnet-5-6",
+ "horizon": "진입 = 2027-01-04 종가, 126거래일 뒤 종가",
+ "context": "2026년 마지막 거래일(12-30) KOSPI 5,177.80(−1.16%, 5일 +0.08%)·KOSDAQ 779.11(+2.27%) — 반도체 대형주 약세(외국인 선물 −1.0조), 바이오·2차전지 강세, 연간 KOSPI +22.9%·KOSDAQ −15.8%. 12-31 미국장 유가 +5.6%(이란 긴장 보도)·10년물 5.20%, 주요 지수 약 −0.9%. 12월 수출 1,413억 달러(+103%)로 역대 최대, D램 고정가는 하락 전환 보도. 정보원: 구글 뉴스 RSS(2026-12-01~2027-01-02 제목·날짜) · 저장소 마감 리포트(reports/market-daily 12-30 KR·12-31 US) · docs/data/theme-strength.json(12-31).",
+ "common_risk": "세 테마 모두 수출·해외 발주 축이라 원화 강세와 금리 상승(10년물 5.2%)이 공통 역풍이다. 조선과 원전은 12월 말 한미 협력 기대를 공유한다. 반대 근거: 조선 — '내년 수주 17% 감소 전망'(시사1 12-16); 원전 — 'SMR 선제투자…일감은 언제'(에너지안전신문 01-02); 화장품 — 'LG생건 4분기 적자 지속'(경제타임스 12-30). 메모리는 D램 고정가 하락 전환 보도로 뺐다.",
+ "free_pick": null,
+ "picks": [
+  {
+   "theme": "중공업·방산·우주 · 조선",
+   "chain": "고선가에 쌓인 수주잔고(3사 2026 수주 488억 달러) → 2027 건조분의 선가 상승이 매출에 반영 → 영업이익 확대 → LNG선·해양설비·미국 협력(MASGA)이 상선 밖 성장 축을 더해 재평가.",
+   "stage": "실적",
+   "evidence": [
+    {
+     "source": "글로벌이코노믹",
+     "date": "2027-01-01",
+     "title": "조선 3사, 올해 488억 달러 수주…고부가 제품군도 확대",
+     "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNSVJMVmhleWhSNUZDRmItcldSYkZ1RlRtRFpQdDVxMERGYUtBSmxlYW14OWlNRVF5WlY5bDVXbW5YM0t0ZjE1NExzOVlJN0VxRDVMYWdIMXNKS0ltTjYtemF1NG5za3hRRmtPX2NaSDRxYWxXbjBrTFY3ckMySzBWRkd4d1A?oc=5"
+    },
+    {
+     "source": "ER 이코노믹리뷰",
+     "date": "2026-12-30",
+     "title": "LNG선 왕좌 지킨 K조선…2027년 핵심 ‘선가’",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1YSVE4TlRJeG12QW1BZzFPcGlwcEgtSHM2bW00THB2MlQtZDdtWGZ1bFZGb0p5aFJYODIzbnplTVQ2d2xINkFDYU1BTWg4WjNKZ21aTXRUdDZLbVpzV1dSUXVYV2h4cWdTNzBYNw?oc=5"
+    },
+    {
+     "source": "Chosunbiz",
+     "date": "2026-12-23",
+     "title": "유진투자證 “삼성중공업, 고선가 수주 효과 2028년까지…FLNG·FDC로 성장 동력 확보”",
+     "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQT2w1enZKZS1iZ1lOM2VtbThZYkVPM2txa0dIUmhEdDI0Nm5TbjkzVkVySnBsODdjcXZONEl2c2pFbmdBbzV6M3p3UG5zSTFMbzdJcGktYmxNbUdXX2tNSGI0V0hkSXhhT3BYVUJ4M1BIMU5IblNfUHhZSExacFdxdG9yLXdLSy150gGcAUFVX3lxTE1BN0dPS2xkMXhhbm5NajNFNGZnN25BQWtGN3QxVjlvUkc3cVRlSzBUVEVDMlJUYWxiMTJ1QXlpUmRMdl9URGpUZDItQ2JocWlzTFkzM0g1VXdycE5NSFhDSE50MElZYXRlODRYd1d3SV81VDZQTElFMkpXd0tOd2RzUHhkVlhpZHNURDFFZmZEdVZBNzVzRHdoMzR3OA?oc=5"
+    }
+   ],
+   "invalidation": "신조선가 지수 하락 전환, 3사 2027 수주 목표 대폭 하향, 또는 대형 계약 취소·공정 차질로 4분기~1분기 영업이익 감소."
+  },
+  {
+   "theme": "전력·에너지 인프라 · 원전",
+   "chain": "대미 전략투자 1호 프로젝트·데이터센터 전력 수요 → 대형원전·가스터빈 발주 → 주기기·설계 업체 수주 → 2027 상반기 수주 공시와 체코 후속 계약으로 확인.",
+   "stage": "기대",
+   "evidence": [
+    {
+     "source": "매일경제 마켓",
+     "date": "2026-12-31",
+     "title": "대미투자 1호 유력 텍사스에 원전 474기급 전력수요",
+     "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5TVWkwejIzQ2dmRWlLRU8wZUJYVjVhWjBNTk5lSENTcU1Ja1M2cXVSUWtYSmwyUE1IdkcwWFlOZkdzQVhjVEl3U3dGakZ1NVE3RlE?oc=5"
+    },
+    {
+     "source": "이데일리",
+     "date": "2026-12-21",
+     "title": "\"두산에너빌리티, 대미전략투자에 가스·증기 터빈 수주 가시권\"-iM",
+     "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPUnU4N0JubjFMN1pxRkZXOFFBY2E3T0VRTkdTOFE3REZaWHdESFRsVVJHSjJPNjdWd1BGMzlDYVlLTlRBR2IzcXJSakpqcE5oZ3F4U2F3aVMwZEx2YkdQNFdNeVlva0JuVmtXVHY3SVd5bjJjVTkyYzhLU0pLR2xENA?oc=5"
+    },
+    {
+     "source": "센머니",
+     "date": "2026-12-31",
+     "title": "대우건설 빠진 체코 두코바니 원전…한수원, 2027년 새 시공사 계약",
+     "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE93TUhJMnlzdmF0WkhBbUpVYklXUHpzOE9YTW9DaC1hUGR3XzZhZmxnUDMxem5vd1ZINzhtcDJSR2VxUVY5MjBLaHhfSkdrOHM?oc=5"
+    }
+   ],
+   "invalidation": "6개월 안에 대미 투자 원전·터빈 발주가 구체화되지 않음, 체코 본공사 일정 지연, 또는 미국 원전 사업 구조에서 한국 기자재 배제."
+  },
+  {
+   "theme": "소비재 · 화장품",
+   "chain": "2026 화장품 수출 156억 달러 역대 최대 → 미국·유럽 등으로 시장 다변화 → 브랜드·위탁생산사 가동률·이익 증가 → 주가가 덜 오른 구간(1개월 −2%)에서 실적 확인 시 재평가.",
+   "stage": "실적",
+   "evidence": [
+    {
+     "source": "CNC NEWS",
+     "date": "2027-01-01",
+     "title": "2026년 화장품 수출 156억달러(+57%) 역대 최대 신기록 경신... 2027년 200억달러 돌파 가시화",
+     "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBkdmlJeldaMHVmeGNqTmJHTFVVaXl3aU1saXFIRmFEZmFveWJ2eUMwQk9iM016elNwZllhWFhTUmtTcWJXdHd5STVpcXdCanBvTzFJcHhYMm5kNlgteGo2eFhB?oc=5"
+    },
+    {
+     "source": "연합인포맥스",
+     "date": "2026-12-29",
+     "title": "[2027 산업전망⑪] 화장품, 환율 딛고 다시 날아오를까",
+     "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1xLWI2QVM5XzRkMURhMG5TX3h1NkZsT1lUUjFwcDFKdmMyYVY4dDYzaG1BbUNiVkpWUmNOZlVuMl9Kak1MUXVTU1drY3NKc1h3WHFhOUJ2T1NoMUFvMnl4dXpmczQxX2ZaMXE1em1YeG4?oc=5"
+    },
+    {
+     "source": "Chosunbiz",
+     "date": "2026-12-31",
+     "title": "수출은 K뷰티 브랜드가 이끌었는데… 주가는 ‘화장품 공장’이 날았다",
+     "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPcGc4aGp2ZUFYTG9leTZPTEZlRTZIZF9HOERvZlh5am00RGFNMy02X3p2R1ZnMzZ3THRXaTZCVzdjSzBCYzdZbWVBUnZ3MzRUVDlzaGtUN2RFZW5DUi1XUkJhMnNaZDVuVHJ4TkpkdE1scU92TkFpaEJON2tmZ3ZSS1l6Q0pGSmdrc3BBa2FXdFpfOUHSAacBQVVfeXFMT3ZaMFhVcjRfWXdUSXVNYW1XRDhXa1FMVnhBMGVrMlRKNTFfOXJiNkliV2tMN3VTWTRRYy0wN1hPNXNnOXVFSWpiSUV1NERDNmx0dnZDUm1NOEpBcXlmMmxSa3cybmk0SVpHRFhZY1FkV3NETnBwODdqR1J2T0RadXg3R3BiMm8yQ1VJRWs4elpWYkMtNlppRV9zSGhSR3hFdGRJQjBwQlk?oc=5"
+    }
+   ],
+   "invalidation": "월간 화장품 수출이 2개월 연속 전년 대비 감소, 주요 업체 4분기·1분기 실적 동반 하회, 또는 미국 관세·통관 규제 강화."
+  }
+ ]
+}
