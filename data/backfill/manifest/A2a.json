@@ -5,11 +5,11 @@
   "target": "data/backfill/price/a2a",
   "targetKind": "dir",
   "targetExt": ".jsonl.gz",
-  "hash": "sha256:2cbf1b0053f592c5",
+  "hash": "sha256:0e060f074b92470a",
   "fileCount": 14,
   "upstream": {
-    "A0.5": "sha256:06e1246e15ab5155",
-    "A1a": "sha256:4767ab9e83034425"
+    "A0.5": "sha256:f816ba805af3f531",
+    "A1a": "sha256:672411fc83dc2181"
   },
   "policyHash": {
     "registry": "sha256:d1c2a4032d71418f",
@@ -17,22 +17,22 @@
     "universe": "sha256:1325e19e37807f9a",
     "price": "sha256:d96a57fba9c465a4"
   },
-  "recordCount": 6073026,
-  "recordCountBeforeExclusion": 6186075,
+  "recordCount": 6075847,
+  "recordCountBeforeExclusion": 6187136,
   "calendarStart": "2014-01-02",
   "actualDataFrom": "2014-05-13",
-  "actualDataTo": "2026-12-02",
-  "missingRate": 0.00002,
+  "actualDataTo": "2026-12-29",
+  "missingRate": 0,
   "qualityExcludedCount": 46,
   "qualityExcludedByReason": {
     "UNADJUSTED_CORPORATE_ACTION": 45,
     "TRANSIENT_PRICE_SPIKE": 1
   },
-  "frontTruncatedTickerDays": 248531,
+  "frontTruncatedTickerDays": 275778,
   "environment": {
     "pykrx": "1.2.8",
     "pykrxRequired": "1.2.8",
     "python": "3.11.18"
   },
-  "generatedAt": "2026-12-02T15:51:51.416Z"
+  "generatedAt": "2027-01-02T01:11:03.447Z"
 }

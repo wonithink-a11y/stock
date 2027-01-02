@@ -18,40 +18,60 @@
     "shard-7.jsonl"
   ],
   "shardCount": 8,
-  "rowCount": 6186075,
-  "naverRowCount": 6186075,
+  "rowCount": 6187136,
+  "naverRowCount": 6187136,
   "regularSessionOverride": {
     "from": "2026-09-14",
-    "naverRowsDropped": 139142,
-    "kisRows": 139142,
-    "kisTickers": 2580,
+    "naverRowsDropped": 186024,
+    "kisRows": 186024,
+    "kisTickers": 2599,
     "kisMissingTickers": [],
     "kisMissingTickerCount": 0,
     "kisExceptionCount": 0,
     "naverOnlyRows": 0,
     "kisOnlyRows": 0,
-    "closeDiffersFromNaver": 111932,
-    "comparedRows": 139142
+    "closeDiffersFromNaver": 152407,
+    "comparedRows": 186024
   },
   "calendarStart": "2014-01-02",
-  "calendarEnd": "2026-12-02",
+  "calendarEnd": "2026-12-29",
+  "calendarLastDayExcluded": "2026-12-30",
   "actualDataFrom": "2014-05-13",
-  "actualDataTo": "2026-12-02",
+  "actualDataTo": "2026-12-29",
   "datesNotInCalendar": 0,
   "datesNotInCalendarSample": [],
-  "zeroVolumeTransitions": 141993,
+  "zeroVolumeTransitions": 141856,
   "suspendedGapTransitions": 2,
-  "comparableTransitions": 6041500,
-  "resumeAfterHaltTransitions": 6856,
-  "terminalResumeExempt": 2,
+  "comparableTransitions": 6042679,
+  "resumeAfterHaltTransitions": 6858,
+  "terminalResumeExempt": 0,
   "qualityExcluded": [
+    {
+      "ticker": "002410",
+      "name": "범양건영",
+      "market": "KOSPI",
+      "reason": "UNADJUSTED_CORPORATE_ACTION",
+      "violationCount": 1,
+      "rowsDropped": 2999,
+      "violations": [
+        {
+          "date": "2026-12-28",
+          "prevDate": "2025-03-20",
+          "prevClose": 1935,
+          "close": 63,
+          "change": -0.9674,
+          "kind": "UNADJUSTED_CORPORATE_ACTION",
+          "afterHalt": true
+        }
+      ]
+    },
     {
       "ticker": "003060",
       "name": "에이프로젠바이오로직스",
       "market": "KOSPI",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2026-05-08",
@@ -65,30 +85,12 @@
       ]
     },
     {
-      "ticker": "005110",
-      "name": "한창",
-      "market": "KOSPI",
-      "reason": "UNADJUSTED_CORPORATE_ACTION",
-      "violationCount": 1,
-      "rowsDropped": 3000,
-      "violations": [
-        {
-          "date": "2026-10-13",
-          "prevDate": "2026-10-12",
-          "prevClose": 36,
-          "close": 11,
-          "change": -0.6944,
-          "kind": "UNADJUSTED_CORPORATE_ACTION"
-        }
-      ]
-    },
-    {
       "ticker": "007460",
       "name": "에이프로젠",
       "market": "KOSPI",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2026-05-08",
@@ -107,7 +109,7 @@
       "market": "KOSPI",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2026-04-29",
@@ -126,7 +128,7 @@
       "market": "KOSPI",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2025-03-06",
@@ -154,7 +156,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 865,
+      "rowsDropped": 883,
       "violations": [
         {
           "date": "2025-04-24",
@@ -173,7 +175,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2023-03-30",
@@ -192,7 +194,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 1151,
+      "rowsDropped": 1169,
       "violations": [
         {
           "date": "2016-04-26",
@@ -206,30 +208,12 @@
       ]
     },
     {
-      "ticker": "041920",
-      "name": "메디아나",
-      "market": "KOSDAQ",
-      "reason": "UNADJUSTED_CORPORATE_ACTION",
-      "violationCount": 1,
-      "rowsDropped": 3000,
-      "violations": [
-        {
-          "date": "2014-10-07",
-          "prevDate": "2014-10-06",
-          "prevClose": 7290,
-          "close": 2646,
-          "change": -0.637,
-          "kind": "UNADJUSTED_CORPORATE_ACTION"
-        }
-      ]
-    },
-    {
       "ticker": "078860",
       "name": "아이오케이이엔엠",
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2023-12-27",
@@ -248,7 +232,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2024-08-21",
@@ -267,7 +251,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2023-03-28",
@@ -286,7 +270,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 5,
-      "rowsDropped": 617,
+      "rowsDropped": 635,
       "violations": [
         {
           "date": "2015-03-10",
@@ -337,7 +321,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 3,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2016-01-07",
@@ -374,7 +358,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2006,
+      "rowsDropped": 2024,
       "violations": [
         {
           "date": "2023-10-20",
@@ -393,7 +377,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2023-10-23",
@@ -412,7 +396,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2927,
+      "rowsDropped": 2945,
       "violations": [
         {
           "date": "2015-05-06",
@@ -431,7 +415,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2014-12-22",
@@ -457,7 +441,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2023-01-27",
@@ -472,11 +456,11 @@
     },
     {
       "ticker": "148250",
-      "name": "알엔투테크놀로지",
+      "name": "스퀘어텍",
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2015-03-06",
@@ -504,7 +488,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2463,
+      "rowsDropped": 2481,
       "violations": [
         {
           "date": "2016-12-19",
@@ -523,7 +507,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2014-12-17",
@@ -541,7 +525,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 1702,
+      "rowsDropped": 1720,
       "violations": [
         {
           "date": "2021-05-26",
@@ -559,7 +543,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2018-02-21",
@@ -577,7 +561,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2015-11-16",
@@ -595,7 +579,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2016-07-06",
@@ -614,7 +598,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2018-10-01",
@@ -641,7 +625,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 4,
-      "rowsDropped": 1565,
+      "rowsDropped": 1583,
       "violations": [
         {
           "date": "2016-06-13",
@@ -687,7 +671,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 3000,
+      "rowsDropped": 2999,
       "violations": [
         {
           "date": "2015-02-10",
@@ -706,7 +690,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2709,
+      "rowsDropped": 2727,
       "violations": [
         {
           "date": "2017-09-11",
@@ -725,7 +709,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 2536,
+      "rowsDropped": 2554,
       "violations": [
         {
           "date": "2016-11-28",
@@ -753,7 +737,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2813,
+      "rowsDropped": 2831,
       "violations": [
         {
           "date": "2015-06-25",
@@ -772,7 +756,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 2805,
+      "rowsDropped": 2823,
       "violations": [
         {
           "date": "2015-10-26",
@@ -800,7 +784,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2805,
+      "rowsDropped": 2823,
       "violations": [
         {
           "date": "2023-02-23",
@@ -818,7 +802,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2544,
+      "rowsDropped": 2562,
       "violations": [
         {
           "date": "2017-11-09",
@@ -836,7 +820,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2688,
+      "rowsDropped": 2706,
       "violations": [
         {
           "date": "2021-06-17",
@@ -854,7 +838,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2454,
+      "rowsDropped": 2472,
       "violations": [
         {
           "date": "2020-09-04",
@@ -872,7 +856,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 3,
-      "rowsDropped": 2679,
+      "rowsDropped": 2697,
       "violations": [
         {
           "date": "2016-04-04",
@@ -909,7 +893,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 2525,
+      "rowsDropped": 2543,
       "violations": [
         {
           "date": "2021-02-16",
@@ -927,7 +911,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 3,
-      "rowsDropped": 2432,
+      "rowsDropped": 2450,
       "violations": [
         {
           "date": "2019-11-04",
@@ -964,7 +948,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 2294,
+      "rowsDropped": 2312,
       "violations": [
         {
           "date": "2021-02-17",
@@ -990,7 +974,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 3,
-      "rowsDropped": 1619,
+      "rowsDropped": 1637,
       "violations": [
         {
           "date": "2020-05-08",
@@ -1027,7 +1011,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 961,
+      "rowsDropped": 979,
       "violations": [
         {
           "date": "2023-07-24",
@@ -1045,7 +1029,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 1,
-      "rowsDropped": 1258,
+      "rowsDropped": 1276,
       "violations": [
         {
           "date": "2023-04-27",
@@ -1063,7 +1047,7 @@
       "market": "KOSDAQ",
       "reason": "UNADJUSTED_CORPORATE_ACTION",
       "violationCount": 2,
-      "rowsDropped": 943,
+      "rowsDropped": 961,
       "violations": [
         {
           "date": "2023-12-28",
@@ -1084,12 +1068,30 @@
       ]
     },
     {
+      "ticker": "448900",
+      "name": "한국피아이엠",
+      "market": "KOSDAQ",
+      "reason": "UNADJUSTED_CORPORATE_ACTION",
+      "violationCount": 1,
+      "rowsDropped": 810,
+      "violations": [
+        {
+          "date": "2025-04-04",
+          "prevDate": "2025-04-03",
+          "prevClose": 19590,
+          "close": 5372,
+          "change": -0.7258,
+          "kind": "UNADJUSTED_CORPORATE_ACTION"
+        }
+      ]
+    },
+    {
       "ticker": "472850",
       "name": "폰드그룹",
       "market": "KOSDAQ",
       "reason": "TRANSIENT_PRICE_SPIKE",
       "violationCount": 1,
-      "rowsDropped": 688,
+      "rowsDropped": 706,
       "violations": [
         {
           "date": "2025-12-30",
@@ -1107,541 +1109,541 @@
     "UNADJUSTED_CORPORATE_ACTION": 45,
     "TRANSIENT_PRICE_SPIKE": 1
   },
-  "qualityExcludedRate": 0.01783,
-  "keptZeroVolumeTransitions": 124777,
-  "keptComparableTransitions": 5945715,
-  "rowsBeforeListedAt": 88751,
+  "qualityExcludedRate": 0.0177,
+  "keptZeroVolumeTransitions": 124553,
+  "keptComparableTransitions": 5948741,
+  "rowsBeforeListedAt": 89754,
   "tickersWithRowsBeforeListedAt": 88,
   "fetchFailedTickers": [],
-  "expectedRows": 6073118,
-  "missingRate": 2e-05,
+  "expectedRows": 6075847,
+  "missingRate": 0.0,
   "perTickerMissingWorst": [
     {
-      "ticker": "005030",
-      "firstTraded": "2014-07-16",
-      "expected": 3038,
-      "got": 3000,
-      "missingRate": 0.0125
-    },
-    {
-      "ticker": "028080",
-      "firstTraded": "2014-07-23",
-      "expected": 3033,
-      "got": 3000,
-      "missingRate": 0.0109
-    },
-    {
-      "ticker": "417310",
-      "firstTraded": "2022-03-28",
-      "expected": 1147,
-      "got": 1138,
-      "missingRate": 0.0078
-    },
-    {
-      "ticker": "097780",
-      "firstTraded": "2014-08-22",
-      "expected": 3012,
-      "got": 3000,
-      "missingRate": 0.004
-    },
-    {
       "ticker": "000020",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "000150",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "000270",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "000480",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "000650",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "0007J0",
       "firstTraded": "2026-04-02",
-      "expected": 165,
-      "got": 165,
+      "expected": 183,
+      "got": 183,
       "missingRate": 0.0
     },
     {
       "ticker": "000950",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "001070",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
       "ticker": "0011T0",
       "firstTraded": "2026-04-29",
-      "expected": 146,
-      "got": 146,
+      "expected": 164,
+      "got": 164,
       "missingRate": 0.0
     },
     {
-      "ticker": "001340",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "001430",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "001450",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "001530",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "001550",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "0015S0",
+      "firstTraded": "2025-12-10",
+      "expected": 257,
+      "got": 257,
       "missingRate": 0.0
     },
     {
-      "ticker": "001680",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "001780",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "001800",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "002020",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "002100",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "002210",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "002240",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "002360",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "002410",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "002620",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "002690",
-      "firstTraded": "2015-09-24",
-      "expected": 2743,
-      "got": 2743,
+      "ticker": "002780",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "002810",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "002900",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "002990",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "003070",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "0030R0",
-      "firstTraded": "2025-07-10",
-      "expected": 342,
-      "got": 342,
+      "ticker": "003220",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "003280",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "003460",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "003490",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "003570",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "003610",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "003690",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "003800",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "0039P0",
+      "firstTraded": "2026-07-01",
+      "expected": 123,
+      "got": 123,
       "missingRate": 0.0
     },
     {
-      "ticker": "004060",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "004150",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "004270",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "004410",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "004450",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "004650",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "004710",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "004830",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "004890",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "004980",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "005300",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "005290",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "005500",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "005440",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "005750",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "005720",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "005880",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "005860",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "006060",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "006040",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "006280",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "006220",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "006650",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "006570",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "006910",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "006880",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "007280",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "007160",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "007540",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "007690",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "007720",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "008040",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "008250",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "008470",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "008600",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "0088M0",
+      "firstTraded": "2026-03-26",
+      "expected": 188,
+      "got": 188,
       "missingRate": 0.0
     },
     {
-      "ticker": "008970",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "009190",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "009240",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "009320",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     },
     {
-      "ticker": "009440",
-      "firstTraded": "2014-09-12",
-      "expected": 3000,
-      "got": 3000,
+      "ticker": "009540",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
+      "missingRate": 0.0
+    },
+    {
+      "ticker": "009830",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
+      "missingRate": 0.0
+    },
+    {
+      "ticker": "010140",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
+      "missingRate": 0.0
+    },
+    {
+      "ticker": "010660",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
+      "missingRate": 0.0
+    },
+    {
+      "ticker": "011040",
+      "firstTraded": "2014-10-13",
+      "expected": 2999,
+      "got": 2999,
       "missingRate": 0.0
     }
   ],
   "perTickerMissingOver": [],
-  "frontTruncatedTickers": 1477,
-  "frontTruncatedTickerDays": 248531,
+  "frontTruncatedTickers": 1475,
+  "frontTruncatedTickerDays": 275778,
   "frontTruncatedWorst": [
     {
       "ticker": "000020",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
       "ticker": "000150",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
       "ticker": "000270",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
       "ticker": "000480",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
       "ticker": "000650",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
       "ticker": "000950",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
       "ticker": "001070",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "001340",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "001430",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "001450",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "001530",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "001550",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "001780",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "001680",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "002020",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "001800",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "002210",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "002100",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "002360",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "002240",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "002620",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "002410",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "002780",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "002810",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "002900",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "002990",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "003070",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "003280",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "003220",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "003490",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "003460",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     },
     {
-      "ticker": "003610",
-      "firstTraded": "2014-09-12",
-      "missing": 170
+      "ticker": "003570",
+      "firstTraded": "2014-10-13",
+      "missing": 189
     }
   ],
-  "rowCountAfterExclusion": 6073026,
+  "rowCountAfterExclusion": 6075847,
   "acceptanceFails": [],
   "acceptanceWarns": [],
   "acceptancePassed": true,
   "years": {
     "2014": {
-      "rows": 112800,
-      "rawBytes": 13287151,
-      "gzBytes": 2299719
+      "rows": 84123,
+      "rawBytes": 9907126,
+      "gzBytes": 1714927
     },
     "2015": {
-      "rows": 389932,
-      "rawBytes": 46114838,
-      "gzBytes": 8017916
+      "rows": 388692,
+      "rawBytes": 45972679,
+      "gzBytes": 7998896
     },
     "2016": {
-      "rows": 408548,
-      "rawBytes": 48306198,
-      "gzBytes": 8372725
+      "rows": 407318,
+      "rawBytes": 48165820,
+      "gzBytes": 8354561
     },
     "2017": {
-      "rows": 422338,
-      "rawBytes": 49907864,
-      "gzBytes": 8592851
+      "rows": 421123,
+      "rawBytes": 49769505,
+      "gzBytes": 8575913
     },
     "2018": {
-      "rows": 442346,
-      "rawBytes": 52325933,
-      "gzBytes": 8970397
+      "rows": 441126,
+      "rawBytes": 52186882,
+      "gzBytes": 8953919
     },
     "2019": {
-      "rows": 468502,
-      "rawBytes": 55252854,
-      "gzBytes": 9403097
+      "rows": 467293,
+      "rawBytes": 55116332,
+      "gzBytes": 9386998
     },
     "2020": {
-      "rows": 493511,
-      "rawBytes": 58322903,
-      "gzBytes": 9943389
+      "rows": 492519,
+      "rawBytes": 58208022,
+      "gzBytes": 9930972
     },
     "2021": {
-      "rows": 517792,
-      "rawBytes": 61476649,
-      "gzBytes": 10409865
+      "rows": 516800,
+      "rawBytes": 61362746,
+      "gzBytes": 10398663
     },
     "2022": {
-      "rows": 533670,
-      "rawBytes": 63108624,
-      "gzBytes": 10540862
+      "rows": 532495,
+      "rawBytes": 62975162,
+      "gzBytes": 10525789
     },
     "2023": {
-      "rows": 552067,
-      "rawBytes": 65240006,
-      "gzBytes": 11052520
+      "rows": 550761,
+      "rawBytes": 65093226,
+      "gzBytes": 11034689
     },
     "2024": {
-      "rows": 573418,
-      "rawBytes": 67596130,
-      "gzBytes": 11351256
+      "rows": 571954,
+      "rawBytes": 67431591,
+      "gzBytes": 11332293
     },
     "2025": {
-      "rows": 592431,
-      "rawBytes": 69776116,
-      "gzBytes": 11625255
+      "rows": 590979,
+      "rawBytes": 69615112,
+      "gzBytes": 11609925
     },
     "2026": {
-      "rows": 565671,
-      "rawBytes": 66570179,
-      "gzBytes": 10969412
+      "rows": 610664,
+      "rawBytes": 71856819,
+      "gzBytes": 11856504
     }
   },
-  "totalGzBytes": 121552019
+  "totalGzBytes": 121676791
 }
