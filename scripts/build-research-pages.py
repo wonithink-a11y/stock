@@ -900,7 +900,7 @@ def kind_name(p):
 def kind(stem):
     if stem.startswith("report-"):
         return "Claude vs Gemini"
-    for k, v in (("-섹터-", "섹터"), ("-BTC", "비트코인"), ("-quick", "빠른 리포트"), ("-aitas", "AITAS-EQ"), ("-bullbear", "세 AI"),
+    for k, v in (("-섹터-", "섹터"), ("-BTC", "비트코인"), ("-quick", "빠른 리포트"), ("-aitas", "AITAS-EQ"), ("-bullbear", "세 AI"), ("-us-tenbag", "명단"),
                  ("-tenbagger", "텐배거"), ("-seeker", "주식찾기"), ("-alpha", "알파")):
         if k in stem:
             return v
@@ -1033,7 +1033,35 @@ def page(title, body, depth, cur="reports.html"):
             f'<script>{JS}</script></body></html>')
 
 
-def render(src, stem, data=None, day=None):
+def view_us_tenbag(title, text, pages):
+    """나스닥 텐배거형 명단 — 8칸짜리 표는 폰에서 메모가 안 보여 종목마다 접는 줄로 바꾼다. 나머지 글은 그대로."""
+    def cards(m):
+        out = ""
+        for ln in m[0].strip().splitlines()[2:]:
+            t, name, cap, grow, q, opm, money, memo = (c.strip() for c in ln.strip("|").split("|"))
+            fin = (f"{float(x) * 100:,.0f}만 달러" if x != "-" else "모름" for x in money.split(" / "))
+            out += (f'<details class="ws"><summary><span><b>{E(name)}</b> <span class="meta">{E(t)}</span><br><span class="meta">{E(memo)}</span></span>'
+                    f'<span class="n">{E(grow)}<br><span class="meta">{E(cap)}억 달러</span></span></summary>'
+                    + "".join(f'<div class="kv"><span>{k}</span><b>{E(v)}</b></div>' for k, v in zip(
+                        ("최근 분기 매출", "영업이익률(작년 → 최근 1년)", "영업이익(1년)", "순이익(1년)", "영업으로 번 현금(1년)"), (q, opm.replace(" → ", "% → ") + "%", *fin)))
+                    + (f'<a href="{E(pages[t])}">세 AI 의견 보기</a>' if t in pages else "") + "</details>")
+        return f'<section class="panel">{out}</section>\n'
+    parts = re.split(r"((?:^\|.*\n)+)", text, flags=re.M)
+    return hero(title, "종목 오른쪽 숫자 = 올해 누적 매출 증가율과 시가총액 · 누르면 자세히") + "".join(cards([p]) if p.startswith("|") else md(p) for p in parts if p.strip())
+
+
+def home_reviews(items):
+    """대시보드 첫 화면 '세 AI 검토' 칸 — 종목마다 가장 최근 것 하나, 유형별."""
+    last = {x[4]["code"]: x for x in sorted(items, key=lambda x: x[0]) if x[4].get("kind") == "bullbear"}
+    by = {}
+    for x in sorted(last.values(), key=lambda x: x[4]["name"]):
+        st = [a["stance"] for a in x[4]["ai"].values()]
+        by.setdefault(style_of(x[4])[0], []).append({"name": x[4]["name"], "us": x[4].get("cur") == "USD", "h": x[3], "st": " · ".join(f"{k} {st.count(k)}" for k in STANCE if k in st)})
+    return {"date": max((x[0] for x in last.values()), default=None), "groups": [{"n": k, "items": v} for k, v in sorted(by.items(), key=lambda kv: (kv[0] != "텐배거형", kv[0] == "기준 미달", -len(kv[1])))],
+            "lists": [{"t": x[2].split(" — ")[0], "h": x[3]} for x in sorted(items, key=lambda x: x[0])[::-1] if x[1] == "명단"][:1]}
+
+
+def render(src, stem, data=None, day=None, pages=None):
     text = src.read_text(encoding="utf-8")
     title = text.partition("\n")[0].lstrip("# ").strip() or stem
     rest = text.partition("\n")[2]
@@ -1041,6 +1069,8 @@ def render(src, stem, data=None, day=None):
         body = view_picks(day, rest)
     elif data and data.get("kind") in ("company", "sector", "btc", "bullbear"):
         body = {"company": view_company, "sector": view_sector, "btc": view_btc, "bullbear": view_bullbear}[data["kind"]](data, rest)
+    elif stem.endswith("-us-tenbag"):
+        body = view_us_tenbag(title, rest, pages or {})
     else:                                   # 구조화 자료가 없는 옛 리포트 — 글만
         body = hero(title, kind(stem)) + full_report(rest).replace("<details>", "<details open>", 1)
     return title, page(title, body, 1, "index.html" if day is not None else "reports.html")
@@ -1276,10 +1306,11 @@ LEVEL_HEAD = '<div class="tw rk lvl"><table><thead><tr><th>종목</th><th class=
 def build():
     (OUT / "r").mkdir(parents=True, exist_ok=True)
     items = []
+    pages = {json.loads(p.read_text(encoding="utf-8"))["code"]: f"{p.stem}.html" for p in sorted(DATA.glob("*-bullbear.json"))}      # 종목 → 가장 최근 세 AI 화면
     for src in sorted(SRC.glob("20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md")):
         dp = DATA / f"{src.stem}.json"
         data = json.loads(dp.read_text(encoding="utf-8")) if dp.exists() else None
-        title, doc = render(src, src.stem, data)
+        title, doc = render(src, src.stem, data, pages=pages)
         (OUT / "r" / f"{src.stem}.html").write_text(doc, encoding="utf-8")
         items.append((src.stem[:10], kind(src.stem), title, f"r/{src.stem}.html", data or {}))
     days = []
@@ -1291,6 +1322,7 @@ def build():
     led = ledger()
     (OUT / "days.json").write_text(json.dumps({"cats": {k: v.split("(")[0] for k, v in CATS.items()}, "days": {d: day_new(led, d) for d in days}},
                                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (OUT / "reviews.json").write_text(json.dumps(home_reviews(items), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     (OUT / "reports.html").write_text(build_reports(items), encoding="utf-8")
     (OUT / "paper.html").write_text(build_paper(), encoding="utf-8")
     pf = SRC / "picks" / "paper.json"
@@ -1338,6 +1370,9 @@ def selftest():
     assert eok("1조 5,350억") == 15350 and eok("866억") == 866 and eok("-") is None
     mk = lambda cap, rev, opm, st: {"infos": {"시총": cap}, "ctx": {"watch": {"status": st}}, "annual": {"heads": ["2024.12.", "2025.12.", "2026.12.(추정)"], "rows": {"매출액": [*rev, "999"], "영업이익률": [*opm, "99"]}}}
     assert style_of(mk("900억", ("100", "130"), ("5", "6"), "통과"))[0] == "가치투자형 · 텐배거 조건도 충족" and style_of(mk("900억", ("100", "110"), ("5", "6"), "통과"))[0] == "가치투자형"
+    row = "| 기호 | 이름 | a | b | c | d | e | f |\n|---|---|---|---|---|---|---|---|\n| AAA | 가회사 | 1.9 | +152% | +83% | 11.6 → 31.0 | 15.2 / - / 19.2 | 메모 |\n"
+    h = view_us_tenbag("t", "## 머리\n\n" + row + "\n끝", {"AAA": "x.html"})
+    assert "11.6% → 31.0%" in h and "모름" in h and "1,920만 달러" in h and 'href="x.html"' in h and "끝" in h and "세 AI" not in view_us_tenbag("t", row, {})
     assert style_of(mk("900억", ("100", "101"), ("-5", "-4"), None) | {"tenbag": {"growth": 40, "opm": 2, "opm_prev": -4, "q_op": 1}})[0] == "텐배거형"
     assert style_of(mk("900억", ("100", "130"), ("5", "6"), "탈락"))[0] == "텐배거형" and style_of(mk("9조", ("100", "130"), ("5", "-"), None))[0] == "기준 미달"
     assert "<title>공시</title>" in line_chart([("a", 1), ("b", 2), ("c", 3)], marks={1: "공시"}) and level_chart([("a", None, 3)], 2) == ""
