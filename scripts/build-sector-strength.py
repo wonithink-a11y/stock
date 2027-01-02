@@ -102,6 +102,19 @@ def ret(closes, n):
     return b / a - 1.0
 
 
+# 분면 화면용 '최근 변화' 의 비교 창(겹치지 않음): (최근 일수, 그 앞 일수). accel(=1m-3m 누적 차)은
+# 기간이 겹치고 길이가 달라 계속 더 빠지는 그룹도 '부상' 이 된다(2027-01-02 반도체). accel·quadrant 는
+# 급등 군집 forward 가 기록하므로 뜻을 바꾸지 않고 칸을 더한다.
+RECENT = {"accelView": (21, 42), "accelShort": (5, 16)}
+
+
+def pace_change(recent_rs, prior_rs, recent_days, prior_days):
+    """최근 창 상대강도 − 그 앞 창을 최근 창 길이로 환산한 값."""
+    if recent_rs is None or prior_rs is None:
+        return None
+    return recent_rs - prior_rs * recent_days / prior_days
+
+
 def sma_pos(closes, n):
     """종가가 n일 이동평균 위면 True. 데이터 부족하면 None."""
     if len(closes) < n:
@@ -350,7 +363,7 @@ def build(prices, sector_by_ticker, market="KR", shares_by_ticker=None, min_memb
     as_of = None
     for rec in prices["byTicker"].values():
         d = rec.get("d") or []
-        if d:
+        if d and rec.get("market") == market:   # 다른 시장 날짜가 섞이면 휴장일이 기준일로 찍힌다
             as_of = max(as_of, d[-1]) if as_of else d[-1]
 
     rows = []
@@ -390,9 +403,11 @@ def build(prices, sector_by_ticker, market="KR", shares_by_ticker=None, min_memb
             "sharesAsOf": sh.get("asOf"), "sharesSource": sh.get("source"),
             "staleDays": stale_days(sh.get("asOf"), as_of),
             "above20": sma_pos(c, 20), "above60": sma_pos(c, 60),
+            "prior": {k: ret(c[:-a], p) for k, (a, p) in RECENT.items()},
         })
 
     bench = {k: med([r["rets"][k] for r in rows]) for k in WINDOWS}
+    prior_bench = {k: med([r["prior"][k] for r in rows]) for k in RECENT}
     cap_bench = {k: wavg([(r["rets"][k], r["capW"][k]) for r in rows])[0] for k in WINDOWS}
     tv_bench = {k: wavg([(r["rets"][k], r["tvW"][k]) for r in rows])[0] for k in WINDOWS}
 
@@ -409,6 +424,12 @@ def build(prices, sector_by_ticker, market="KR", shares_by_ticker=None, min_memb
         rs = {k: (None if rets[k] is None or bench[k] is None else rets[k] - bench[k])
               for k in WINDOWS}
         accel = (None if rs["1m"] is None or rs["3m"] is None else rs["1m"] - rs["3m"])
+
+        views = {}
+        for k, (a, p) in RECENT.items():
+            prior = med([m["prior"][k] for m in members])
+            prior_rs = None if prior is None or prior_bench[k] is None else prior - prior_bench[k]
+            views[k] = r4(pace_change(rs["1m" if a == 21 else "1w"], prior_rs, a, p))
 
         cap, cap_cov, tv, tv_cov = {}, {}, {}, {}
         for k in WINDOWS:
@@ -450,6 +471,7 @@ def build(prices, sector_by_ticker, market="KR", shares_by_ticker=None, min_memb
             "ret": {k: r4(v) for k, v in rets.items()},
             "rs": {k: r4(v) for k, v in rs.items()},
             "accel": r4(accel),
+            **views,
             "breadth20": (lambda v: None if v is None else round(v, 3))(frac_true([m["above20"] for m in members])),
             "breadth60": (lambda v: None if v is None else round(v, 3))(frac_true([m["above60"] for m in members])),
             "quadrant": quadrant(rs["3m"], accel),          # EW 전용. CAP/TV 에는 안 붙인다
