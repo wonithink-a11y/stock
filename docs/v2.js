@@ -1,10 +1,9 @@
-// v2 화면(구조·그래픽만) — 주소에 ?v=2 가 있을 때만 켜진다. 자료·점수·화면 내용은 index.html 것을 그대로 쓴다.
-// 되돌리기: index.html 의 <script src="v2.js"> 한 줄과 이 파일·design/v2.css 를 지운다. 백업 태그 site-v1-2027-01-02.
+// v2 화면(구조·그래픽만) — 2027-01-02 부터 기본. 주소에 ?v=1 이면 옛 화면. 자료·점수·화면 내용은 index.html 것을 그대로 쓴다.
+// 되돌리기: index.html 의 v2.js·design/v2.css 두 줄과 이 두 파일을 지운다. 백업 태그 site-v1-2027-01-02.
 (() => {
-  if (new URLSearchParams(location.search).get('v') !== '2') return;
+  if (new URLSearchParams(location.search).get('v') === '1') return;
   document.documentElement.dataset.v2 = '';
-  document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="design/v2.css?v=2">');
-  document.getElementById('updated').insertAdjacentHTML('beforebegin', '<a class="v2-old" href="./">기존 화면</a>');
+  document.getElementById('updated').insertAdjacentHTML('beforebegin', '<a class="v2-old" href="./?v=1">기존 화면</a>');
 
   const label = Object.fromEntries(NAV_GROUPS.flatMap(g => g[2]));
   const t = ids => ids.split(' ').map(id => [id, label[id]]);

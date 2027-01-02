@@ -1,4 +1,4 @@
-/* v2 그래픽 — v2.js 가 ?v=2 일 때만 불러온다. 위계: 핵심 숫자 한 판 + 나머지는 헤어라인 구획. 색은 토큰 그대로. */
+/* v2 그래픽 — html[data-v2] 에만 적용(v2.js 가 켠다, ?v=1 은 옛 화면). 위계: 핵심 숫자 한 판 + 나머지는 헤어라인 구획. 색은 토큰 그대로. */
 html[data-v2] { --muted: var(--text-2); }
 html[data-v2] .card { border-radius: 8px; }
 html[data-v2] .v2-old { margin-left: auto; margin-right: 10px; font-size: 12px; color: var(--accent); text-decoration: none; padding: 8px 0; }
