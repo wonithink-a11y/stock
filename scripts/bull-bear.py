@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """한 종목을 Claude·Gemini·GPT 가 따로 강세·약세 검토하고 목표가·손절가와 근거를 낸다 → 계산식과 나란히. 조회·기록 전용(점수·주문에 닿지 않는다).
 
-  python scripts/bull-bear.py collect 티쓰리 비츠로셀      # 자료 → research/company-reports/bullbear/<날짜>/<종목>.md
+  python scripts/bull-bear.py collect 티쓰리 비츠로셀      # 국내 이름 또는 나스닥 기호(FSLR). 자료 → research/company-reports/bullbear/<날짜>/<종목>.md
   (Claude 는 그 .md 와 prompts/bullbear.v2.txt 만 읽고 <종목>.claude.json 을 쓴다 — 다른 답과 .base.json 을 먼저 보지 않는다)
   python scripts/bull-bear.py ask gemini 티쓰리 ...        # Gemini 무료 등급
   python scripts/bull-bear.py ask gpt 티쓰리 ...           # scripts/gpt-review.py (이 PC 전용, 무료 한도 비공개)
@@ -34,7 +34,7 @@ SCHEMA = _P(stance={"type": "STRING", "enum": ["긍정", "중립", "신중", "�
             value1y=_P(metric={"type": "STRING", "enum": ["EPS", "BPS"]}, base=_N, baseWhy=_S, multiple=_N, multipleWhy=_S), wrongIf=_S)
 
 
-def check(a, price, evidence, atr=None):
+def check(a, price, evidence, atr=None, nd=0):
     """AI 답 하나 → (정리한 답, 문제 목록). 형식이 틀리면 ValueError, 말이 안 되는 가격은 지우고 이유를 남긴다."""
     bad = []
     if a.get("stance") not in STANCES or any(len(a.get(k) or []) != 3 for k in ("bull", "bear")) or not a.get("wrongIf"):
@@ -42,13 +42,13 @@ def check(a, price, evidence, atr=None):
     for k, ok, why in (("target3m", lambda p: p > price, "목표가가 현재가보다 높지 않음"), ("stop3m", lambda p: 0 < p < price, "손절가가 현재가보다 낮지 않음")):
         p = a[k]["price"]
         if p is not None and not ok(p):
-            bad.append(f"{why}({p:,.0f}원) — 뺌")
+            bad.append(f"{why}({p:,.{nd}f}) — 뺌")
             a[k]["price"] = None
     v, have = a["value1y"], {n.replace(",", "") for n in cr.dg.numbers(evidence)}
-    v["price"] = round(v["base"] * v["multiple"]) if v["base"] and v["multiple"] and v["base"] > 0 and v["multiple"] > 0 else None
+    v["price"] = round(v["base"] * v["multiple"], nd or None) if v["base"] and v["multiple"] and v["base"] > 0 and v["multiple"] > 0 else None
     v["baseInData"] = v["base"] is not None and f"{v['base']:g}" in {f"{float(n):g}" for n in have if re.fullmatch(r"\d+\.?\d*", n)}
     if v["price"] and not v["baseInData"]:
-        bad.append(f"1년 값의 {v['metric']} {v['base']:,.0f}은 자료에 없는 숫자(AI 추정)")
+        bad.append(f"1년 값의 {v['metric']} {v['base']:,.{nd}f}은 자료에 없는 숫자(AI 추정)")
     s = a["stop3m"]["price"]
     if s and atr and price - s < 1.95 * atr:
         bad.append(f"손절폭이 하루 평균 변동폭의 {(price - s) / atr:.1f}배뿐 — 평소 출렁임에도 걸릴 수 있음")
@@ -57,7 +57,10 @@ def check(a, price, evidence, atr=None):
     text = " ".join([a["summary"], *a["bull"], *a["bear"], a["target3m"]["basis"], a["stop3m"]["basis"], v["baseWhy"], v["multipleWhy"]])
     own = {f"{x:g}" for x in (a["target3m"]["price"], a["stop3m"]["price"], v["price"], v["multiple"]) if x}
     if atr:          # 변동폭의 2배와 그만큼 뺀 가격은 질문이 시킨 계산이다
-        own |= {f"{round(x):g}" for x in (round(atr) * 2, price - round(atr) * 2, price - s if s else 0)}
+        A = round(atr, nd)
+        own |= {f"{round(x, nd):g}" for x in (A * 2, price - A * 2, price - s if s else 0)}
+    if nd:           # 달러는 24.10 처럼 끝자리 0 까지 적는다
+        own |= {f"{float(x):.2f}" for x in own | have if re.fullmatch(r"\d+(\.\d+)?", x)}
     # 보고서의 백만원·천원을 억 원으로 바꿔 쓴 것은 지어낸 숫자가 아니다
     for n, u in re.findall(r"([\d,]+)(백만원|천원)", evidence):
         own.add(f"{round(int(n.replace(',', '') or 0) / (100 if u == '백만원' else 100000)):g}")
@@ -77,18 +80,23 @@ def collect(names, day):
     d = BOX / day
     d.mkdir(parents=True, exist_ok=True)
     for q in names:
-        code, name, market = cr.find_stock(q)
-        now, status, sec, _, raw = cr.collect(code)
-        bars = picks_paper.bars_of("item", code, f"{now - dt.timedelta(days=420):%Y-%m-%d}", now)
+        if us := re.fullmatch(r"[A-Z]{1,5}", q):
+            import us_company
+            now, status, sec, bars, raw = us_company.collect(cr, q)
+            code, name, market, file = q, raw["name"], "나스닥", raw["name"].replace(" ", "")
+        else:
+            code, name, market = cr.find_stock(q)
+            now, status, sec, _, raw = cr.collect(code)
+            bars, file = picks_paper.bars_of("item", code, f"{now - dt.timedelta(days=420):%Y-%m-%d}", now), name
         base = bars[-1][4]
         stop, target = picks_paper.levels(bars, base)
         atr = (base - stop) / picks_paper.STOP_ATR if stop else None
-        sec["코드 계산 지표(완성된 일봉만, 오늘 진행 중인 봉 제외)"] += f"\n하루 평균 변동폭(14일, 원) | {atr:.0f}" if atr else ""
-        head = f"# {name} ({code}, {market})\n기준 {now:%Y-%m-%d %H:%M} KST · 현재가 = {bars[-1][0]} KRX 종가 {base:,.0f}원\n\n"
-        (d / f"{name}.md").write_text(head + "\n\n".join(f"## {k}\n{v}" for k, v in sec.items() if not k.startswith("적정 주가 범위")) + "\n", encoding="utf-8")
+        sec["코드 계산 지표(완성된 일봉만, 오늘 진행 중인 봉 제외)"] += (f"\n하루 평균 변동폭(14일, 달러) | {atr:.2f}" if us else f"\n하루 평균 변동폭(14일, 원) | {atr:.0f}") if atr else ""
+        head = f"# {name} ({code}, {market})\n기준 {now:%Y-%m-%d %H:%M} KST · 현재가 = {bars[-1][0]} " + (f"나스닥 종가 {base:,.2f}달러. 모든 가격은 달러(센트까지), 재무는 백만 달러" if us else f"KRX 종가 {base:,.0f}원") + "\n\n"
+        (d / f"{file}.md").write_text(head + "\n\n".join(f"## {k}\n{v}" for k, v in sec.items() if not k.startswith("적정 주가 범위")) + "\n", encoding="utf-8")
         raw |= {"name": name, "code": code, "market": market, "asOf": f"{now:%Y-%m-%d %H:%M}", "base": base, "baseDate": bars[-1][0], "formula": {"stop": stop, "target": target}, "atr": atr, "promptV": VER}
-        (d / f"{name}.base.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
-        print(d / f"{name}.md")
+        (d / f"{file}.base.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        print(d / f"{file}.md")
 
 
 def ask(who, names, day):
@@ -119,19 +127,32 @@ def ask(who, names, day):
         print(who, n, "끝", flush=True)
 
 
+def us_score(code, latest):
+    """대시보드 점수(미국 큰 회사 5백여 곳만) — 갈래마다 100점 만점이라 국내 전 종목 점수와 모양이 다르다."""
+    L = sorted((x for x in latest["results"] if x["market"] == "US" and x.get("totalScore") is not None), key=lambda x: -x["totalScore"])
+    k = next((i for i, x in enumerate(L) if x["ticker"] == code), None)
+    if k is None:
+        return {"score": None}
+    return {"score": {"f": L[k]["totalScore"], "c": [L[k]["breakdown"][b]["score"] for b in ("fundamental", "valuation", "technical")], "r": k + 1}, "full": 100, "scoreAsOf": latest["updatedAt"][:10], "scoreN": len(L)}
+
+
 def context(day):
     """그날의 명단 판정과 점수 — 두 파일은 계속 바뀌므로 처음 만들 때 한 번만 떠서 남긴다."""
     f = BOX / day / "context.json"
-    if not f.exists():
+    out = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    todo = {r["code"]: r for r in (json.loads(b.read_text(encoding="utf-8")) for b in (BOX / day).glob("*.base.json")) if r["code"] not in out}      # 이미 뜬 종목은 안 건드린다
+    if todo:
         load = lambda n: json.loads((cr.ROOT / "docs/data" / n).read_text(encoding="utf-8"))
-        watch, a5, out = load("earnings-watch.json")["names"], load("a5-latest.json"), {}
+        watch, a5 = load("earnings-watch.json")["names"], load("a5-latest.json")
         by = {x["t"]: {k: x[k] for k in ("f", "c", "r")} for x in a5["items"]}
-        for b in (BOX / day).glob("*.base.json"):
-            c = json.loads(b.read_text(encoding="utf-8"))["code"]
+        for c, raw in todo.items():
+            if raw.get("cur") == "USD":
+                out[c] = {"watch": raw["watch"]} | us_score(c, load("latest.json"))
+                continue
             w = watch.get(c)
             out[c] = {"watch": w and {k: w[k] for k in ("status", "flags", "annual")}, "score": by.get(c), "scoreAsOf": a5["asOf"], "scoreN": a5["count"]}
         f.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    return json.loads(f.read_text(encoding="utf-8"))
+    return out
 
 
 def build(day):
@@ -144,7 +165,7 @@ def build(day):
         for who in WHO:
             p = BOX / day / f"{n}.{who}.json"
             if p.exists():
-                a, bad = check(json.loads(p.read_text(encoding="utf-8")), raw["base"], ev, raw.get("atr") or (raw["base"] - raw["formula"]["stop"]) / 3 if raw["formula"]["stop"] else None)
+                a, bad = check(json.loads(p.read_text(encoding="utf-8")), raw["base"], ev, raw.get("atr") or (raw["base"] - raw["formula"]["stop"]) / 3 if raw["formula"]["stop"] else None, 2 if raw.get("cur") == "USD" else 0)
                 bad += notes.get(who, [])
                 ais[who] = {**a, "problems": bad}
                 print(n, who, a["stance"], "문제:", bad or "없음", "· 자료에 없는 숫자:", a["unsourced"] or "없음")
@@ -165,6 +186,8 @@ def selftest():
     a, bad = check(good(summary="영업이익 777억 [N7]", value1y={"metric": "EPS", "base": 1500, "baseWhy": "", "multiple": 10, "multipleWhy": ""}), 10000, ev)
     assert a["unsourced"] == ["777"] and "없는 출처 번호 [N7]" in bad and any("1,500" in b for b in bad), (a, bad)
     assert any("새 정보가 없음" in b for b in check(good(), 12300, ev)[1])
+    u, bad = check(good(target3m={"price": 42.5, "basis": "38.10달러 위"}, stop3m={"price": 30.1, "basis": "30.10달러"}, value1y={"metric": "EPS", "base": 2.1, "baseWhy": "", "multiple": 15, "multipleWhy": ""}), 34.14, "[N1] 가\n종가 | 38.1\nEPS | 2.10", 1.39, 2)
+    assert u["value1y"]["price"] == 31.5 and u["unsourced"] == [] and bad == [], (u, bad)      # 달러는 센트까지
     assert any("1.0배뿐" in b for b in check(good(), 10000, ev, 1000)[1]) and not check(good(), 10000, ev, 400)[1]
     a, _ = check(good(value1y={"metric": "EPS", "base": None, "baseWhy": "적자", "multiple": None, "multipleWhy": ""}), 10000, ev)
     assert a["value1y"]["price"] is None

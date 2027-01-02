@@ -360,7 +360,7 @@ def earnings_panel(d):
         return ""
     return panel("최근 분기 실적 변화", '<div class="tw"><table><thead><tr><th>항목</th><th class="n">값</th><th class="n">전년 동기</th><th class="n">직전 분기</th></tr></thead><tbody>'
                  + "".join(f'<tr><td>{E(r["item"])}</td><td class="n">{f0(r["cur"], 1 if "률" in r["item"] else 0)}</td><td class="n">{E(r["yoy"])}</td><td class="n">{E(r["qoq"])}</td></tr>' for r in e["rows"])
-                 + "</tbody></table></div>", f'{e["period"]} · 억원')
+                 + "</tbody></table></div>", f'{e["period"]} · {d.get("unit", "억원")}')
 
 
 def filing_panels(d):
@@ -371,8 +371,8 @@ def filing_panels(d):
     out = '<p>최근 분기 보고서가 아니다 — 내용이 낡았을 수 있다</p>' if f["stale"] else ""
     for key, label in FILING_SEC:
         its = [i for i in f["items"] if i["section"] == key]
-        out += panel(label, "".join(f'<details><summary>{E((i["stage"] + " ") if i.get("stage") else "")}{E(i["claim"])}</summary><p>원문: {E(i["quote"])}</p></details>' for i in its), f"{len(its)}건")
-    return T("doc", "공시 본문") + f'<p class="meta">{E(f["report"])} · 접수 {E(f["date"])} · 누르면 원문</p>' + out
+        out += panel(label, "".join(f'<div class="row"><span>{E(i["claim"])}</span></div>' if not i["quote"] else f'<details><summary>{E((i["stage"] + " ") if i.get("stage") else "")}{E(i["claim"])}</summary><p>원문: {E(i["quote"])}</p></details>' for i in its), f"{len(its)}건")
+    return T("doc", "공시 본문") + f'<p class="meta">{E(f["report"])} · 접수 {E(f["date"])}{" · 누르면 원문" if any(i["quote"] for i in f["items"]) else ""}</p>' + out
 
 
 def valuation_panels(d):
@@ -409,8 +409,8 @@ def two(f, a="매출액", b="영업이익"):
 
 def fin_panels(d):
     an, qu = d.get("annual", {}), d.get("quarter", {})
-    return (earnings_panel(d) + panel("연간 실적 (억원)", two(an), "흐린 막대 = 증권사 추정치")
-            + panel("분기 매출 (억원)", bar_chart(fin_bars(qu, "매출액"), fmt=lambda v: f"{v:,.0f}"), "흐린 막대 = 추정치")
+    return (earnings_panel(d) + panel(f'연간 실적 ({d.get("unit", "억원")})', two(an), "흐린 막대 = 증권사 추정치")
+            + panel(f'분기 매출 ({d.get("unit", "억원")})', bar_chart(fin_bars(qu, "매출액"), fmt=lambda v: f"{v:,.0f}"), "흐린 막대 = 추정치")
             + panel("분기 영업이익률 (%)", bar_chart(fin_bars(qu, "영업이익률"), fmt=lambda v: f"{v:,.1f}", unit="%"), "흑자 ▲빨강 · 적자 ▼파랑")
             + fin_table_html(an, "연간 재무 전체") + fin_table_html(qu, "분기 재무 전체"))
 
@@ -470,7 +470,9 @@ def style_of(d):
     rev, opm, cap = done("매출액"), done("영업이익률"), eok(d["infos"].get("시총"))
     g = (rev[-1] / rev[-2] - 1) * 100 if len(rev) > 1 and rev[-1] is not None and rev[-2] else None
     up = None if len(opm) < 2 or None in opm[-2:] else opm[-1] - opm[-2]
-    ten = [("시가총액", d["infos"].get("시총", "-"), "300억~5천억", cap is not None and 300 <= cap <= 5000),
+    usd = d.get("mcapUsd")                   # 나스닥은 시총 0.5억~10억 달러를 작은 회사로 본다(소형주 시험과 같은 범위), 단위 백만 달러
+    size = (f"{usd / 100:,.1f}억 달러", "0.5~10억 달러", 50 <= usd <= 1000) if usd else (d["infos"].get("시총", "-"), "300억~5천억", cap is not None and 300 <= cap <= 5000)
+    ten = [("시가총액", *size),
            ("매출 성장", signed(g), "20% 이상", g is not None and g >= 20), ("이익률 변화", signed(up, 1, "%p"), "개선·흑자", up is not None and up > 0 and opm[-1] > 0)]
     val, big = (d.get("ctx", {}).get("watch") or {}).get("status") == "통과", all(x[3] for x in ten)
     if val:
@@ -488,14 +490,14 @@ def why_rows(a):
             ("3년 연속 흑자", "예" if "3년 연속 흑자" not in f else "아니오", "예", "3년 연속 흑자" not in f), ("이익이 안 줄어듦", "예" if "이익 안 줄어듦" not in f else "아니오", "예", "이익 안 줄어듦" not in f)]
 
 
-def level_chart(rows, base):
+def level_chart(rows, base, nd=0):
     """rows: [(이름, 손절, 목표)] — 현재가 세로선을 기준으로 손절~목표 구간."""
     rows = [r for r in rows if r[1] and r[2]]
     if not rows:
         return ""
     lo, hi, L, R, rh = min(r[1] for r in rows), max(r[2] for r in rows), 84, 20, 46
     X, h = (lambda v: L + 50 + (W - L - R - 100) * (v - lo) / (hi - lo)), rh * len(rows) + 30
-    out = f'<line x1="{X(base):.1f}" x2="{X(base):.1f}" y1="22" y2="{h}" class="xh"/><text x="{X(base):.1f}" y="14" class="vl" text-anchor="middle">현재 {f0(base)}</text>'
+    out = f'<line x1="{X(base):.1f}" x2="{X(base):.1f}" y1="22" y2="{h}" class="xh"/><text x="{X(base):.1f}" y="14" class="vl" text-anchor="middle">현재 {f0(base, nd)}</text>'
     for i, (n, s_, t) in enumerate(rows):
         y = 48 + i * rh
         out += (f'<text x="0" y="{y + 5}" class="lb">{E(n)}</text><rect x="{X(s_):.1f}" y="{y - 5}" width="{X(base) - X(s_):.1f}" height="10" class="b down"/>'
@@ -507,14 +509,16 @@ def level_chart(rows, base):
 def view_bullbear(d, text):
     """한 종목을 한눈에(가격과 사건 → 점수 → 왜 올랐나 → 가격 위치 → 실적 → 세 AI 가격), 그다음 탭에 자세히. 자료는 scripts/bull-bear.py."""
     ai, base, fx, ctx, ind, inf = d["ai"], d["base"], d["formula"], d.get("ctx", {}), d["ind"], d["infos"]
-    far = lambda p: "-" if p is None else f"{f0(p)}<br>{signed((p / base - 1) * 100, 0)}"
+    us = d.get("cur") == "USD"
+    nd, won_ = (2, "달러") if us else (0, "원")
+    far = lambda p: "-" if p is None else f"{f0(p, nd)}<br>{signed((p / base - 1) * 100, 0)}"
     tab = lambda head, rows: ('<div class="tw"><table><thead><tr>' + "".join(f'<th{" class=n" if i else ""}>{h}</th>' for i, h in enumerate(head)) + "</tr></thead><tbody>"
                               + "".join("<tr>" + "".join(f'<td{" class=n" if i else ""}>{x}</td>' for i, x in enumerate(r)) + "</tr>" for r in rows) + "</tbody></table></div>")
     ox = lambda rows: tab(["조건", "이 회사", "기준", ""], [[E(a), E(b), E(c), "✓" if ok else '<span class="down">✗</span>'] for a, b, c, ok in rows])
     rr = lambda t, s: f"{(t - base) / (base - s):.1f}배" if t and s else "-"
     style, desc, ten = style_of(d)
     chg = num(d.get("change"))
-    body = hero(f'{d["name"]} ({d["code"]})', f'{d["market"]} · {d["baseDate"]} 종가 기준', f"{f0(base)}원", (chg, f'{signed(chg, 0, "원")} ({signed(num(d.get("pct")), 2)})'))
+    body = hero(f'{d["name"]} ({d["code"]})', f'{d["market"]} · {d["baseDate"]} 종가 기준', f"{f0(base, nd)}{won_}", (chg, f'{signed(chg, nd, won_)} ({signed(num(d.get("pct")), 2)})'))
     body = body.replace('<header class="hero">', f'<header class="hero"><div class="cat">{E(style)}</div><div class="meta">{E(desc)}</div>', 1)
     body = body.replace("</header>", "<div>" + " ".join(f'<span class="pill {STANCE.get(a["stance"], "")}">{AI_NAME[w]} · {E(a["stance"])}</span>' for w, a in ai.items()) + "</div></header>")
 
@@ -522,31 +526,32 @@ def view_bullbear(d, text):
     days, ev = [b[0] for b in bars], {}
     for x, t in d.get("disc") or []:             # 기준일 설정·주총·기업설명회 같은 절차 공시는 사건이 아니다
         k = x.replace("-", "")
-        if days and days[0] <= k <= days[-1] and not re.search(r"주주명부|기준일|주주총회|기업설명회|주식선물|안내공시|감사보고서", t):
+        if days and days[0] <= k <= days[-1] and not re.search(r"주주명부|기준일|주주총회|기업설명회|주식선물|안내공시|감사보고서|^10-|임원·이사 변경$", t):
             ev.setdefault(next(i for i, q in enumerate(days) if q >= k), []).append((x, re.sub(rf"^(?:\(주\)|주식회사)?\s*{re.escape(d['name'])}\s*(?:\(주\)|주식회사)?\s*", "", t)))
-    body += T("sum", "한눈에") + panel("1. 가격과 사건", line_chart([(f"{b[0][4:6]}.{b[0][6:]}", b[1]) for b in bars], fmt=lambda v: f"{v:,.0f}", marks={i: " / ".join(t for _, t in v) for i, v in ev.items()})
+    body += T("sum", "한눈에") + panel("1. 가격과 사건", line_chart([(f"{b[0][4:6]}.{b[0][6:]}", b[1]) for b in bars], fmt=lambda v: f0(v, nd), marks={i: " / ".join(t for _, t in v) for i, v in ev.items()})
                                     + "".join(f'<div class="row"><span>{E(t)}</span><span class="tag">{E(x[5:])}</span></div>' for i in sorted(ev, reverse=True) for x, t in ev[i])
                                     + ("" if ev else "<p>이 기간에 자료에 잡힌 주요 공시가 없습니다.</p>"), f"{len(bars)}거래일 종가 · 점 = 주요 공시")
     sc = ctx.get("score")
     if sc:
-        rank = f'전체 {ctx["scoreN"]:,}곳 중 {sc["r"]:,}위' if sc.get("r") else "자료가 모자라 순위 없음"
+        full = ctx.get("full")
+        rank = f'{"미국 " if us else "전체 "}{ctx["scoreN"]:,}곳 중 {sc["r"]:,}위' if sc.get("r") else "자료가 모자라 순위 없음"
         body += panel("2. 점수", f'<p><span class="big">{sc["f"]:.1f}</span>점 · {rank}</p>' + "".join(
-            f'<div class="sc"><span>{n}</span><div><i style="width:{min(100, (v or 0) / max(sc["f"], 1) * 100):.0f}%"></i></div><b>{"자료 없음" if v is None else f"{v:.1f}점"}</b></div>'
+            f'<div class="sc"><span>{n}</span><div><i style="width:{min(100, (v or 0) / (full or max(sc["f"], 1)) * 100):.0f}%"></i></div><b>{"자료 없음" if v is None else f"{v:.1f}점"}</b></div>'
             for n, v in zip(("재무", "가격 매력", "주가 흐름"), sc["c"])) + "<p>앞으로 오를지를 맞히는 힘은 확인되지 않은 점수입니다.</p>", f'{ctx["scoreAsOf"]} 기준')
     else:
-        body += panel("2. 점수", "<p>아직 점수를 매기지 않은 종목입니다.</p>")
+        body += panel("2. 점수", f'<p>{"점수는 미국 큰 회사 5백여 곳에만 매겨 이 종목은 없습니다." if us else "아직 점수를 매기지 않은 종목입니다."}</p>')
     wa = ctx.get("watch")
     body += panel("3. 왜 이 종목인가", (f'<div class="ct">가치투자 기준 {sum(r[3] for r in why_rows(wa["annual"]))}/7</div>' + ox(why_rows(wa["annual"]))
                                  + "".join(f"<p>주의: {E(x)}</p>" for x in wa.get("flags", [])) if wa else "")
                   + f'<div class="ct">텐배거 기준 {sum(r[3] for r in ten)}/3</div>' + ox(ten), f'{wa["annual"]["year"] if wa else ""} 사업연도')
-    body += panel("4. 가격 위치", range_bar(num(inf.get("52주 최저")), num(inf.get("52주 최고")), base, f'52주 최저 {inf.get("52주 최저", "")}', f'최고 {inf.get("52주 최고", "")}', fmt=lambda v: f"{v:,.0f}")
+    body += panel("4. 가격 위치", range_bar(num(inf.get("52주 최저")), num(inf.get("52주 최고")), base, f'52주 최저 {inf.get("52주 최저", "")}', f'최고 {inf.get("52주 최고", "")}', fmt=lambda v: f0(v, nd))
                   + hbars([(n, ind.get(f"{k}거래일 수익률%")) for n, k in (("1주", 5), ("1개월", 20), ("3개월", 60), ("6개월", 120))], lw=70))
-    body += panel("5. 실적", '<div class="ct">해마다</div>' + two(d["annual"]) + '<div class="ct">분기마다</div>' + two(d["quarter"]), "억원 · 흐린 막대 = 증권사 추정치")
+    body += panel("5. 실적", '<div class="ct">해마다</div>' + two(d["annual"]) + '<div class="ct">분기마다</div>' + two(d["quarter"]), f'{d.get("unit", "억원")}{"" if us else " · 흐린 막대 = 증권사 추정치"}')
 
     rows = [[AI_NAME[w], far(a["target3m"]["price"]), far(a["stop3m"]["price"]), rr(a["target3m"]["price"], a["stop3m"]["price"])] for w, a in ai.items()]
     rows += [[AI_NAME[w], "아직 안 물음", "-", "-"] for w in AI_NAME if w not in ai]
     rows.append(["계산식", far(fx["target"]), far(fx["stop"]), rr(fx["target"], fx["stop"])])
-    body += panel("6. 세 AI의 3개월 목표가·손절가", level_chart([(AI_NAME[w], a["stop3m"]["price"], a["target3m"]["price"]) for w, a in ai.items()] + [("계산식", fx["stop"], fx["target"])], base)
+    body += panel("6. 세 AI의 3개월 목표가·손절가", level_chart([(AI_NAME[w], a["stop3m"]["price"], a["target3m"]["price"]) for w, a in ai.items()] + [("계산식", fx["stop"], fx["target"])], base, nd)
                   + tab(["", "목표", "손절", "손익비"], rows)
                   + "<p>손익비는 벌 폭을 잃을 폭으로 나눈 값입니다. 계산식은 하루 평균 변동폭의 3배를 손절폭으로, 그 1.5배를 목표폭으로 씁니다.</p>")
     body += panel("7. 한 줄 결론", "".join(f'<p><b>{AI_NAME[w]}</b> {inline(a["summary"])}</p>' for w, a in ai.items()))
@@ -560,7 +565,7 @@ def view_bullbear(d, text):
         body += sw(a["bull"], a["bear"], "강세 근거", "약세 근거")
         if warn:
             body += panel("확인 필요", "".join(f"<p>{E(x)}</p>" for x in warn))
-    v1 = [[AI_NAME[w], far(v["price"]), f'{v["metric"]} {f0(v["base"])}<br>× {v["multiple"]:g}배' if v["price"] else "-"] for w, a in ai.items() for v in [a["value1y"]]]
+    v1 = [[AI_NAME[w], far(v["price"]), f'{v["metric"]} {f0(v["base"], nd)}<br>× {v["multiple"]:g}배' if v["price"] else "-"] for w, a in ai.items() for v in [a["value1y"]]]
     vp = valuation_panels(d)                     # 첫 조각이 '가치' 탭 표식 — 1년 가격 표를 그 탭 맨 위에 넣는다
     body += T("val", "가치") + panel("1년 뒤 가치로 본 가격", tab(["", "가격", "어떻게"], v1)) + vp.replace(T("val", "가치"), "", 1)
     return tabify(body + filing_panels(d) + news_panels(d) + T("src", "자료") + full_report(text, tab=True))
@@ -1143,7 +1148,7 @@ def build_reports(items):
         pill = f'<span class="pill {STANCE.get(dd["stance"], "")}">{E(dd["stance"])}</span>' if dd.get("stance") else ""
         if dd.get("kind") == "bullbear":
             st = [a["stance"] for a in dd["ai"].values()]
-            return (f'<a class="row li" href="{E(h)}"><b>{E(dd["name"])}</b><span class="tag">PER {E(dd["infos"].get("PER", "-"))}</span>'
+            return (f'<a class="row li" href="{E(h)}"><b>{E(dd["name"])}</b>{"<span class=tag>나스닥</span>" if dd.get("cur") == "USD" else ""}<span class="tag">PER {E(dd["infos"].get("PER", "-"))}</span>'
                     f'<span class="tag">{" · ".join(f"{x} {st.count(x)}" for x in STANCE if x in st)}</span></a>')
         name = dd.get("name") or ("비트코인" if k == "비트코인" else t.split(" — ")[0])
         return f'<a class="row li" href="{E(h)}"><span class="kd">{E(k)}</span><b>{E(name)}</b>{pill}</a>'
